@@ -14,6 +14,20 @@ Trên máy đã có Docker Desktop, lệnh kiểm tra Linux engine, phiên bản
 
 Chạy lại để build và cập nhật dịch vụ trên volume hiện có. Bộ dữ liệu đã nạp thành công được nhận diện và bỏ qua. Nếu nạp bị gián đoạn, script tiếp tục với cùng mốc lịch.
 
+### Khi máy khác hiển thị giao diện cũ
+
+Source duy nhất của cả ba cổng là `workspace/src/apps/web`; Compose dùng Dockerfile ngay trong thư mục này. Các thư mục `customer-web`, `operator-web`, `admin-web` chỉ là lệnh gọi đến source chung và đầu ra build. Bộ Docker frontend cũ trong `infra/docker` đã được bỏ. Database và ZIP snapshot không chứa giao diện web.
+
+Trước tiên so sánh `git branch --show-current`, `git rev-parse HEAD` và `git status --short` giữa hai máy. Các sửa đổi chưa commit/push không có trong bản clone của người khác. Setup dùng checkout hiện tại, không tự pull hoặc chuyển nhánh.
+
+Sau khi lấy đúng commit, chạy từ gốc repo:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Setup-PBL6.ps1 -CleanWebBuild
+```
+
+Tùy chọn này build ba cổng với `--no-cache`, tạo lại container web và giữ nguyên volume dữ liệu. Dùng đúng `-ProjectName` nếu trước đó đã chọn tên khác. Mở Admin tại `http://localhost:5175/login` và nhấn Ctrl+F5. Không dùng `docker compose down -v` hay xóa database để sửa giao diện.
+
 Nếu Docker đang chạy project cũ `pbl6-local` trên cùng cổng, dừng project đó trong Docker Desktop rồi chạy setup. Volume của project cũ vẫn giữ nguyên.
 
 Redis và RabbitMQ dùng mạng nội bộ Docker. Các cổng web của setup mặc định chỉ mở trên localhost. PostgreSQL của `pbl6-operating` mở tại `127.0.0.1:55475` để [Power BI gateway trên cùng máy Windows](../../analytics/power-bi/README.md) đọc dữ liệu.

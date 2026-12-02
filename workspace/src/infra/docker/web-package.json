@@ -1,8 +1,0 @@
-{
-  "name": "busticket-platform-web",
-  "private": true,
-  "workspaces": [
-    "src/apps/customer-web",
-    "src/packages/*"
-  ]
-}

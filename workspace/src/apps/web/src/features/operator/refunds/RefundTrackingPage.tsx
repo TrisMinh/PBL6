@@ -192,7 +192,7 @@ function TrackingContent({
                   value={
                     item.refundReference
                       ? `${item.status === "completed" ? "Đã hoàn" : progress(item.status)}${item.paymentMethod ? ` qua ${item.paymentMethod}` : ""}`
-                      : "Chưa tạo Refund"
+                      : "Chưa có mã hoàn tiền"
                   }
                 />
               </>

@@ -41,8 +41,23 @@ foreach ($originName in @('CUSTOMER_ORIGIN', 'CUSTOMER_PUBLIC_ORIGIN')) {
     if ($origin -and $origin -notmatch '^https://') { $errors.Add("$originName must use HTTPS") }
 }
 
+if ($env:POWER_BI_EMBED_ENABLED -eq 'true') {
+    $powerBiIds = @('TENANT', 'CLIENT', 'WORKSPACE', 'REPORT', 'DATASET')
+    foreach ($id in $powerBiIds) {
+        $name = "POWER_BI_${id}_ID"
+        $value = [Environment]::GetEnvironmentVariable($name, 'Process')
+        $parsed = [Guid]::Empty
+        if (-not [Guid]::TryParse($value, [ref]$parsed) -or $parsed -eq [Guid]::Empty) {
+            $errors.Add("$name must be a nonzero GUID when Power BI embedding is enabled")
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($env:POWER_BI_CLIENT_SECRET) -or $env:POWER_BI_CLIENT_SECRET -match $placeholder) {
+        $errors.Add('POWER_BI_CLIENT_SECRET is required when Power BI embedding is enabled')
+    }
+}
+
 if ($errors.Count -gt 0) {
-    $errors | ForEach-Object { Write-Error $_ }
+    Write-Error ($errors -join "`n")
     exit 1
 }
 

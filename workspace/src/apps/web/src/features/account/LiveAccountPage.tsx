@@ -1,3 +1,5 @@
+import { StatusBadge } from "@/shared/ui/StatusBadge/StatusBadge";
+import { stateLabel } from "@/shared/api/livePresentation";
 import { livePaymentPath } from "@/features/payment/checkoutAction";
 import { useState, type ReactElement } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,11 +29,9 @@ const labels: Record<string, string> = {
 };
 function Status({ value }: { value: string }): ReactElement {
   return (
-    <span
-      className={`account-live__status account-live__status--${value.toLowerCase()}`}
-    >
-      {labels[value] ?? value}
-    </span>
+    <StatusBadge state={value}>
+      {labels[value] ?? stateLabel(value)}
+    </StatusBadge>
   );
 }
 

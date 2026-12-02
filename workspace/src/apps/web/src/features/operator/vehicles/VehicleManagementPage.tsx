@@ -57,14 +57,17 @@ function VehicleSeatMap({
         className="operator-vehicles__server-map"
         aria-label={`Sơ đồ ${vehicle.plate}`}
       >
-        {decks.map((deck) => (
-          <section key={deck}>
-            <h4>Tầng {deck}</h4>
-            <div className="operator-vehicles__server-seats">
-              {actualSeats
-                .filter((s) => s.deck === deck)
-                .sort((a, b) => a.row - b.row || a.column - b.column)
-                .map((seat) => (
+        {decks.map((deck) => {
+          const seats = actualSeats
+            .filter((seat) => seat.deck === deck)
+            .sort((a, b) => a.row - b.row || a.column - b.column);
+          const rowOffset = seats.some((seat) => seat.row === 0) ? 1 : 0;
+          const columnOffset = seats.some((seat) => seat.column === 0) ? 1 : 0;
+          return (
+            <section key={deck}>
+              <h4>Tầng {deck}</h4>
+              <div className="operator-vehicles__server-seats">
+                {seats.map((seat) => (
                   <button
                     key={seat.code}
                     type="button"
@@ -73,16 +76,17 @@ function VehicleSeatMap({
                     disabled={pending}
                     onClick={() => toggle(seat.code, !seat.enabled)}
                     style={{
-                      gridRow: seat.row + 1,
-                      gridColumn: seat.column + 1,
+                      gridRow: seat.row + rowOffset,
+                      gridColumn: seat.column + columnOffset,
                     }}
                   >
                     {seat.code}
                   </button>
                 ))}
-            </div>
-          </section>
-        ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
     );
   }
@@ -576,25 +580,30 @@ export function VehicleManagementPage(): ReactElement {
                     {vehicle.layoutLabel ?? VEHICLE_TYPES[vehicle.type].name}
                   </p>
                 </header>
-                <h3>Thông tin xe</h3>
-                <div className="operator-vehicles__facts">
-                  {[
-                    ["BIỂN SỐ", vehicle.plate],
-                    [
-                      "LOẠI XE",
-                      vehicle.layoutLabel ?? VEHICLE_TYPES[vehicle.type].name,
-                    ],
-                    [
-                      "SỨC CHỨA",
-                      `${vehicleCapacity(vehicle)} ${vehicle.type === 14 ? "cabin" : vehicle.type === 10 || vehicle.type === 11 || vehicle.type === 12 || vehicle.type === 13 ? "phòng" : "chỗ"}`,
-                    ],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <span>{label}</span>
-                      <strong>{value}</strong>
-                    </div>
-                  ))}
-                </div>
+                <section
+                  className="operator-vehicles__summary"
+                  aria-labelledby="vehicle-info-title"
+                >
+                  <h3 id="vehicle-info-title">Thông tin xe</h3>
+                  <div className="operator-vehicles__facts">
+                    {[
+                      ["BIỂN SỐ", vehicle.plate],
+                      [
+                        "LOẠI XE",
+                        vehicle.layoutLabel ?? VEHICLE_TYPES[vehicle.type].name,
+                      ],
+                      [
+                        "SỨC CHỨA",
+                        `${vehicleCapacity(vehicle)} ${vehicle.type === 14 ? "cabin" : vehicle.type === 10 || vehicle.type === 11 || vehicle.type === 12 || vehicle.type === 13 ? "phòng" : "chỗ"}`,
+                      ],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <span>{label}</span>
+                        <strong>{value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
                 {vehicle.assignment ? (
                   <div className="operator-vehicles__assignment">
                     <strong>

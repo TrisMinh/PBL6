@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/shared/ui/StatusBadge/StatusBadge";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { useState, type ReactElement } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -128,7 +129,11 @@ function StatusCard({
       </h2>
       <dl>
         <dt>Trạng thái</dt>
-        <dd>{organization.status === "active" ? "Hoạt động" : "Tạm ngưng"}</dd>
+        <dd>
+          <StatusBadge state={organization.status}>
+            {organization.status === "active" ? "Hoạt động" : "Tạm ngưng"}
+          </StatusBadge>
+        </dd>
         <dt>Ngày tạo</dt>
         <dd>{formatDate(organization.createdAt)}</dd>
         <dt>Cập nhật gần nhất</dt>
@@ -529,13 +534,13 @@ function OrganizationDetailContent({
                     >
                       Trạng thái
                     </span>
-                    <span className="organization-page__status">
+                    <StatusBadge state={member.status}>
                       {member.status === "active"
                         ? isMemberView
                           ? "Hoạt động"
                           : "Đang hoạt động"
                         : "Tạm ngưng"}
-                    </span>
+                    </StatusBadge>
                   </td>
                   {isMemberView && (
                     <td>

@@ -1,3 +1,4 @@
+import { ProjectedTransactionStatus } from "./TransactionStatusBadge";
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import type {
@@ -49,7 +50,7 @@ export function LiveTransactionFacts({
       transactionCode(item),
     ],
     ["Nhà xe", info.organizationName || info.organizationId || "—"],
-    ["Trạng thái", info.label],
+    ["Trạng thái", <ProjectedTransactionStatus item={item} />],
     ["Ngày tạo", transactionDate(item.createdAt, true)],
     ["Cập nhật gần nhất", transactionDate(item.updatedAt, true)],
     [

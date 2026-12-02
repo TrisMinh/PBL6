@@ -69,16 +69,6 @@
   gap: var(--space-content-gap);
 }
 
-.staff-page__status {
-  color: var(--color-text-primary);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.staff-page__status--inactive {
-  color: var(--color-text-muted);
-}
-
 .staff-page__detail-actions a {
   display: inline-flex;
   align-items: center;

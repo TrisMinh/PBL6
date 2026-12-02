@@ -1,5 +1,7 @@
 node_modules
 build
+dist
+.vite
 .react-router
 .git
 .env
@@ -7,6 +9,7 @@ build
 !.env.example
 tmp
 test-results
+test-results-*
 playwright-report
 coverage
 docs

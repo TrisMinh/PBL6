@@ -146,8 +146,7 @@ export function RefundRequestsPage(): ReactElement {
   const [draft, setDraft] = useState<RefundFilters>(applied),
     [date, setDate] = useState(dateLabel(applied.date)),
     [error, setError] = useState("");
-  const [detail, setDetail] = useState<Detail | null>(null),
-    [selected, setSelected] = useState("BK-0905-018");
+  const [detail, setDetail] = useState<Detail | null>(null);
   const focusReturn = useRef<HTMLElement | null>(null);
   const requestedPage = Number(params.get("page") ?? "1");
   const page =
@@ -276,15 +275,15 @@ export function RefundRequestsPage(): ReactElement {
           <div>
             <h2>Danh sách yêu cầu hủy và tiến độ hoàn tiền</h2>
             <p>
-              Ba mức được tính tự động theo policy 24h / 6h / 2h. Dưới 2h chuyển
-              sang ngoại lệ.
+              Mức hoàn phụ thuộc vào thời điểm hủy vé. Yêu cầu hủy dưới 2 giờ
+              trước khi khởi hành được xét riêng.
             </p>
           </div>
           <Button
             variant="secondary"
             onClick={() => setDetail({ kind: "policy" })}
           >
-            Xem policy 24h / 6h / 2h
+            Xem chính sách hủy vé
           </Button>
         </section>
         <section
@@ -364,12 +363,7 @@ export function RefundRequestsPage(): ReactElement {
                         ),
                         level = REFUND_LEVELS[refundLevel(minutes)];
                       return (
-                        <tr
-                          key={item.refundId ?? item.bookingCode}
-                          data-selected={
-                            item.bookingCode === selected || undefined
-                          }
-                        >
+                        <tr key={item.refundId ?? item.bookingCode}>
                           <td>
                             <strong>{item.customer}</strong>
                             <small>{item.phone}</small>
@@ -402,11 +396,6 @@ export function RefundRequestsPage(): ReactElement {
                             </small>
                           </td>
                           <td>
-                            <OperatorStatusBadge state={item.status}>
-                              {REFUND_STATUSES[item.status]}
-                            </OperatorStatusBadge>
-                          </td>
-                          <td>
                             <strong className="operator-refunds__lead">
                               {refundLeadLabel(minutes)}
                             </strong>
@@ -417,11 +406,15 @@ export function RefundRequestsPage(): ReactElement {
                             <small>{level.description}</small>
                           </td>
                           <td>
+                            <OperatorStatusBadge state={item.status}>
+                              {REFUND_STATUSES[item.status]}
+                            </OperatorStatusBadge>
+                          </td>
+                          <td>
                             <Button
                               variant="secondary"
                               aria-label={`Xem chi tiết ${item.bookingCode}`}
                               onClick={() => {
-                                setSelected(item.bookingCode);
                                 navigate(
                                   `/operator/refund-requests/${encodeURIComponent(item.refundId ?? item.bookingCode)}?${new URLSearchParams({ returnTo: "/operator/refund-requests" + (params.toString() ? "?" + params.toString() : "") })}`,
                                 );
@@ -499,7 +492,7 @@ export function RefundRequestsPage(): ReactElement {
             <Dialog.Title>
               {detail?.kind === "request"
                 ? `Yêu cầu ${detail.item.bookingCode}`
-                : "Policy 24h / 6h / 2h"}
+                : "Chính sách hủy vé"}
             </Dialog.Title>
             <Dialog.Description>
               {detail?.kind === "request"

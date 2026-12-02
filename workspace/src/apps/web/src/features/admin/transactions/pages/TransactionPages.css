@@ -60,6 +60,19 @@
   font-weight: 600;
   line-height: 30px;
 }
+.transaction-page__transfer-form {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 12px;
+}
+@media (width < 768px) {
+  .transaction-page__transfer-form {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+  }
+}
 .transaction-page__record-link {
   color: var(--color-text-primary);
   font-weight: 600;

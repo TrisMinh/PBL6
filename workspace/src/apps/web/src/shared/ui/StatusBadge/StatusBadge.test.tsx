@@ -17,6 +17,19 @@ describe("StatusBadge", () => {
     );
   });
 
+  it.each([
+    ["ACTIVE", "success"],
+    ["INACTIVE", "neutral"],
+    ["UNPAID", "warning"],
+    ["REFUND_PENDING", "warning"],
+    ["PROCESSING", "info"],
+    ["FAILED", "error"],
+    ["unrecognized", "neutral"],
+  ])("uses the exact status code for %s", (state, tone) => {
+    render(<StatusBadge state={state}>Trạng thái</StatusBadge>);
+    expect(screen.getByText("Trạng thái")).toHaveClass(`status-badge--${tone}`);
+  });
+
   it.each<{ tone: StatusTone; label: string }>([
     { tone: "success", label: "Đã thanh toán" },
     { tone: "warning", label: "Sắp hết hạn" },

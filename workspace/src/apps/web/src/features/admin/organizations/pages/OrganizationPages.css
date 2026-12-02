@@ -119,21 +119,6 @@
   gap: var(--space-content-gap);
 }
 
-.organization-page__status {
-  display: inline-flex;
-  padding: 5px 10px;
-  border-radius: 6px;
-  background: var(--color-admin-badge);
-  color: var(--color-admin-badge-copy);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 22px;
-}
-
-.organization-page__status--inactive {
-  background: var(--color-admin-inactive);
-}
-
 .organization-page__detail-actions a {
   display: inline-flex;
   align-items: center;
@@ -381,8 +366,7 @@
 .organization-page--members .organization-page__members th {
   width: auto;
 }
-.organization-page--members .organization-page__role,
-.organization-page--members .organization-page__status {
+.organization-page--members .organization-page__role {
   background: transparent;
   padding: 0;
   color: var(--color-text-primary);

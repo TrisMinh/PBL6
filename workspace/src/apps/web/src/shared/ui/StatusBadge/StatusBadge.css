@@ -1,38 +1,46 @@
 .status-badge {
-  --status-badge-padding-block: 4px;
-  --status-badge-padding-inline: 8px;
-  --status-badge-border-width: 1px;
-
   display: inline-flex;
   align-items: center;
-  padding: var(--status-badge-padding-block) var(--status-badge-padding-inline);
-  border: var(--status-badge-border-width) solid var(--color-border);
-  border-radius: var(--radius-control);
-  font-family: var(--font-body);
-  font-size: inherit;
-  font-weight: 600;
-  line-height: 1.5;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 3px 10px;
+  border: 1px solid var(--badge-border);
+  border-radius: 999px;
+  background: var(--badge-background);
+  color: var(--badge-text);
+  font: 600 12px/1.45 var(--font-body);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .status-badge--neutral {
-  background: var(--color-bg-subtle);
-  color: var(--color-text-secondary);
+  --badge-background: #f0f2f7;
+  --badge-text: #475569;
+  --badge-border: #d2d9e4;
 }
 
 .status-badge--success {
-  border-color: var(--color-status-success);
-  background: var(--color-bg-surface);
-  color: var(--color-status-success);
+  --badge-background: #dcf6e7;
+  --badge-text: #12633e;
+  --badge-border: #a3debc;
 }
 
 .status-badge--warning {
-  border-color: var(--color-status-warning);
-  background: var(--color-bg-surface);
-  color: var(--color-status-warning);
+  --badge-background: #fff0cc;
+  --badge-text: #794500;
+  --badge-border: #edce85;
+}
+
+.status-badge--info {
+  --badge-background: #e3edff;
+  --badge-text: #204e99;
+  --badge-border: #b6cdf4;
 }
 
 .status-badge--error {
-  border-color: var(--color-status-error);
-  background: var(--color-bg-surface);
-  color: var(--color-status-error);
+  --badge-background: #ffe4e7;
+  --badge-text: #98283a;
+  --badge-border: #f1b9c1;
 }

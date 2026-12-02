@@ -1,6 +1,10 @@
+import { transactionLabel } from "../transactionProjection";
 import type { ReactElement } from "react";
 
 import type {
+  AdminBooking,
+  AdminPayment,
+  AdminRefund,
   AdminBookingStatus,
   AdminPaymentStatus,
   AdminRefundStatus,
@@ -29,4 +33,20 @@ export function TransactionStatusBadge(
   return (
     <StatusBadge tone={presentation.tone}>{presentation.label}</StatusBadge>
   );
+}
+
+export function ProjectedTransactionStatus({
+  item,
+}: {
+  item: AdminBooking | AdminPayment | AdminRefund;
+}): ReactElement {
+  const state =
+    item.live?.state ??
+    ("bookingCode" in item
+      ? item.audit?.reservationState
+      : "transactionCode" in item
+        ? item.audit?.collectionState
+        : item.audit?.transferState) ??
+    item.status;
+  return <StatusBadge state={state}>{transactionLabel(item)}</StatusBadge>;
 }

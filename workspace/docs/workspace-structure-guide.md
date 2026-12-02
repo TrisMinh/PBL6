@@ -1,5 +1,7 @@
 # Bus Ticket Platform — Hiểu cấu trúc dự án từ con số 0
 
+> Cập nhật frontend: các ví dụ `backoffice-web` bên dưới thuộc cấu trúc cũ. Hiện cả ba cổng dùng source `src/apps/web` và Dockerfile `src/apps/web/Dockerfile`; Customer/Operator/Admin lần lượt dùng cổng 5173/5174/5175. Khởi chạy bằng `Setup-PBL6.ps1` ở gốc repo; xem [hướng dẫn setup hiện tại](../src/data-backup/README.md).
+
 > Tài liệu này diễn giải lại `workspace-structure-guide.md` theo hướng **dễ hiểu + có ví dụ + làm theo được**.
 > Nguồn sự thật: tài liệu gốc của dự án. Các đoạn code đánh dấu **(minh họa)** chỉ để giải thích ý tưởng; tên class/file thật có thể khác, hãy đối chiếu với code trong repo.
 

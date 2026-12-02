@@ -1,5 +1,7 @@
 # Đưa phần kết nối PBL6_new vào dự án gốc
 
+> Ghi chép migration lịch sử, không phải hướng dẫn setup hiện tại. `backoffice-web` đã được thay bằng ba cổng dùng chung source `workspace/src/apps/web`. Chạy `Setup-PBL6.ps1` ở gốc repo để build phiên bản hiện tại.
+
 Ngày: 01/11/2026. Nhánh đích: `feature/frontend-integration`.
 
 Chỉ đưa 29 file kết nối liên quan từ `D:/Project/PBL6_new/PBL6` sang `D:/Project/PBL6`. Không chép toàn bộ repository. Phần backend gồm Gateway, endpoint booking/payment và các lớp transport cần cho danh sách tổ chức, hành trình khám phá và thông tin phân công chuyến.

@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/shared/ui/StatusBadge/StatusBadge";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { useState, type ReactElement } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -65,15 +66,22 @@ function IdentityCard({ staff }: { staff: Staff }): ReactElement {
         <dd>{staff.fullName}</dd>
         <dt>Trạng thái</dt>
         <dd>
-          {(
-            {
-              ACTIVE: "Hoạt động",
-              LOCKED: "Đã khóa",
-              DISABLED: "Vô hiệu hóa",
-              PENDING_VERIFICATION: "Chờ xác minh",
-            } as Record<string, string>
-          )[staff.accountStatus ?? ""] ??
-            (staff.status === "active" ? "Hoạt động" : "Đã khóa")}
+          <StatusBadge
+            state={
+              staff.accountStatus ??
+              (staff.status === "active" ? "active" : "locked")
+            }
+          >
+            {(
+              {
+                ACTIVE: "Hoạt động",
+                LOCKED: "Đã khóa",
+                DISABLED: "Vô hiệu hóa",
+                PENDING_VERIFICATION: "Chờ xác minh",
+              } as Record<string, string>
+            )[staff.accountStatus ?? ""] ??
+              (staff.status === "active" ? "Hoạt động" : "Đã khóa")}
+          </StatusBadge>
         </dd>
         <dt>Email</dt>
         <dd>{staff.displayEmail ?? staff.email}</dd>

@@ -1,3 +1,4 @@
+import { ProjectedTransactionStatus } from "../components/TransactionStatusBadge";
 import { transactionErrorState } from "../transactionErrorState";
 import { useEffect, type ReactElement } from "react";
 import { AdminPagination } from "@/features/admin/components/AdminFilters/AdminFilters";
@@ -21,9 +22,7 @@ import {
   type TransactionResource,
 } from "../transactionConfig";
 import {
-  bookingLabel,
-  paymentLabel,
-  refundLabel,
+  transactionLabel,
   transactionDate,
   transactionMoney,
   transactionCode,
@@ -38,13 +37,6 @@ interface TransactionResult {
   isError: boolean;
   error: Error | null;
   refetch: () => unknown;
-}
-function status(item: Transaction): string {
-  return "bookingCode" in item
-    ? bookingLabel(item)
-    : "transactionCode" in item
-      ? paymentLabel(item)
-      : refundLabel(item);
 }
 function columns(
   resource: TransactionResource,
@@ -138,7 +130,7 @@ function columns(
     {
       key: "status",
       header: resource === "bookings" ? "Trạng thái đơn" : "Trạng thái",
-      render: status,
+      render: (item) => <ProjectedTransactionStatus item={item} />,
     },
     {
       key: "action",
@@ -190,7 +182,7 @@ export function TransactionList({
   )?.[1];
   const items =
     result.data?.items.filter(
-      (item) => !viewStatus || status(item) === viewStatus,
+      (item) => !viewStatus || transactionLabel(item) === viewStatus,
     ) ?? [];
   const failure = result.isError
     ? transactionErrorState(result.error)
@@ -219,7 +211,11 @@ export function TransactionList({
       <TransactionIntro resource={resource} />
       <section
         aria-labelledby={`${resource}-title`}
-        className={`transaction-page__panel${state ? "transaction-page__panel--state" : ""}`}
+        className={
+          state
+            ? "transaction-page__panel transaction-page__panel--state"
+            : "transaction-page__panel"
+        }
       >
         <h2 id={`${resource}-title`}>
           {failure === "forbidden" ? "Quyền truy cập" : config.panel}

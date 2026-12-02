@@ -147,6 +147,20 @@ describe("admin transaction pages", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the transfer controls immediately for a processing SePay refund", async () => {
+    repository.getRefund.mockResolvedValue({
+      ...refund,
+      live: { provider: "SEPAY", history: [], label: "Đang xử lý" },
+    });
+    renderPage(<RefundDetailPage refundId={refund.id} />);
+    expect(
+      await screen.findByRole("textbox", { name: "Mã giao dịch chuyển khoản" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Xác nhận đã chuyển tiền" }),
+    ).toBeVisible();
+  });
+
   it("updates canonical pagination URL while retaining filters", async () => {
     const user = userEvent.setup();
     renderPage(<BookingListPage />, "/admin/bookings?query=demo&status=paid");

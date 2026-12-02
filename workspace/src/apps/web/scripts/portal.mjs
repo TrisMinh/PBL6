@@ -3,7 +3,7 @@ import process from "node:process";
 import console from "node:console";
 import { fileURLToPath, URL } from "node:url";
 import { resolve } from "node:path";
-import { cp, mkdir } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
 const [target, command = "dev", ...extra] = process.argv.slice(2);
 const ports = { customer: 5173, operator: 5174, admin: 5175 };
 if (
@@ -61,6 +61,7 @@ if (command === "preview") {
   );
   if (command === "build") {
     const destination = resolve(cwd, `../${target}-web/dist/client`);
+    await rm(destination, { recursive: true, force: true });
     await mkdir(destination, { recursive: true });
     await cp(resolve(cwd, `build/${target}/client`), destination, {
       recursive: true,

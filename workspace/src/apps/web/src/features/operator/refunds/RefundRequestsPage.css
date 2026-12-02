@@ -38,7 +38,6 @@
 }
 .operator-refunds__filters input,
 .operator-refunds__filters select {
-  appearance: none;
   width: 100%;
   min-width: 0;
   height: 48px;
@@ -153,9 +152,7 @@
 .operator-refunds td:last-child {
   padding-right: 0;
 }
-.operator-refunds tr[data-selected] td {
-  background: #eff6ff;
-}
+
 .operator-refunds td strong {
   display: block;
   font-size: 12px;

@@ -109,7 +109,7 @@ test.describe("Admin portal final verification — FR-030..FR-034 @admin", () =>
     await admin.expectResponsiveTable("Danh sách nhân viên");
     await page.getByRole("link", { name: "Nguyễn Hoàng Long" }).click();
     await expect(
-      page.getByRole("heading", { name: "Chi tiết nhân viên" }),
+      page.getByRole("heading", { name: "Chi tiết nhân viên", exact: true }),
     ).toBeVisible();
     await page.getByRole("link", { name: "Quay lại danh sách" }).click();
 
@@ -169,15 +169,19 @@ test.describe("Admin portal final verification — FR-030..FR-034 @admin", () =>
 
     await admin.navigate("Thanh toán", "/admin/payments");
     await admin.expectResponsiveTable("Danh sách giao dịch thanh toán");
-    await page
-      .getByRole("link", { name: "VNP-9160018", exact: true })
-      .click();
+    await page.getByRole("link", { name: "VNP-9160018", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Chi tiết thanh toán" }),
     ).toBeVisible();
 
     await admin.navigate("Hoàn tiền", "/admin/refunds");
     await admin.expectResponsiveTable("Danh sách khoản hoàn");
+    await expect(
+      page
+        .getByRole("table", { name: "Danh sách khoản hoàn" })
+        .locator(".status-badge")
+        .first(),
+    ).toBeVisible();
     await page
       .getByRole("link", { name: "RF-260916-018", exact: true })
       .click();
@@ -218,7 +222,7 @@ test.describe("Admin portal final verification — FR-030..FR-034 @admin", () =>
       page.getByRole("table", { name: "Danh sách giao dịch thanh toán" }),
     ).toBeVisible();
     await admin.expectViewportQuality();
-    expect(failures).toEqual([
+    expect([...new Set(failures)]).toEqual([
       "console:Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "console:Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
     ]);

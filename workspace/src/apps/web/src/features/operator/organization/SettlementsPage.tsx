@@ -298,15 +298,7 @@ export function SettlementsPage(): ReactElement {
                           )}
                         </td>
                         <td>
-                          <OperatorStatusBadge
-                            state={
-                              row.status === "paid" ||
-                              row.status === "pending" ||
-                              row.status === "review"
-                                ? row.status
-                                : "review"
-                            }
-                          >
+                          <OperatorStatusBadge state={row.status}>
                             {labels[row.status]}
                           </OperatorStatusBadge>
                         </td>

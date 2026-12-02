@@ -69,8 +69,8 @@ export function LiveRefundCreate({
   if (!target || !REFUNDABLE.includes(target.status))
     return <p>Giao dịch chưa ở trạng thái có thể hoàn tiền.</p>;
   return (
-    <details>
-      <summary>Tạo hoàn tiền</summary>
+    <section>
+      <h3>Tạo yêu cầu hoàn tiền</h3>
       <form
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
@@ -122,6 +122,6 @@ export function LiveRefundCreate({
         ) : null}
         {mutation.isError ? <ApiFailure error={mutation.error} popup /> : null}
       </form>
-    </details>
+    </section>
   );
 }

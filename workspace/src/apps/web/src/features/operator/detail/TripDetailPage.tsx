@@ -285,7 +285,11 @@ function DetailContent({ trip }: { trip: TripDetail }): ReactElement {
                 />
               </div>
               <div
-                className={`operator-detail__assignment${ready ? "operator-detail__assignment--ready" : ""}`}
+                className={
+                  ready
+                    ? "operator-detail__assignment operator-detail__assignment--ready"
+                    : "operator-detail__assignment"
+                }
               >
                 <strong>
                   {ready ? "Đã chọn nguồn lực" : "Chưa đủ nguồn lực"}

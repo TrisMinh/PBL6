@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/shared/ui/StatusBadge/StatusBadge";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { useState, type ReactElement } from "react";
 import { useSearchParams } from "react-router";
@@ -73,11 +74,12 @@ function columns(
       key: "status",
       header: "Trạng thái",
       render: (item) => (
-        <span
+        <StatusBadge
+          state={item.status}
           className={`staff-page__status staff-page__status--${item.status}`}
         >
           {item.status === "active" ? "Hoạt động" : "Tạm ngưng"}
-        </span>
+        </StatusBadge>
       ),
     },
   ];

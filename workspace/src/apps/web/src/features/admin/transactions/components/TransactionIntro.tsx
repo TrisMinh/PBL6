@@ -19,7 +19,11 @@ export function TransactionIntro({
   const config = TRANSACTION_CONFIG[resource];
   return (
     <header
-      className={`transaction-page__header${detail ? "transaction-page__header--detail" : ""}`}
+      className={
+        detail
+          ? "transaction-page__header transaction-page__header--detail"
+          : "transaction-page__header"
+      }
     >
       <img
         src={

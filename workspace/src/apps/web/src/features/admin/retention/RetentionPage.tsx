@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/shared/ui/StatusBadge/StatusBadge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactElement } from "react";
 import { z } from "zod";
@@ -280,7 +281,9 @@ export function RetentionPage(): ReactElement {
               <details key={run.id}>
                 <summary>
                   {dates.format(new Date(run.startedAt))} ·{" "}
-                  {statuses[run.status] ?? run.status}
+                  <StatusBadge state={run.status}>
+                    {statuses[run.status] ?? run.status}
+                  </StatusBadge>
                 </summary>
                 {run.error && <p role="alert">{run.error}</p>}
                 {run.after.length > 0 && (

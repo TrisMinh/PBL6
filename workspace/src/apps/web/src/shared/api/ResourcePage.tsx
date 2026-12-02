@@ -56,18 +56,7 @@ function ApiValue({
       </span>
     );
   if (/status$/i.test(column.key)) {
-    const tone = /FAILED|CANCELLED|DISABLED|LOCKED|EXPIRED/.test(value)
-      ? "error"
-      : /PENDING|PROCESSING|REQUESTED|BOARDING|MAINTENANCE/.test(value)
-        ? "warning"
-        : /ACTIVE|SUCCEEDED|PAID|CONFIRMED|COMPLETED|COLLECTED|CHECKED_IN|ISSUED/.test(
-              value,
-            ) &&
-            value !== "INACTIVE" &&
-            value !== "UNCOLLECTED"
-          ? "success"
-          : "neutral";
-    return <StatusBadge tone={tone}>{stateLabel(value)}</StatusBadge>;
+    return <StatusBadge state={value}>{stateLabel(value)}</StatusBadge>;
   }
   if (
     value !== "—" &&

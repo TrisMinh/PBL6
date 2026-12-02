@@ -1,3 +1,4 @@
+import { ProjectedTransactionStatus } from "./TransactionStatusBadge";
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import { LiveTransactionFacts } from "./LiveTransactionFacts";
@@ -7,9 +8,6 @@ import type {
   AdminRefund,
 } from "@/features/admin/types/admin";
 import {
-  bookingLabel,
-  paymentLabel,
-  refundLabel,
   PAYMENT_VIEW_LABELS,
   REFUND_VIEW_LABELS,
   transactionDate,
@@ -74,7 +72,7 @@ export function BookingFacts({
           ["Số ghế đặt", `${a.seats.length} ghế · ${a.seats.join(", ")}`],
         ] satisfies Fact[])
       : ([["Số hành khách", booking.passengerCount]] satisfies Fact[])),
-    ["Trạng thái đơn", bookingLabel(booking)],
+    ["Trạng thái đơn", <ProjectedTransactionStatus item={booking} />],
     ["Vé", ticket],
     ["Tổng giá trị đơn", transactionMoney(booking.totalVnd)],
   ];
@@ -123,7 +121,7 @@ export function PaymentFacts({
   const main: Fact[] = [
     ["Payment ID", payment.id],
     ["Số tiền giao dịch", transactionMoney(payment.amountVnd)],
-    ["Trạng thái", paymentLabel(payment)],
+    ["Trạng thái", <ProjectedTransactionStatus item={payment} />],
     ["Kết quả thu tiền", outcome],
     ["Cổng thanh toán", a?.provider ?? "Chưa ghi nhận"],
     ["Mã giao dịch đối tác", a?.partnerCode ?? "Chưa ghi nhận"],
@@ -174,7 +172,7 @@ export function RefundFacts({ refund }: { refund: AdminRefund }): ReactElement {
   const main: Fact[] = [
     ["Refund ID", refund.id],
     ["Số tiền hoàn", transactionMoney(refund.amountVnd)],
-    ["Trạng thái", refundLabel(refund)],
+    ["Trạng thái", <ProjectedTransactionStatus item={refund} />],
     ...(a
       ? ([
           [

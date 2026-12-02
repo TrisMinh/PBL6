@@ -1,6 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
+    [switch]$CleanWebBuild,
     [switch]$RestoreData,
     [string]$BackupPath,
     [string]$EnvFile,
@@ -70,6 +71,15 @@ try {
     $appsCompose = $compose + @('-f', 'docker-compose.apps.yml', '-f', 'docker-compose.local-setup.yml')
     if ($ComposeOverride) { $appsCompose += @('-f', $ComposeOverride) }
     Invoke-Docker @appsCompose config --quiet
+    Write-Host "Frontend source: $(Join-Path $workspace 'src\apps\web')"
+    Write-Host "Docker project: $ProjectName"
+    if ((Test-Path -LiteralPath (Join-Path $root '.git')) -and (Get-Command git.exe -ErrorAction SilentlyContinue)) {
+        & git.exe -C $root log -1 --format='Source revision: %h %s'
+        $webChanges = & git.exe -C $root status --porcelain -- workspace/src/apps/web
+        if ($webChanges) {
+            Write-Warning 'Frontend has uncommitted changes. A fresh clone will not include these changes.'
+        }
+    }
 
     if ($archive) {
         $hash = (Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -122,7 +132,13 @@ try {
     }
 
     Write-Host 'Building and starting the PBL6 stack ...'
+    if ($CleanWebBuild) {
+        Invoke-Docker @appsCompose build --no-cache customer-web operator-web admin-web
+    }
     Invoke-Docker @appsCompose up -d --build --wait --wait-timeout 240
+    if ($CleanWebBuild) {
+        Invoke-Docker @appsCompose up -d --no-deps --force-recreate --wait --wait-timeout 120 customer-web operator-web admin-web
+    }
     $container = Invoke-Docker @appsCompose ps -q postgres
     if (-not $container) { throw 'PostgreSQL container not found after startup.' }
     & (Join-Path $PSScriptRoot 'load-operating-demo.ps1') -Container $container -ProjectName $ProjectName -SkipCompleted

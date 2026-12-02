@@ -82,3 +82,13 @@ export function transactionDate(
     parts.find((item) => item.type === name)?.value ?? "";
   return `${part("day")}/${part("month")}/${part("year")}${time ? ` · ${part("hour")}:${part("minute")}` : ""}`;
 }
+
+export function transactionLabel(
+  item: AdminBooking | AdminPayment | AdminRefund,
+): string {
+  return "bookingCode" in item
+    ? bookingLabel(item)
+    : "transactionCode" in item
+      ? paymentLabel(item)
+      : refundLabel(item);
+}

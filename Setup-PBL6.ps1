@@ -1,6 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding(DefaultParameterSetName = 'Default')]
 param(
+    [switch]$CleanWebBuild,
     [Parameter(ParameterSetName = 'Snapshot')]
     [string]$BackupPath,
     [Parameter(ParameterSetName = 'Snapshot')]
@@ -136,6 +137,7 @@ try {
     }
 
     $dockerOptions = @{ ProjectName = $ProjectName }
+    if ($CleanWebBuild) { $dockerOptions.CleanWebBuild = $true }
     if ($EnvFile) { $dockerOptions.EnvFile = $EnvFile }
     if ($BackupPath) { $dockerOptions.BackupPath = $BackupPath }
     if ($RestoreData) { $dockerOptions.RestoreData = $true }

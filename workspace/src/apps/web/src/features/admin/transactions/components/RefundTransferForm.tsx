@@ -36,13 +36,17 @@ export function RefundTransferForm({
     },
   });
   return (
-    <details>
-      <summary>Ghi nhận hoàn tiền</summary>
+    <section
+      className="transaction-page__panel"
+      aria-labelledby="refund-transfer-title"
+    >
+      <h2 id="refund-transfer-title">Ghi nhận hoàn tiền</h2>
       <p>
         Đối chiếu người nhận và số tiền {currency.format(refund.amountVnd)} với
         chứng từ. Chỉ ghi nhận khi chuyển khoản đã thành công.
       </p>
       <form
+        className="transaction-page__transfer-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (!result.isPending && !result.isSuccess) result.mutate();
@@ -68,6 +72,6 @@ export function RefundTransferForm({
       </form>
       {result.isSuccess && <p role="status">Đã ghi nhận hoàn tiền.</p>}
       {result.error && <ApiFailure error={result.error} />}
-    </details>
+    </section>
   );
 }
