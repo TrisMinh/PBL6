@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>BusTicketPlatform.Booking.Infrastructure</RootNamespace>
+    <Description>Booking persistence and adapters.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BusTicketPlatform.Booking.Application\BusTicketPlatform.Booking.Application.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\BusTicketPlatform.BuildingBlocks.Messaging\BusTicketPlatform.BuildingBlocks.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\_shared\000_integration_tables.sql" LogicalName="sql.shared" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\001_initial.sql" LogicalName="sql.booking" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\002_coupons.sql" LogicalName="sql.coupons" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\003_operator_booking_analytics.sql" LogicalName="sql.booking-analytics" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\004_revenue_booking_context.sql" LogicalName="sql.revenue-booking-context" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\005_admin_lookup.sql" LogicalName="sql.booking-admin-lookup" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\006_operator_booking_paging.sql" LogicalName="sql.booking-operator-paging" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\007_embedded_booking_activity.sql" LogicalName="sql.embedded-booking-activity" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\008_seat_hold_protection.sql" LogicalName="sql.seat-hold-protection" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\009_explicit_hold_cancellation.sql" LogicalName="sql.explicit-hold-cancellation" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\booking\010_ticket_refund_request.sql" LogicalName="sql.ticket-refund-request" />
+  </ItemGroup>
+</Project>

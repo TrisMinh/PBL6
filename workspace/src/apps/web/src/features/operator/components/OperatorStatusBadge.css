@@ -1,0 +1,4 @@
+.operator-schedule__status .operator-status-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

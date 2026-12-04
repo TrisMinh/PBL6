@@ -1,0 +1,254 @@
+name: pbl6-local
+
+# Full platform on Docker. From workspace/src/infra:
+#   docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build --wait
+
+x-api: &api
+  build:
+    context: ../../..
+    dockerfile: workspace/src/infra/docker/api.Dockerfile
+  depends_on:
+    postgres:
+      condition: service_healthy
+    db-bootstrap:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  environment: &api-env
+    ASPNETCORE_ENVIRONMENT: Production
+    ASPNETCORE_URLS: http://+:8080
+    Authentication__Issuer: busticket-identity
+    Authentication__Audience: busticket
+    Authentication__SigningKey: ${JWT_SIGNING_KEY:-local-dev-only-change-me-32bytes-min}
+    Messaging__AmqpUri: amqp://platform:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672/bus-ticket
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/live"]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+    start_period: 45s
+  networks: [platform]
+  restart: unless-stopped
+
+x-payment: &payment
+  <<: *api
+  build:
+    context: ../../..
+    dockerfile: workspace/src/infra/docker/api.Dockerfile
+    args:
+      PROJECT: src/services/payment/BusTicketPlatform.Payment.Api/BusTicketPlatform.Payment.Api.csproj
+  command: ["BusTicketPlatform.Payment.Api.dll"]
+  environment:
+    <<: *api-env
+    ConnectionStrings__Payment: Host=postgres;Port=5432;Database=payment;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+    SePay__Environment: ${SEPAY_ENVIRONMENT:-sandbox}
+    SePay__AutomaticReconciliationEnabled: ${SEPAY_AUTOMATIC_RECONCILIATION_ENABLED:-true}
+    SePay__MerchantId: ${SEPAY_MERCHANT_ID:-}
+    SePay__SecretKey: ${SEPAY_SECRET_KEY:-}
+    SePay__IpnSecretKey: ${SEPAY_IPN_SECRET_KEY:-}
+    SePay__CustomerOrigin: ${CUSTOMER_PUBLIC_ORIGIN:-http://localhost:5173}
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/ready"]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+    start_period: 45s
+
+services:
+  identity:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/services/identity/BusTicketPlatform.Identity.Api/BusTicketPlatform.Identity.Api.csproj
+    command: ["BusTicketPlatform.Identity.Api.dll"]
+    environment:
+      <<: *api-env
+      ConnectionStrings__Identity: Host=postgres;Port=5432;Database=identity;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      Smtp__From: noreply@example.test
+      Sms__Endpoint: ${SMS_ENDPOINT:-}
+      Sms__Token: ${SMS_TOKEN:-}
+    ports:
+      - "5081:8080"
+
+  transport:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/services/transport/BusTicketPlatform.Transport.Api/BusTicketPlatform.Transport.Api.csproj
+    command: ["BusTicketPlatform.Transport.Api.dll"]
+    environment:
+      <<: *api-env
+      ConnectionStrings__Transport: Host=postgres;Port=5432;Database=transport;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__Redis: "${REDIS_CONNECTION:-redis:6379}"
+    ports:
+      - "5082:8080"
+
+  booking:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/services/booking/BusTicketPlatform.Booking.Api/BusTicketPlatform.Booking.Api.csproj
+    command: ["BusTicketPlatform.Booking.Api.dll"]
+    environment:
+      <<: *api-env
+      ConnectionStrings__Booking: Host=postgres;Port=5432;Database=booking;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+      SeatProtection__RequireVerifiedPhone: ${SEAT_REQUIRE_VERIFIED_PHONE:-false}
+    ports:
+      - "5083:8080"
+
+  payment:
+    <<: *payment
+    ports:
+      - "5084:8080"
+
+  payment-2:
+    <<: *payment
+
+  notification:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/services/notification/BusTicketPlatform.Notification.Api/BusTicketPlatform.Notification.Api.csproj
+    command: ["BusTicketPlatform.Notification.Api.dll"]
+    environment:
+      <<: *api-env
+      ConnectionStrings__Notification: Host=postgres;Port=5432;Database=notification;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5085:8080"
+
+  reporting:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/services/reporting/BusTicketPlatform.Reporting.Api/BusTicketPlatform.Reporting.Api.csproj
+    command: ["BusTicketPlatform.Reporting.Api.dll"]
+    environment:
+      <<: *api-env
+      ConnectionStrings__Reporting: Host=postgres;Port=5432;Database=reporting;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
+      PowerBi__Enabled: ${POWER_BI_EMBED_ENABLED:-false}
+      PowerBi__TenantId: ${POWER_BI_TENANT_ID:-00000000-0000-0000-0000-000000000000}
+      PowerBi__ClientId: ${POWER_BI_CLIENT_ID:-00000000-0000-0000-0000-000000000000}
+      PowerBi__ClientSecret: ${POWER_BI_CLIENT_SECRET:-}
+      PowerBi__WorkspaceId: ${POWER_BI_WORKSPACE_ID:-00000000-0000-0000-0000-000000000000}
+      PowerBi__ReportId: ${POWER_BI_REPORT_ID:-00000000-0000-0000-0000-000000000000}
+      PowerBi__DatasetId: ${POWER_BI_DATASET_ID:-00000000-0000-0000-0000-000000000000}
+    ports:
+      - "5086:8080"
+
+  gateway:
+    <<: *api
+    build:
+      context: ../../..
+      dockerfile: workspace/src/infra/docker/api.Dockerfile
+      args:
+        PROJECT: src/gateway/BusTicketPlatform.Gateway/BusTicketPlatform.Gateway.csproj
+    command: ["BusTicketPlatform.Gateway.dll"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      db-bootstrap:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+      transport:
+        condition: service_healthy
+      booking:
+        condition: service_healthy
+      payment:
+        condition: service_started
+      payment-2:
+        condition: service_started
+      notification:
+        condition: service_healthy
+      reporting:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      Cors__Origins__0: http://localhost:5173
+      Cors__Origins__1: http://127.0.0.1:5173
+      ReverseProxy__Clusters__identity__Destinations__identity-local__Address: http://identity:8080/
+      ReverseProxy__Clusters__transport__Destinations__transport-local__Address: http://transport:8080/
+      ReverseProxy__Clusters__booking__Destinations__booking-local__Address: http://booking:8080/
+      ReverseProxy__Clusters__payment__Destinations__payment-local__Address: http://payment:8080/
+      ReverseProxy__Clusters__payment__Destinations__payment-2__Address: http://payment-2:8080/
+      ReverseProxy__Clusters__notification__Destinations__notification-local__Address: http://notification:8080/
+      ReverseProxy__Clusters__reporting__Destinations__reporting-local__Address: http://reporting:8080/
+    ports:
+      - "5080:8080"
+
+  customer-web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+      args:
+        APP_TARGET: customer
+        API_MODE: live
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "5173:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [platform]
+    restart: unless-stopped
+
+  operator-web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+      args:
+        APP_TARGET: operator
+        API_MODE: live
+        OPERATOR_POWER_BI_EMBED_URL: ${OPERATOR_POWER_BI_EMBED_URL:-}
+        OPERATOR_POWER_BI_ORGANIZATION_ID: ${OPERATOR_POWER_BI_ORGANIZATION_ID:-}
+        OPERATOR_POWER_BI_REPORTS: ${OPERATOR_POWER_BI_REPORTS:-}
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "5174:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [platform]
+    restart: unless-stopped
+
+  admin-web:
+    build:
+      context: ../apps/web
+      dockerfile: Dockerfile
+      args:
+        APP_TARGET: admin
+        API_MODE: live
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "5175:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [platform]
+    restart: unless-stopped
