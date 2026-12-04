@@ -1,0 +1,16 @@
+node_modules
+build
+dist
+.vite
+.react-router
+.git
+.env
+.env.*
+!.env.example
+tmp
+test-results
+test-results-*
+playwright-report
+coverage
+docs
+*.log

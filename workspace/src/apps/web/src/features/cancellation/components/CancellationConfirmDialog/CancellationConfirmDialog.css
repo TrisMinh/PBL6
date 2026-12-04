@@ -1,0 +1,42 @@
+.cancellation-dialog__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--color-bg-page);
+}
+.cancellation-dialog__content {
+  position: fixed;
+  z-index: 61;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: var(--color-bg-page);
+}
+
+.cancellation-dialog__content:focus {
+  outline: 2px solid transparent;
+}
+
+.cancellation-dialog__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.cancellation-dialog__actions {
+  display: grid;
+  gap: 14px;
+}
+
+.cancellation-dialog__actions .button {
+  width: 100%;
+}
+
+.cancellation-dialog__actions .button--primary {
+  background: var(--color-cancellation-accent);
+  color: var(--color-text-on-image);
+}

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>BusTicketPlatform.Payment.Infrastructure</RootNamespace>
+    <Description>Payment persistence and adapters.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BusTicketPlatform.Payment.Application\BusTicketPlatform.Payment.Application.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\BusTicketPlatform.BuildingBlocks.Messaging\BusTicketPlatform.BuildingBlocks.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\_shared\000_integration_tables.sql" LogicalName="sql.shared" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\001_initial.sql" LogicalName="sql.payment" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\002_sepay.sql" LogicalName="sql.sepay" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\003_legacy_payment_organization.sql" LogicalName="sql.payment-organization" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\004_revenue_movements.sql" LogicalName="sql.revenue-movements" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\005_operator_settlement_receipts.sql" LogicalName="sql.settlement-receipts" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\006_sepay_reconciliation.sql" LogicalName="sql.sepay-reconciliation" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\007_revenue_payment_booking.sql" LogicalName="sql.revenue-payment-booking" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\008_sepay_reconciliation_schedule.sql" LogicalName="sql.sepay-reconciliation-schedule" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\009_finance_list_paging.sql" LogicalName="sql.finance-list-paging" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\010_refund_transfer.sql" LogicalName="sql.refund-transfer" />
+    <EmbeddedResource Include="..\..\..\..\..\docs\database\payment\011_local_transaction_archive.sql" LogicalName="sql.local-transaction-archive" />
+  </ItemGroup>
+</Project>

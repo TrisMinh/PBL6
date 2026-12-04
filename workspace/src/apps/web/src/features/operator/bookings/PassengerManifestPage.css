@@ -1,0 +1,202 @@
+.operator-manifest__summary {
+  display: grid;
+  grid-template-columns:
+    220px minmax(150px, 1.5fr) minmax(90px, 1fr) minmax(110px, 1.1fr)
+    minmax(100px, 1fr) minmax(90px, 0.9fr) 104px;
+  gap: 18px;
+  align-items: center;
+  min-height: 112px;
+  margin-top: 8px;
+  padding: 19px;
+  border: 1px solid #d5e1ef;
+  border-radius: 12px;
+  background: white;
+}
+.operator-manifest__summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.operator-manifest__summary span {
+  font-size: 8px;
+  color: #71839a;
+}
+.operator-manifest__summary strong {
+  font-size: 12px;
+  color: #10233e;
+  overflow-wrap: anywhere;
+}
+.operator-manifest__summary small {
+  font-size: 9px;
+  color: #71839a;
+}
+.operator-manifest__summary .operator-manifest__time {
+  font-size: 17px;
+}
+.operator-manifest__summary .operator-manifest__count {
+  font-size: 15px;
+}
+.operator-manifest__summary .operator-manifest__back {
+  border-right: 1px solid #d5e1ef;
+  padding-right: 16px;
+  height: 72px;
+  justify-content: center;
+}
+.operator-manifest__back a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-shell);
+  border-radius: 8px;
+  color: var(--color-brand-shell-strong);
+  font: 600 13px/1.4 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.operator-manifest__back a svg {
+  flex-shrink: 0;
+}
+.operator-manifest__back a:hover {
+  background: var(--color-bg-subtle);
+}
+.operator-manifest__back a:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.operator-manifest__summary .operator-manifest__status {
+  font-size: 9px;
+  color: #168a5b;
+  background: #eaf8f1;
+  padding: 8px;
+}
+.operator-manifest__summary .operator-manifest__status--conflict {
+  color: #c9475a;
+  background: #fff1f3;
+}
+.operator-manifest .operator-bookings__toolbar {
+  grid-template-columns:
+    minmax(0, 330fr) minmax(0, 220fr) minmax(0, 190fr)
+    minmax(0, 176fr) minmax(0, 190fr);
+}
+.operator-manifest .operator-bookings__panel {
+  min-height: 640px;
+}
+.operator-manifest .operator-bookings__panel td {
+  height: 52px;
+}
+.operator-manifest .operator-bookings__detail {
+  width: 125px;
+}
+.operator-manifest .operator-bookings__pagination {
+  min-height: 70px;
+}
+.operator-manifest .operator-manifest__boarding--confirmed,
+.operator-manifest .operator-manifest__boarding--checked-in {
+  background: #eaf8f1;
+  color: #168a5b;
+}
+.operator-manifest .operator-manifest__boarding--waiting {
+  background: #eef5ff;
+  color: #1f67e8;
+}
+@media (width < 1300px) {
+  .operator-manifest__summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .operator-manifest__summary .operator-manifest__back {
+    border: 0;
+    padding: 0;
+    height: auto;
+  }
+}
+@media (width < 1200px) {
+  .operator-manifest .operator-bookings__toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (width < 600px) {
+  .operator-manifest .operator-bookings__toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operator-manifest__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .operator-manifest__back {
+    grid-column: 1/-1;
+  }
+}
+
+.operator-manifest__summary > div {
+  gap: 8px;
+}
+.operator-manifest__summary strong {
+  line-height: 18px;
+}
+.operator-manifest__summary small {
+  line-height: 12px;
+}
+
+.operator-bookings.operator-manifest
+  .operator-bookings__panel.operator-manifest__panel--empty {
+  min-height: 0;
+}
+.operator-manifest__empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 32px 16px 36px;
+  text-align: center;
+}
+.operator-manifest__empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: var(--color-bg-subtle);
+  color: var(--color-brand-shell-strong);
+}
+.operator-manifest__empty h3,
+.operator-manifest__empty p {
+  margin: 0;
+}
+.operator-manifest__empty h3 {
+  font: 600 16px/1.4 var(--font-body);
+}
+.operator-manifest__empty p {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+.operator-manifest__empty .button {
+  margin-top: 8px;
+}
+
+.operator-manifest__summary-error {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.operator-manifest__spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-border-shell);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: operator-manifest-spin 800ms linear infinite;
+}
+@keyframes operator-manifest-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .operator-manifest__spinner {
+    animation: none;
+  }
+}

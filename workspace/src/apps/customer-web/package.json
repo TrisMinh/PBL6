@@ -1,0 +1,12 @@
+{
+  "name": "@blue/customer-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../web/scripts/portal.mjs customer dev",
+    "build": "node ../web/scripts/portal.mjs customer build",
+    "preview": "node ../web/scripts/portal.mjs customer preview",
+    "typecheck": "node ../web/scripts/portal.mjs customer typecheck"
+  }
+}
