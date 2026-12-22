@@ -104,7 +104,7 @@ flowchart LR
 
 ### 2.1. Nơi khai sinh Token: `JwtTokenService.cs`
 
-Hãy đọc toàn bộ file `workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs`:
+Hãy đọc toàn bộ file `src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs`:
 
 ```csharp
 using System.IdentityModel.Tokens.Jwt;
@@ -191,7 +191,7 @@ Ngay trong cùng một lệnh `Issue(...)`, dịch vụ sinh ra chuỗi `Refresh
 
 ### 2.2. Nơi xác minh Token dùng chung: `PlatformJwtExtensions.cs`
 
-Tại thư viện nền tảng dùng chung `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs`:
+Tại thư viện nền tảng dùng chung `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs`:
 
 ```csharp
 using System.Text;
@@ -248,7 +248,7 @@ public static class PlatformJwtExtensions
 Nếu chỉ đọc lướt qua codebase, nhiều người tưởng rằng cả 6 Microservices đều dùng chung hàm `AddPlatformJwt(...)`. **Thực tế không phải vậy!** Đây là một chi tiết kiến trúc cực kỳ đắt giá thể hiện sự am hiểu sâu sắc về ranh giới Microservices của dự án:
 
 * **5 Service nghiệp vụ (`Transport`, `Booking`, `Payment`, `Notification`, `Reporting`):** Trong `Program.cs` của cả 5 service này đều gọi `builder.Services.AddPlatformJwt(builder.Configuration);` -> Thực thi **Pure Stateless Validation** (chỉ kiểm tra chữ ký mật mã `HS256`, `iss`, `aud` và hạn `exp` trên RAM).
-* **Riêng `Identity.Api` (`workspace/src/services/identity/BusTicketPlatform.Identity.Api/Program.cs`, dòng 25–68):** Không dùng `AddPlatformJwt` mặc định mà gắn thêm hook **`JwtBearerEvents.OnTokenValidated`** chọc thẳng vào PostgreSQL!
+* **Riêng `Identity.Api` (`src/services/identity/BusTicketPlatform.Identity.Api/Program.cs`, dòng 25–68):** Không dùng `AddPlatformJwt` mặc định mà gắn thêm hook **`JwtBearerEvents.OnTokenValidated`** chọc thẳng vào PostgreSQL!
 
 Hãy đọc nguyên văn đoạn code tại `Identity.Api/Program.cs` (dòng 44–68):
 
@@ -399,7 +399,7 @@ Hãy quan sát cách các cột liên kết với nhau thành một **Danh sách
 
 ### 4.3. Giải phẫu Từng Dòng `AuthService.RefreshAsync` & `IdentityRepository`
 
-Hãy đọc kỹ hàm `RefreshAsync` tại `workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs` (dòng 186–234):
+Hãy đọc kỹ hàm `RefreshAsync` tại `src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs` (dòng 186–234):
 
 ```csharp
 public async Task<Result<SessionResponse>> RefreshAsync(string? refreshToken, Guid correlationId, CancellationToken cancellationToken)
@@ -568,7 +568,7 @@ sequenceDiagram
     end
 ```
 
-Hãy chiêm ngưỡng bài kiểm thử tích hợp tự động xác minh chính xác từng bước kịch bản này tại `workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/AuthFlowTests.cs` (dòng 51–77):
+Hãy chiêm ngưỡng bài kiểm thử tích hợp tự động xác minh chính xác từng bước kịch bản này tại `src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/AuthFlowTests.cs` (dòng 51–77):
 
 ```csharp
 var rotated = await IdentityTestData.SendAsync(

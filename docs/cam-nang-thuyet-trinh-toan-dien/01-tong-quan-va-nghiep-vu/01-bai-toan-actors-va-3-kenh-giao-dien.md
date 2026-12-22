@@ -1,7 +1,7 @@
 # Chương 01 — Bài Toán Nghiệp Vụ, Hệ Sinh Thái Actors (10 Roles) và Kiến Trúc 3 Kênh Giao Diện
 
 > **Thuộc bộ tài liệu:** Cẩm Nang Thuyết Trình Toàn Diện — Dự án **BLUE Bus Ticket Platform (PBL6)**  
-> **Tài liệu nguồn đối chiếu:** [01-gioi-thieu.md](../../../srs/v2/01-gioi-thieu.md) · [02-tong-quan-san-pham.md](../../../srs/v2/02-tong-quan-san-pham.md) · [001_initial.sql (Identity)](../../../database/identity/001_initial.sql) · [Gateway Program.cs](../../../../workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs)
+> **Tài liệu nguồn đối chiếu:** [01-gioi-thieu.md](../../srs/v2/01-gioi-thieu.md) · [02-tong-quan-san-pham.md](../../srs/v2/02-tong-quan-san-pham.md) · [001_initial.sql (Identity)](../../database/identity/001_initial.sql) · [Gateway Program.cs](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs)
 
 ---
 
@@ -55,7 +55,7 @@ Trước khi có một nền tảng tập trung chuẩn hóa như BLUE, thị tr
 
 ### 1.3. Bảy Mục Tiêu Sản Phẩm (`GOAL-001`..`GOAL-007`) và Chiến Lược Đóng Băng Phạm Vi MVP
 
-Trong tài liệu đặc tả yêu cầu phần mềm **SRS v2.1.0** ([02-tong-quan-san-pham.md](../../../srs/v2/02-tong-quan-san-pham.md#L11-L22)), dự án cụ thể hóa lời giải cho các nỗi đau trên thành **7 mục tiêu định hướng kiến trúc**:
+Trong tài liệu đặc tả yêu cầu phần mềm **SRS v2.1.0** ([02-tong-quan-san-pham.md](../../srs/v2/02-tong-quan-san-pham.md#L11-L22)), dự án cụ thể hóa lời giải cho các nỗi đau trên thành **7 mục tiêu định hướng kiến trúc**:
 
 | Mã Mục Tiêu | Trọng Tâm Cốt Lõi | Ý Nghĩa Thực Thi Trong Hệ Thống BLUE |
 |---|---|---|
@@ -76,7 +76,7 @@ Trong tài liệu đặc tả yêu cầu phần mềm **SRS v2.1.0** ([02-tong-q
 
 ## Phần 2: Nguyên Tắc Tối Thượng — "Server Là Nguồn Sự Thật Nghiệp Vụ Duy Nhất" (Server-Authoritative State)
 
-Trong Mục 2.1 và Mục 2.6 của SRS ([02-tong-quan-san-pham.md](../../../srs/v2/02-tong-quan-san-pham.md#L9)), có một câu tuyên ngôn ngắn gọn nhưng chi phối toàn bộ cách viết code của cả Frontend lẫn Backend:
+Trong Mục 2.1 và Mục 2.6 của SRS ([02-tong-quan-san-pham.md](../../srs/v2/02-tong-quan-san-pham.md#L9)), có một câu tuyên ngôn ngắn gọn nhưng chi phối toàn bộ cách viết code của cả Frontend lẫn Backend:
 
 > *"Sản phẩm giải quyết bài toán bằng một nguồn trạng thái nghiệp vụ phía server dùng chung cho ba kênh. Client chỉ hiển thị và gửi command; client không quyết định giá, quyền, trạng thái thanh toán hoặc quyền sở hữu dữ liệu."*
 
@@ -96,7 +96,7 @@ Nếu Backend "ngây thơ" tin vào dữ liệu tính toán sẵn từ Client g�
 
 #### Kịch bản 1: Tấn công sửa giá vé về 1.000đ hoặc gian lận mã giảm giá khi đặt chỗ
 - **Nếu thiết kế sai (Client-authoritative):** Giao diện React lấy giá ghế `350.000đ`, trừ mã giảm giá `50.000đ`, ra tổng tiền `300.000đ` rồi gửi request `POST /api/v1/bookings` kèm `{"totalAmount": 300000}`. Backend nhận con số `300000` lưu thẳng vào bảng `bookings` và đem đi tạo link thanh toán. Kẻ tấn công chỉ cần mở F12 sửa JSON thành `{"totalAmount": 1000}` là mua được vé giường nằm VIP với giá 1.000đ!
-- **Cách BLUE chặn đứng (`BR-BOOK-004`, [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L254-L266)):**
+- **Cách BLUE chặn đứng (`BR-BOOK-004`, [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L254-L266)):**
   1. Khi tạo Booking, Client chỉ được gửi `holdToken` (mã giữ ghế), danh sách hành khách, `couponCode` (nếu có) và một trường mang tên `expectedTotal` (giá mà khách đang nhìn thấy trên màn hình).
   2. Server tự truy vấn `SeatHold` từ PostgreSQL để lấy tổng tiền gốc `hold.TotalAmount` (được cộng từ giá niêm yết của từng ghế trong snapshot chuyến xe).
   3. Nếu có `couponCode`, Server tự tra bảng `coupons`, kiểm tra hạn dùng/đơn tối thiểu và tự tính lại `discount = CouponDiscount(coupon, hold.TotalAmount)`, suy ra `netTotal = hold.TotalAmount - discount`.
@@ -104,19 +104,19 @@ Nếu Backend "ngây thơ" tin vào dữ liệu tính toán sẵn từ Client g�
 
 #### Kịch bản 2: Nhầm lẫn hoặc cố tình chiếm đoạt trạng thái ghế trên sơ đồ xe
 - **Nếu thiết kế sai:** Client lưu trạng thái ghế đang chọn vào LocalStorage hoặc gửi lệnh cập nhật trực tiếp trạng thái ghế sang `BOOKED` mà không qua cơ chế khóa giao dịch nguyên tử.
-- **Cách BLUE chặn đứng (`BR-SEAT-002`, `BR-SEAT-004`, [001_initial.sql (Booking)](../../../database/booking/001_initial.sql#L47-L53)):**
+- **Cách BLUE chặn đứng (`BR-SEAT-002`, `BR-SEAT-004`, [001_initial.sql (Booking)](../../database/booking/001_initial.sql#L47-L53)):**
   - Trạng thái `SELECTED` (ô ghế đổi sang màu cam/xanh khi người dùng click chuột trên màn hình chọn chỗ) **chỉ tồn tại trong bộ nhớ RAM của React/React Native**, Server hoàn toàn không biết và không công nhận trạng thái `SELECTED`.
   - Chỉ khi khách hàng đã đăng nhập gửi lệnh `POST /api/v1/trips/{tripId}/seat-holds`, Booking Service mới mở Transaction trong PostgreSQL, kiểm tra tất cả các ghế được yêu cầu có đang `AVAILABLE` hay không. Nếu chỉ 1 trong 3 ghế đã bị người khác giữ trước đó 1 mili-giây, toàn bộ thao tác bị từ chối nguyên tử (`409 SEAT_UNAVAILABLE` — được ăn cả, ngã về không, tuyệt đối không giữ lẻ 2 ghế).
 
 #### Kịch bản 3: Giả mạo đường dẫn quay về từ Cổng thanh toán (Fake Browser Return URL)
 - **Nếu thiết kế sai:** Sau khi khách thanh toán trên trang SePay, trình duyệt được chuyển hướng (HTTP 302 Redirect) về trang Frontend của sàn kèm tham số trên thanh địa chỉ, ví dụ: `http://localhost:5173/payment/return?bookingId=abc&status=SUCCESS`. Frontend thấy chữ `status=SUCCESS` trên URL liền gọi API bảo Backend *"Phát hành vé đi, khách trả tiền rồi!"*. Kẻ gian chỉ cần tự gõ URL đó lên trình duyệt mà không hề chuyển một đồng nào!
-- **Cách BLUE chặn đứng (`BR-PAY-005`, `BR-PAY-010`, [SePayIpn.cs](../../../../workspace/src/services/payment/BusTicketPlatform.Payment.Application/SePayIpn.cs)):**
+- **Cách BLUE chặn đứng (`BR-PAY-005`, `BR-PAY-010`, [SePayIpn.cs](../../../src/services/payment/BusTicketPlatform.Payment.Application/SePayIpn.cs)):**
   - Browser Redirect **không bao giờ là bằng chứng thanh toán**. Khi quay về trang `/payment/return`, Frontend chỉ hiển thị trạng thái *"Đang xác minh kết quả thanh toán với ngân hàng..."* và thực hiện hỏi thăm (polling) trạng thái từ Server.
   - Payment xác minh IPN SePay bằng header `X-Secret-Key`, đối chiếu hóa đơn, số tiền và loại tiền rồi phát sự kiện thanh toán thành công để Booking xác nhận đơn.
 
 #### Kịch bản 4: Vượt rào dữ liệu sang Nhà xe đối thủ (Cross-Tenant IDOR Attack)
 - **Nếu thiết kế sai:** Màn hình quản lý chuyến xe của Nhà xe Phương Trang gửi request `GET /api/v1/operator/bookings?organizationId=1111-...`. Nhân viên tò mò đổi `organizationId` trên URL thành mã UUID `2222-...` của Nhà xe Kumho và lấy được toàn bộ danh sách khách hàng của đối thủ!
-- **Cách BLUE chặn đứng (`AUTHZ-003`, `BR-TENANT-002`, [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L376)):**
+- **Cách BLUE chặn đứng (`AUTHZ-003`, `BR-TENANT-002`, [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L376)):**
   - Các API dành cho nhà xe (`/api/v1/operator/**`) **không nhận `organizationId` từ tham số của Client làm căn cứ phân quyền**.
   - Backend bóc tách trực tiếp đối tượng `Actor(UserId, OrganizationId, Roles)` từ chữ ký số của **JWT Access Token** do `Identity Service` cấp phát. Mọi câu lệnh SQL `WHERE organization_id_external = @org` đều lấy `@org` từ `actor.OrganizationId` trong Token đã xác thực!
 
@@ -149,13 +149,13 @@ sequenceDiagram
 
 ## Phần 3: Giải Phẫu 5 Nhóm Actor Nghiệp Vụ & Ánh Xạ Sang 10 Role Thực Tế Trong Database
 
-Nếu bạn đọc lướt tài liệu SRS Chương 2 ([02-tong-quan-san-pham.md](../../../srs/v2/02-tong-quan-san-pham.md#L31-L52)), bạn sẽ thấy hệ thống mô tả **5 nhóm tác nhân (Actors) mức khái niệm**: `Guest`, `Customer`, `Operator Staff`, `Driver`, và `Admin`.
+Nếu bạn đọc lướt tài liệu SRS Chương 2 ([02-tong-quan-san-pham.md](../../srs/v2/02-tong-quan-san-pham.md#L31-L52)), bạn sẽ thấy hệ thống mô tả **5 nhóm tác nhân (Actors) mức khái niệm**: `Guest`, `Customer`, `Operator Staff`, `Driver`, và `Admin`.
 
-Tuy nhiên, trong một hệ thống thương mại điện tử đa nhà xe chuẩn thực tế, nếu gom tất cả nhân viên nhà xe vào chung một cái nhãn `OPERATOR` hay gom tất cả nhân viên quản trị sàn vào chung một nhãn `ADMIN`, hệ thống sẽ vi phạm nghiêm trọng nguyên tắc **Đặc quyền tối thiểu (Principle of Least Privilege — PoLP)**. Vì vậy, khi đi xuống tầng thiết kế cơ sở dữ liệu vật lý tại [001_initial.sql (Identity)](../../../database/identity/001_initial.sql#L144-L186), 5 nhóm Actor nghiệp vụ được tinh chỉnh và ánh xạ thành **Guest + 10 Role chuẩn xác trong bảng `roles`**.
+Tuy nhiên, trong một hệ thống thương mại điện tử đa nhà xe chuẩn thực tế, nếu gom tất cả nhân viên nhà xe vào chung một cái nhãn `OPERATOR` hay gom tất cả nhân viên quản trị sàn vào chung một nhãn `ADMIN`, hệ thống sẽ vi phạm nghiêm trọng nguyên tắc **Đặc quyền tối thiểu (Principle of Least Privilege — PoLP)**. Vì vậy, khi đi xuống tầng thiết kế cơ sở dữ liệu vật lý tại [001_initial.sql (Identity)](../../database/identity/001_initial.sql#L144-L186), 5 nhóm Actor nghiệp vụ được tinh chỉnh và ánh xạ thành **Guest + 10 Role chuẩn xác trong bảng `roles`**.
 
 ### 3.1. Kiến Trúc Phân Quyền 3 Tầng Phạm Vi (`OWN` · `TENANT` · `PLATFORM`)
 
-Trước khi đi vào từng Role, hãy nhìn vào ràng buộc `ck_roles_scope` tại dòng 34 của file migration [001_initial.sql](../../../database/identity/001_initial.sql#L27-L35):
+Trước khi đi vào từng Role, hãy nhìn vào ràng buộc `ck_roles_scope` tại dòng 34 của file migration [001_initial.sql](../../database/identity/001_initial.sql#L27-L35):
 
 ```sql
 constraint ck_roles_scope check (scope in ('PLATFORM', 'TENANT', 'OWN'))
@@ -217,7 +217,7 @@ flowchart TD
 - **Làm được gì:**
   - Tìm kiếm chuyến xe công khai (`GET /api/v1/trips`), lọc theo điểm đi/đến/ngày chạy, khám phá các tuyến đường phổ biến (`/api/v1/explore/**`), xem chi tiết giờ khởi hành, tiện ích xe, chính sách hủy vé và xem sơ đồ ghế trống (`GET /api/v1/trips/{tripId}/seats`).
   - Đăng ký tài khoản mới, xác minh OTP Email, đăng nhập và khôi phục mật khẩu quên (`/api/v1/auth/**`).
-  - **Tính năng thực tế đặc biệt trong code ([BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L506-L537)):** Tra cứu vé công khai (`LookupTicketsAsync`) bằng cặp thông tin **Mã Booking/Mã Vé + Email hoặc Số điện thoại liên hệ**. Khi xác minh khớp, Server cấp một `TicketLookupToken` có chữ ký HMAC sống đúng **14 phút** để khách xem lại vé mà không lộ dữ liệu cho người lạ dò mã ngẫu nhiên.
+  - **Tính năng thực tế đặc biệt trong code ([BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L506-L537)):** Tra cứu vé công khai (`LookupTicketsAsync`) bằng cặp thông tin **Mã Booking/Mã Vé + Email hoặc Số điện thoại liên hệ**. Khi xác minh khớp, Server cấp một `TicketLookupToken` có chữ ký HMAC sống đúng **14 phút** để khách xem lại vé mà không lộ dữ liệu cho người lạ dò mã ngẫu nhiên.
 - **Bị cấm tuyệt đối:** Không được giữ ghế (`CreateHold`), không được tạo `Booking`, không được thanh toán hay hủy vé (`BR-BOOK-001`).
 
 ---
@@ -236,7 +236,7 @@ flowchart TD
 #### Role 2: `DRIVER` (`scope = 'TENANT'`) — Tài Xế Vận Hành Chuyến Xe
 - **Bản chất nghiệp vụ:** Tài xế thuộc biên chế một nhà xe (có hồ sơ bằng lái còn hạn trong bảng `driver_profiles` của `transport_db` và có phân công `driver_assignments` cho chuyến xe cụ thể).
 - **5 Quyền hạn (Permissions) được cấp trong SQL:** `tenant.trip.read`, `tenant.manifest.read`, `tenant.ticket.validate`, `tenant.ticket.checkin`, `tenant.trip.operate`.
-- **Kiểm soát 2 lớp (Double-Lock Scope — `AUTHZ-005`):** Khác với nhân viên văn phòng nhà xe, `DRIVER` không được xem mọi chuyến xe của nhà xe mình! Trong [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L665-L670), hệ thống kiểm tra kép: vừa phải đúng `actor.OrganizationId == trip.OrganizationId`, vừa bắt buộc **`trip.DriverUserId == actor.UserId`** (chỉ thấy và thao tác trên đúng chuyến xe mình được phân công cầm lái).
+- **Kiểm soát 2 lớp (Double-Lock Scope — `AUTHZ-005`):** Khác với nhân viên văn phòng nhà xe, `DRIVER` không được xem mọi chuyến xe của nhà xe mình! Trong [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L665-L670), hệ thống kiểm tra kép: vừa phải đúng `actor.OrganizationId == trip.OrganizationId`, vừa bắt buộc **`trip.DriverUserId == actor.UserId`** (chỉ thấy và thao tác trên đúng chuyến xe mình được phân công cầm lái).
 - **Làm được gì:** Xem lịch chạy được giao, tải danh sách hành khách lên xe (Manifest tối giản PII — chỉ gồm tên khách, mã ghế, điểm đón, trạng thái vé), quét mã QR hoặc nhập mã vé để kiểm tra (`Validate`) và xác nhận lên xe (`CheckIn`), cập nhật tiến trình chuyến đi (`SCHEDULED -> BOARDING -> DEPARTED -> IN_TRANSIT -> ARRIVED -> COMPLETED`).
 - **Bị cấm tuyệt đối:** Không được tạo/sửa giá chuyến xe, không được hủy chuyến xe, không xem được doanh thu nhà xe, không được hoàn tiền.
 
@@ -314,7 +314,7 @@ Bảng dưới đây là "vũ khí" tra cứu nhanh cực kỳ đắc lực khi 
 
 Một lỗ hổng kinh điển của các hệ thống dùng **Stateless JWT** là: Access Token sau khi ký có hạn sống 15–30 phút. Giả sử một nhân viên `OPERATOR_OPERATIONS` vừa bị phát hiện gian lận và bị Admin khóa tài khoản hoặc thu hồi quyền lúc `10:01`, nhưng Access Token trên máy anh ta đến `10:15` mới hết hạn — liệu trong 14 phút đó anh ta có kịp bấm hủy hàng loạt chuyến xe để phá hoại không?
 
-Trong **BLUE Bus Ticket Platform**, hãy nhìn vào bảng `users` ([001_initial.sql](../../../database/identity/001_initial.sql#L15)) và sự kiện `OnTokenValidated` trong [Identity Program.cs](../../../../workspace/src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L46-L66):
+Trong **BLUE Bus Ticket Platform**, hãy nhìn vào bảng `users` ([001_initial.sql](../../database/identity/001_initial.sql#L15)) và sự kiện `OnTokenValidated` trong [Identity Program.cs](../../../src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L46-L66):
 - Mỗi dòng trong bảng `users` có cột `authorization_version bigint not null default 0`. Khi cấp JWT, `Identity Service` nhúng con số này vào claim `"ver"` của Token.
 - Bất cứ khi nào tài khoản bị khóa (`LOCKED` / `DISABLED`), đổi mật khẩu, hoặc bị thay đổi Role/Membership, hệ thống lập tức **tăng `authorization_version = authorization_version + 1`** và thu hồi toàn bộ chuỗi `refresh_sessions` (`family_id`) của người dùng đó.
 - Khi các endpoint nhạy cảm của Identity kiểm tra `user.AuthorizationVersion != tokenVersion`, chiếc Access Token cũ dù còn hạn về mặt thời gian cũng bị **vô hiệu hóa ngay lập tức (`401 Unauthorized - The access token has been revoked`)**!
@@ -323,7 +323,7 @@ Trong **BLUE Bus Ticket Platform**, hãy nhìn vào bảng `users` ([001_initial
 
 ## Phần 4: Giải Phẫu 3 Kênh Giao Diện (4 Ứng Dụng Client) & Cổng Kết Nối API Gateway `:5080`
 
-Về mặt yêu cầu sản phẩm (`GOAL-004`), hệ thống cung cấp **3 kênh trải nghiệm người dùng** (Web End-user, Back-office Web, và Mobile App). Khi đi vào kiến trúc mã nguồn thực tế tại thư mục [`workspace/src/apps/`](../../../../workspace/src/apps), kênh Back-office Web được tách thành **2 cổng giao diện (Portals) độc lập** để cô lập hoàn toàn không gian làm việc của Nhà xe với Quản trị viên Sàn, nâng tổng số ứng dụng Frontend chạy thực tế lên **4 ứng dụng**.
+Về mặt yêu cầu sản phẩm (`GOAL-004`), hệ thống cung cấp **3 kênh trải nghiệm người dùng** (Web End-user, Back-office Web, và Mobile App). Khi đi vào kiến trúc mã nguồn thực tế tại thư mục [`src/apps/`](../../../src/apps), kênh Back-office Web được tách thành **2 cổng giao diện (Portals) độc lập** để cô lập hoàn toàn không gian làm việc của Nhà xe với Quản trị viên Sàn, nâng tổng số ứng dụng Frontend chạy thực tế lên **4 ứng dụng**.
 
 ### 4.1. Bản Đồ Cổng Mạng Toàn Hệ Thống (Port Mapping Reference)
 
@@ -352,15 +352,15 @@ Về mặt yêu cầu sản phẩm (`GOAL-004`), hệ thống cung cấp **3 kê
 - **Trạng thái phiên:** Không bao giờ tin vào bộ đếm ngược cục bộ trên trình duyệt để quyết định hết hạn giữ ghế; bộ đếm ngược trên màn hình Checkout được tính từ mốc thời gian chuẩn `expiresAt` và `serverTime` do API `Booking Service` trả về (`SeatHoldDto`), giúp triệt tiêu lỗi lệch đồng hồ trên máy tính cá nhân của người dùng!
 
 #### 2. Kênh Back-office Web (`operator-web` `:5174` & `admin-web` `:5175`) — Kiến Trúc Multi-Portal Tinh Gọn
-Hãy quan sát cách tổ chức mã nguồn cực kỳ thông minh tại [`workspace/src/apps/web/scripts/portal.mjs`](../../../../workspace/src/apps/web/scripts/portal.mjs):
-- Thay vì copy-paste thành 3 thư mục React rời rạc gây ác mộng khi bảo trì UI Component (sửa một nút bấm hay nâng cấp thư viện phải sửa 3 nơi), dự án xây dựng một lõi chia sẻ tại `workspace/src/apps/web/` kết hợp với trình điều phối `portal.mjs`.
+Hãy quan sát cách tổ chức mã nguồn cực kỳ thông minh tại [`src/apps/web/scripts/portal.mjs`](../../../src/apps/web/scripts/portal.mjs):
+- Thay vì copy-paste thành 3 thư mục React rời rạc gây ác mộng khi bảo trì UI Component (sửa một nút bấm hay nâng cấp thư viện phải sửa 3 nơi), dự án xây dựng một lõi chia sẻ tại `src/apps/web/` kết hợp với trình điều phối `portal.mjs`.
 - Khi chạy lệnh `npm run dev:customer`, `npm run dev:operator` hay `npm run dev:admin`, script truyền biến môi trường `BLUE_APP_TARGET` (`customer` | `operator` | `admin`) và gắn cứng cổng tương ứng (`5173` | `5174` | `5175`). Khi chạy lệnh `build`, mỗi cổng được biên dịch và xuất bản ra thư mục tĩnh độc lập (`customer-web/dist/client`, `operator-web/dist/client`, `admin-web/dist/client`).
 - **Lợi ích kép khi bảo vệ trước hội đồng:**
   1. **Tái sử dụng mã nguồn kỹ thuật (DRY):** Dùng chung hệ thống UI components, bộ sinh kiểu dữ liệu từ OpenAPI, bộ xử lý HTTP `ErrorEnvelope` và tự động gắn `X-Correlation-Id` / `Idempotency-Key`.
   2. **Cô lập triển khai và bảo mật (Isolation):** Trong môi trường Production, `customer-web` có thể đặt hoàn toàn ngoài Internet công cộng qua CDN, trong khi `admin-web` (`:5175`) có thể giới hạn chỉ cho phép truy cập qua mạng nội bộ VPN của công ty vận hành sàn, giảm thiểu tối đa bề mặt tấn công!
 
 #### 3. Kênh Ứng Dụng Di Động (`mobile` — Expo React Native)
-- **Đối tượng phục vụ:** `CUSTOMER` sử dụng điện thoại iOS và Android ([workspace/src/apps/mobile/package.json](../../../../workspace/src/apps/mobile/package.json)).
+- **Đối tượng phục vụ:** `CUSTOMER` sử dụng điện thoại iOS và Android ([src/apps/mobile/package.json](../../../src/apps/mobile/package.json)).
 - **Kiến trúc kỹ thuật:** Xây dựng trên nền **Expo SDK ~57**, **React Native 0.86+**, **React 19.2** và `@react-navigation/native` (Bottom Tabs + Native Stack).
 - **Điểm khác biệt quan trọng so với Web:**
   - Trên trình duyệt Web, cơ chế lưu trữ và gửi chứng thực chịu sự chi phối của chính sách CORS và Cookie/Storage trình duyệt. Trên Mobile App, ứng dụng sử dụng thư viện **`expo-secure-store`** (mã hóa phần cứng Keychain trên iOS và Keystore trên Android) để bảo vệ Refresh Token/Access Token an toàn trước nguy cơ đọc trộm file hệ thống.
@@ -371,7 +371,7 @@ Hãy quan sát cách tổ chức mã nguồn cực kỳ thông minh tại [`work
 
 Không một ứng dụng nào trong số 4 ứng dụng Client ở trên được phép gọi thẳng vào cổng `:5081`..`:5086` của từng Microservice. Tất cả lưu lượng truy cập công cộng (bao gồm cả Webhook gọi ngược từ SePay) đều đi qua một "cửa khẩu" duy nhất là **`BusTicketPlatform.Gateway` chạy trên nền YARP (Yet Another Reverse Proxy) tại cổng `:5080`**.
 
-Hãy xem cách YARP giải bài toán định tuyến tinh tế trong [Gateway appsettings.json](../../../../workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json):
+Hãy xem cách YARP giải bài toán định tuyến tinh tế trong [Gateway appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json):
 - Cùng một tiền tố đường dẫn `/api/v1/trips/...`, nhưng nhờ trọng số ưu tiên `Order`:
   - Nếu Client gọi `GET /api/v1/trips` (tìm kiếm thông tin chuyến xe), route `"transport-trips"` (`Order: 10`) điều hướng request về **`Transport Service (:5082)`**.
   - Nếu Client gọi `GET /api/v1/trips/{tripId}/seats` hoặc `POST /api/v1/trips/{tripId}/seat-holds` (xem ghế trống và giữ ghế), các route `"booking-seats"` và `"booking-holds-create"` có độ ưu tiên cao hơn (`Order: -20`) sẽ bắt lấy request và điều hướng chính xác sang **`Booking Service (:5083)`**!

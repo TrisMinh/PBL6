@@ -62,15 +62,15 @@ git diff --name-status origin/develop...fulltemplate
 Xem thay đổi theo thư mục:
 
 ```powershell
-git diff --stat origin/develop...fulltemplate -- workspace/src/building-blocks
-git diff --stat origin/develop...fulltemplate -- workspace/src/services
-git diff --stat origin/develop...fulltemplate -- workspace/src/apps
+git diff --stat origin/develop...fulltemplate -- src/building-blocks
+git diff --stat origin/develop...fulltemplate -- src/services
+git diff --stat origin/develop...fulltemplate -- src/apps
 ```
 
 Xem nội dung file đích mà không checkout:
 
 ```powershell
-git show fulltemplate:workspace/Directory.Packages.props
+git show fulltemplate:Directory.Packages.props
 ```
 
 Khôi phục một file của branch học tập về phiên bản vừa commit:

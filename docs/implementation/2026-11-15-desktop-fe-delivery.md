@@ -4,11 +4,11 @@
 
 ## Phạm vi
 
-Customer, Operator và Admin là ba web desktop riêng. Không triển khai native mobile; `workspace/src/apps/mobile` không thay đổi. Nhánh làm việc `codex/fe-be-integration`, không sửa hai nhánh gốc. Chưa commit/push/deploy.
+Customer, Operator và Admin là ba web desktop riêng. Không triển khai native mobile; `src/apps/mobile` không thay đổi. Nhánh làm việc `codex/fe-be-integration`, không sửa hai nhánh gốc. Chưa commit/push/deploy.
 
 ## Chạy và tài khoản
 
-Tại `workspace/`, mở ba terminal chạy lần lượt `npm run dev:customer`, `npm run dev:operator`, `npm run dev:admin`.
+Tại thư mục gốc, mở ba terminal chạy lần lượt `npm run dev:customer`, `npm run dev:operator`, `npm run dev:admin`.
 
 | Web | URL | Email demo | Mật khẩu |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Tại `workspace/`, mở ba terminal chạy lần lượt `npm run dev:customer`
 | Operator | http://127.0.0.1:5174 | operator@blue.example.invalid | BlueDemo2026 |
 | Admin | http://127.0.0.1:5175 | admin@blue.example.invalid | BlueDemo2026 |
 
-Node 24.22.0 / pnpm 10.34.7; dependencies nằm trong `workspace/src/apps/web`. Có thể dùng `npm exec --yes --package=node@24.22.0 --package=pnpm@10.34.7 -- ...` để dùng đúng phiên bản mà không thay toàn máy.
+Node 24.22.0 / pnpm 10.34.7; dependencies nằm trong `src/apps/web`. Có thể dùng `npm exec --yes --package=node@24.22.0 --package=pnpm@10.34.7 -- ...` để dùng đúng phiên bản mà không thay toàn máy.
 
 `npm run build:web` build cả ba web. Artifact: `customer-web/dist/client`, `operator-web/dist/client`, `admin-web/dist/client`. Tại từng app có `dev`, `build`, `preview`, `typecheck`. Ba package có build/route riêng, chia sẻ source BLUE trong `web` để tránh nhân ba code. Manifest tổng hợp chỉ dùng trong regression harness cũ.
 
@@ -56,4 +56,4 @@ Log nằm trong `docs/implementation/fe-audit-2026-11-15`. Các log audit ban đ
 
 Đây là bản FE desktop mô phỏng đã qua các bộ kiểm tra nêu trên. Không dùng kết quả này để tuyên bố Google/Facebook/VNPay thật, backend integration hoặc native app đã hoàn tất. Figma được dùng trực tiếp làm nguồn đối chiếu; browser fidelity xác nhận các vùng/state được kiểm tra, không phải pixel-diff từng node trong toàn file. Các trang hỗ trợ và staff login mới dùng hệ thiết kế BLUE vì không có canonical frame tương ứng trong phạm vi audit. Không có bảo đảm “100% không còn lỗi” ngoài phạm vi kiểm thử đã ghi.
 
-Tài liệu chạy đầy đủ: `workspace/src/apps/web/README.md`. Xóa dữ liệu trang/sessionStorage để reset demo.
+Tài liệu chạy đầy đủ: `src/apps/web/README.md`. Xóa dữ liệu trang/sessionStorage để reset demo.

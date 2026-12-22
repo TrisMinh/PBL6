@@ -24,8 +24,8 @@ Không checkout hoặc copy đè `fulltemplate` trong lúc học. Hãy tạo bra
 Ví dụ so sánh một file:
 
 ```powershell
-git diff origin/develop fulltemplate -- workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs
-git show fulltemplate:workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs
+git diff origin/develop fulltemplate -- src/gateway/BusTicketPlatform.Gateway/Program.cs
+git show fulltemplate:src/gateway/BusTicketPlatform.Gateway/Program.cs
 ```
 
 ## Thứ tự thực hiện
@@ -72,7 +72,7 @@ Nếu một file không biết đặt ở đâu, hãy hỏi: "Nó thay đổi v�
 ## Definition of Done của toàn bộ lộ trình
 
 ```powershell
-Set-Location workspace
+# Chạy từ thư mục gốc
 dotnet restore
 dotnet build
 dotnet test

@@ -128,7 +128,7 @@ Không tái sử dụng các credential này ngoài local/test.
 Sau khi infra chạy:
 
 ```powershell
-Set-Location workspace
+# Chạy từ thư mục gốc
 ./scripts/dev-host.ps1
 ```
 

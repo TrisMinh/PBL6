@@ -4,13 +4,13 @@
 
 ---
 
-## 1. Cấu Trúc Tổng Thể Của `workspace/src/`
+## 1. Cấu Trúc Tổng Thể Của `src/`
 
 Dự án được tổ chức theo mô hình **Microservices trên 1 Monorepo** (`.NET 10` cho Backend, `React 19` cho Web, `Expo` cho Mobile):
 
 ```mermaid
 flowchart TB
-    SRC["workspace/src/"]
+    SRC["src/"]
     SRC --> GW["gateway/ (BusTicketPlatform.Gateway - Cổng YARP :5080)"]
     SRC --> BB["building-blocks/ (Code nền tảng dùng chung cho cả 6 services)"]
     SRC --> SV["services/ (6 Microservices độc lập :5081 -> :5086)"]

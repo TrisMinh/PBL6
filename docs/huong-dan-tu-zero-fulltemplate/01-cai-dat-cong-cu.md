@@ -10,9 +10,9 @@
 | npm | đi kèm Node | npm workspaces và package lock |
 | Docker Desktop | Compose v2 | PostgreSQL, RabbitMQ, Redis, Mailpit |
 | Visual Studio 2026 hoặc VS Code | tùy chọn | viết và debug code |
-| PowerShell 7 | khuyến nghị | chạy script trong `workspace/scripts` |
+| PowerShell 7 | khuyến nghị | chạy script trong `scripts` |
 
-`workspace/global.json` khóa SDK ở `10.0.401` và cho phép `latestPatch`. Nếu máy chỉ có SDK cũ hơn, build sẽ không đáng tin cậy.
+`global.json` khóa SDK ở `10.0.401` và cho phép `latestPatch`. Nếu máy chỉ có SDK cũ hơn, build sẽ không đáng tin cậy.
 
 ## 2. Kiểm tra sau khi cài
 

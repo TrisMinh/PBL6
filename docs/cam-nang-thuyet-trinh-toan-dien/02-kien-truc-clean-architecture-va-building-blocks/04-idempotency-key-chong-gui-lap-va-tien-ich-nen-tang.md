@@ -65,7 +65,7 @@ Hãy phân tích ý nghĩa kiến trúc của từng cột và ràng buộc tron
 
 ### 2.3. Giải phẫu Hợp đồng `IIdempotencyStore.cs` (`BuildingBlocks`)
 
-Trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Idempotency/IIdempotencyStore.cs`:
+Trong `src/building-blocks/BusTicketPlatform.BuildingBlocks/Idempotency/IIdempotencyStore.cs`:
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Idempotency;
@@ -332,7 +332,7 @@ Hai tiện ích cuối cùng trong `BusTicketPlatform.BuildingBlocks` tuy rất 
 
 ### 3.1. `IClock.cs` & `SystemClock.cs` — Tại sao không gọi thẳng `DateTimeOffset.UtcNow`?
 
-Hãy xem cặp tệp trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Time/`:
+Hãy xem cặp tệp trong `src/building-blocks/BusTicketPlatform.BuildingBlocks/Time/`:
 
 ```csharp
 // IClock.cs
@@ -374,7 +374,7 @@ public sealed class SystemClock : IClock
 
 Trong các sự cố an ninh mạng thực tế, rất nhiều vụ lộ mật khẩu khách hàng, lộ JWT Token hay chuỗi kết nối CSDL không phải do hacker tấn công trực tiếp vào PostgreSQL, mà do... **lập trình viên vô tình ghi nguyên cục Request/Config ra hệ thống Log tập trung (Elasticsearch / CloudWatch / Seq)**! Theo tiêu chuẩn bảo vệ dữ liệu cá nhân (GDPR / Nghị định 13/2023/NĐ-CP về Bảo vệ dữ liệu cá nhân tại Việt Nam), ngay cả `email` và `phone` của hành khách cũng là dữ liệu định danh cá nhân (**PII — Personally Identifiable Information**) cần được che chắn trên log vận hành.
 
-Hãy đọc trọn vẹn mã nguồn `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Logging/LogRedaction.cs`:
+Hãy đọc trọn vẹn mã nguồn `src/building-blocks/BusTicketPlatform.BuildingBlocks/Logging/LogRedaction.cs`:
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Logging;

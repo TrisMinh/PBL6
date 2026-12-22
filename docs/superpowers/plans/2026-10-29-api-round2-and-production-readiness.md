@@ -32,10 +32,10 @@
 ### Task 1: Deterministic Round 2 runner and evidence baseline
 
 **Files:**
-- Create: `workspace/scripts/run-postman-round2.ps1`
-- Create: `workspace/postman/round2-suite.json`
-- Modify: `workspace/postman/PBL6_Local.postman_environment.json`
-- Test: `workspace/postman/runs/round2-*.log`
+- Create: `scripts/run-postman-round2.ps1`
+- Create: `postman/round2-suite.json`
+- Modify: `postman/PBL6_Local.postman_environment.json`
+- Test: `postman/runs/round2-*.log`
 
 **Interfaces:**
 - Consumes: Docker gateway at `http://localhost:5080`, committed Postman collections, local environment file.
@@ -50,12 +50,12 @@
 ### Task 2: Identity, authorization, validation, and rate-limit conformance
 
 **Files:**
-- Modify: `workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs`
-- Modify: `workspace/src/services/identity/BusTicketPlatform.Identity.Application/AdminIdentityService.cs`
-- Modify: `workspace/src/services/identity/BusTicketPlatform.Identity.Application/ProfileService.cs`
-- Modify: `workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Persistence/IdentityRepository.cs`
-- Modify: `workspace/src/services/identity/BusTicketPlatform.Identity.Api/IdentityEndpoints.cs`
-- Test: `workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/*.cs`
+- Modify: `src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs`
+- Modify: `src/services/identity/BusTicketPlatform.Identity.Application/AdminIdentityService.cs`
+- Modify: `src/services/identity/BusTicketPlatform.Identity.Application/ProfileService.cs`
+- Modify: `src/services/identity/BusTicketPlatform.Identity.Infrastructure/Persistence/IdentityRepository.cs`
+- Modify: `src/services/identity/BusTicketPlatform.Identity.Api/IdentityEndpoints.cs`
+- Test: `src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/*.cs`
 
 **Interfaces:**
 - Consumes: SRS FR-IAM-001..009, AUTHZ rules, shared JWT/error envelope.
@@ -70,10 +70,10 @@
 ### Task 3: Transport lifecycle, tenant isolation, and input validation
 
 **Files:**
-- Modify: `workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs`
-- Modify: `workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs`
-- Modify: `workspace/src/services/transport/BusTicketPlatform.Transport.Api/TransportEndpoints.cs`
-- Test: `workspace/src/tests/transport/BusTicketPlatform.Transport.Api.IntegrationTests/TransportFlowTests.cs`
+- Modify: `src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs`
+- Modify: `src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs`
+- Modify: `src/services/transport/BusTicketPlatform.Transport.Api/TransportEndpoints.cs`
+- Test: `src/tests/transport/BusTicketPlatform.Transport.Api.IntegrationTests/TransportFlowTests.cs`
 
 **Interfaces:**
 - Consumes: SRS FR-SEARCH, FR-OPS, trip state transitions, organization/driver JWT claims.
@@ -88,11 +88,11 @@
 ### Task 4: Booking, seat-hold, ticket, and cancellation state correctness
 
 **Files:**
-- Modify: `workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs`
-- Modify: `workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs`
-- Modify: `workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingEventHandlers.cs`
-- Modify: `workspace/src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs`
-- Test: `workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/BookingFlowTests.cs`
+- Modify: `src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs`
+- Modify: `src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs`
+- Modify: `src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingEventHandlers.cs`
+- Modify: `src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs`
+- Test: `src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/BookingFlowTests.cs`
 
 **Interfaces:**
 - Consumes: trip/inventory events, SRS FR-BOOK, FR-TICKET, cancellation policies, authenticated customer/driver identity.
@@ -107,14 +107,14 @@
 ### Task 5: Payment verification, late callback compensation, refunds, and settlement
 
 **Files:**
-- Modify: `workspace/src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs`
-- Modify: `workspace/src/services/payment/BusTicketPlatform.Payment.Application/VnPayCheckout.cs`
-- Modify: `workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/PaymentRepository.cs`
-- Modify: `workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/PaymentEventHandlers.cs`
-- Modify: `workspace/src/services/payment/BusTicketPlatform.Payment.Api/PaymentEndpoints.cs`
-- Modify: `workspace/src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/ReportingEventHandlers.cs`
-- Test: `workspace/src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests/PaymentFlowTests.cs`
-- Test: `workspace/src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests/*.cs`
+- Modify: `src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs`
+- Modify: `src/services/payment/BusTicketPlatform.Payment.Application/VnPayCheckout.cs`
+- Modify: `src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/PaymentRepository.cs`
+- Modify: `src/services/payment/BusTicketPlatform.Payment.Infrastructure/PaymentEventHandlers.cs`
+- Modify: `src/services/payment/BusTicketPlatform.Payment.Api/PaymentEndpoints.cs`
+- Modify: `src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/ReportingEventHandlers.cs`
+- Test: `src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests/PaymentFlowTests.cs`
+- Test: `src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests/*.cs`
 
 **Interfaces:**
 - Consumes: booking lifecycle events, signed VNPay simulator callbacks, SRS FR-PAY-001..013 and reporting rules.
@@ -129,13 +129,13 @@
 ### Task 6: Shared API hardening and SRS traceability closure
 
 **Files:**
-- Modify: `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs`
-- Modify: `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/PlatformHttp.cs`
+- Modify: `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs`
+- Modify: `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/PlatformHttp.cs`
 - Modify: `docs/contracts/openapi/platform-mvp.openapi.yaml`
 - Modify: `docs/implementation/04-mvp-traceability.md`
 - Modify: `docs/detailed-design/03-06-test-design/08-requirement-coverage-register.md`
-- Test: `workspace/src/tests/contracts/BusTicketPlatform.ContractTests/*.cs`
-- Test: `workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/*.cs`
+- Test: `src/tests/contracts/BusTicketPlatform.ContractTests/*.cs`
+- Test: `src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/*.cs`
 
 **Interfaces:**
 - Consumes: service-specific error decisions and completed behavior.
@@ -149,10 +149,10 @@
 ### Task 7: Client completion against the stabilized API
 
 **Files:**
-- Modify: `workspace/src/packages/api-client/src/index.ts`
-- Modify: `workspace/src/apps/customer-web/src/**`
-- Modify: `workspace/src/apps/backoffice-web/src/**`
-- Modify: `workspace/src/apps/mobile/**`
+- Modify: `src/packages/api-client/src/index.ts`
+- Modify: `src/apps/customer-web/src/**`
+- Modify: `src/apps/backoffice-web/src/**`
+- Modify: `src/apps/mobile/**`
 - Test: client unit/component/e2e tests under the corresponding app workspaces.
 
 **Interfaces:**
@@ -166,10 +166,10 @@
 ### Task 8: Production Docker, security, observability, and deployment runbook
 
 **Files:**
-- Modify: `workspace/src/infra/docker-compose.apps.yml`
-- Create: `workspace/src/infra/docker-compose.production.yml`
-- Modify: `workspace/src/infra/docker/api.Dockerfile`
-- Modify: `workspace/src/infra/docker/web.Dockerfile`
+- Modify: `src/infra/docker-compose.apps.yml`
+- Create: `src/infra/docker-compose.production.yml`
+- Modify: `src/infra/docker/api.Dockerfile`
+- Modify: `src/infra/docker/web.Dockerfile`
 - Create: `docs/implementation/08-production-deployment-runbook.md`
 - Create: `docs/implementation/09-production-readiness-checklist.md`
 - Test: Docker build, health/readiness probes, restart, migration, backup/restore, and smoke commands documented in the runbook.
@@ -188,7 +188,7 @@
 - Create: `outputs/pbl6-round2/Test_Report_API_Postman_Round2.xlsx`
 - Create: `outputs/pbl6-round2/round2-summary.json`
 - Create: `outputs/pbl6-round2/junit/*.xml`
-- Modify: `workspace/postman/round2-suite.json`
+- Modify: `postman/round2-suite.json`
 
 **Interfaces:**
 - Consumes: a freshly rebuilt Docker stack, deterministic runner, SRS traceability, and all per-collection logs.

@@ -1,6 +1,6 @@
 # Bài 01: Kiến Trúc Frontend React 19 — 1 Codebase Biên Dịch 3 Cổng Độc Lập, MSW v3 & Tầng Live API Chống Đua Lệnh
 
-> **Mục tiêu bài học:** Bài viết này dẫn dắt bạn đi từ con số 0 (ngay cả khi chưa từng làm việc với Monorepo, React Router v7/v8 SPA Mode, Mock Service Worker hay cơ chế xoay vòng Refresh Token) đến việc nắm trọn vẹn từng dòng code thực tế trong thư mục `workspace/src/apps/web/` của dự án **BLUE Bus Ticket Platform (PBL6)**. Đọc xong bài này, bạn có thể tự tin giải thích trước Hội đồng tại sao dự án vừa chạy mượt mà khi trình diễn độc lập không cần Backend, vừa đấu nối an toàn tuyệt đối với hệ thống Microservices thật.
+> **Mục tiêu bài học:** Bài viết này dẫn dắt bạn đi từ con số 0 (ngay cả khi chưa từng làm việc với Monorepo, React Router v7/v8 SPA Mode, Mock Service Worker hay cơ chế xoay vòng Refresh Token) đến việc nắm trọn vẹn từng dòng code thực tế trong thư mục `src/apps/web/` của dự án **BLUE Bus Ticket Platform (PBL6)**. Đọc xong bài này, bạn có thể tự tin giải thích trước Hội đồng tại sao dự án vừa chạy mượt mà khi trình diễn độc lập không cần Backend, vừa đấu nối an toàn tuyệt đối với hệ thống Microservices thật.
 
 ---
 
@@ -26,9 +26,9 @@ Giải pháp kiến trúc của dự án **BLUE** là kết hợp tinh hoa của
 
 ### 2.1. Khái niệm Monorepo cho người mới bắt đầu
 
-Hãy hình dung **Monorepo** giống như một khu tổ hợp công nghiệp có chung hàng rào và kho vật tư: thay vì để Web ở một kho Git, Mobile ở một kho Git khác, và thư viện gọi API ở kho thứ ba, tất cả cùng chung sống trong thư mục `workspace/`.
+Hãy hình dung **Monorepo** giống như một khu tổ hợp công nghiệp có chung hàng rào và kho vật tư: thay vì để Web ở một kho Git, Mobile ở một kho Git khác, và thư viện gọi API ở kho thứ ba, tất cả cùng chung sống trong thư mục gốc.
 
-Hãy xem file cấu hình gốc tại [workspace/package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/package.json):
+Hãy xem file cấu hình gốc tại [package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/package.json):
 
 ```json
 {
@@ -54,15 +54,15 @@ Cấu trúc này chia không gian làm hai tầng rõ rệt:
 - **`src/packages/*` (Các gói thư viện dùng chung):** Gồm `@busticket/api-client` và `@busticket/ui` (chứa bảng màu, khoảng cách, bo góc chuẩn thương hiệu BLUE).
 - **`src/apps/*` (Các ứng dụng đầu cuối):** Gồm `mobile` (React Native Expo), `web` (trái tim mã nguồn React 19), và 3 gói vỏ điều phối cổng: `customer-web`, `operator-web`, `admin-web`.
 
-Riêng bên trong `src/apps/web`, dự án khóa cứng trình quản lý gói **`pnpm@10.34.7`** và **`Node.js 24.22.0`** trong `engines` và `packageManager` ([workspace/src/apps/web/package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/package.json)). `pnpm` sử dụng cơ chế liên kết cứng (hard-link) từ một kho lưu trữ toàn cục trên ổ cứng kết hợp cây thư mục symlink chặt chẽ, giúp ngăn chặn lỗi *"Phantom Dependencies"* (code vô tình `import` được thư viện phụ thuộc bắc cầu không khai báo trong `package.json`) và cài đặt cực nhanh trong Docker (`pnpm install --frozen-lockfile`).
+Riêng bên trong `src/apps/web`, dự án khóa cứng trình quản lý gói **`pnpm@10.34.7`** và **`Node.js 24.22.0`** trong `engines` và `packageManager` ([src/apps/web/package.json](../../../src/apps/web/package.json)). `pnpm` sử dụng cơ chế liên kết cứng (hard-link) từ một kho lưu trữ toàn cục trên ổ cứng kết hợp cây thư mục symlink chặt chẽ, giúp ngăn chặn lỗi *"Phantom Dependencies"* (code vô tình `import` được thư viện phụ thuộc bắc cầu không khai báo trong `package.json`) và cài đặt cực nhanh trong Docker (`pnpm install --frozen-lockfile`).
 
 ---
 
 ### 2.2. Giải phẫu cơ chế `portal.mjs` + `BLUE_APP_TARGET` + `createPortalRoutes`
 
-Khi mở thư mục `workspace/src/apps/`, nhiều bạn mới đọc code sẽ thắc mắc: *"Tại sao `customer-web`, `operator-web`, `admin-web` gần như rỗng mà chỉ có mỗi file `package.json` 12 dòng?"*
+Khi mở thư mục `src/apps/`, nhiều bạn mới đọc code sẽ thắc mắc: *"Tại sao `customer-web`, `operator-web`, `admin-web` gần như rỗng mà chỉ có mỗi file `package.json` 12 dòng?"*
 
-Hãy nhìn vào [workspace/src/apps/customer-web/package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/customer-web/package.json) (tương tự cho `operator-web` và `admin-web`):
+Hãy nhìn vào [src/apps/customer-web/package.json](../../../src/apps/customer-web/package.json) (tương tự cho `operator-web` và `admin-web`):
 
 ```json
 {
@@ -79,7 +79,7 @@ Hãy nhìn vào [workspace/src/apps/customer-web/package.json](file:///C:/Users/
 }
 ```
 
-Ba thư mục `customer-web`, `operator-web`, `admin-web` chính là **3 điểm vào (Entrypoint Shells)** đại diện cho 3 sản phẩm độc lập. Khi bạn gõ `npm run dev:customer`, `npm run dev:operator` hay `npm run build:web`, mọi lệnh đều hội tụ về trình điều phối [workspace/src/apps/web/scripts/portal.mjs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/scripts/portal.mjs):
+Ba thư mục `customer-web`, `operator-web`, `admin-web` chính là **3 điểm vào (Entrypoint Shells)** đại diện cho 3 sản phẩm độc lập. Khi bạn gõ `npm run dev:customer`, `npm run dev:operator` hay `npm run build:web`, mọi lệnh đều hội tụ về trình điều phối [src/apps/web/scripts/portal.mjs](../../../src/apps/web/scripts/portal.mjs):
 
 ```js
 const [target, command = "dev", ...extra] = process.argv.slice(2);
@@ -126,7 +126,7 @@ flowchart LR
   }
   ```
 
-#### Mắt xích 2: Cấu hình chế độ SPA & Tách thư mục Build ([react-router.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/react-router.config.ts))
+#### Mắt xích 2: Cấu hình chế độ SPA & Tách thư mục Build ([react-router.config.ts](../../../src/apps/web/react-router.config.ts))
 ```ts
 import type { Config } from "@react-router/dev/config";
 
@@ -143,7 +143,7 @@ export default {
 - **`ssr: false` (SPA Mode):** Thay vì cần một Node.js Server chạy 24/7 để render HTML cho mỗi request, toàn bộ ứng dụng được biên dịch thành các file tĩnh (`.html`, `.js`, `.css`) có thể phục vụ siêu nhẹ qua Nginx (`nginx-unprivileged`).
 - **`prerender` thông minh:** Ở chế độ `mock` (bản demo tĩnh), trang chủ `/` được kết xuất trước (Static Pre-rendering) thành file `index.html` có sẵn nội dung SEO, kèm `__spa-fallback.html` cho các đường dẫn động. Ở chế độ `live`, hệ thống tắt prerender (`false`) để dùng một tài liệu SPA duy nhất tránh đóng băng dữ liệu giả vào lúc build Docker.
 
-#### Mắt xích 3: Nhúng hằng số lúc biên dịch & Định tuyến Proxy ([vite.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/vite.config.ts))
+#### Mắt xích 3: Nhúng hằng số lúc biên dịch & Định tuyến Proxy ([vite.config.ts](../../../src/apps/web/vite.config.ts))
 ```ts
 define: {
   "import.meta.env.VITE_APP_TARGET": JSON.stringify(
@@ -167,7 +167,7 @@ server: {
 ```
 Khi chạy local ở cổng `5173`, mọi lời gọi `/api/v1/...` từ trình duyệt đều cùng origin `http://127.0.0.1:5173/api/v1/...` và được Vite Dev Server chuyển tiếp ngầm sang API Gateway ở `http://localhost:5080`, giúp quá trình phát triển không bị vướng lỗi CORS.
 
-#### Mắt xích 4: Cắt tỉa cây Route ngay từ gốc ([src/routes.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/routes.ts) & [src/app/portalRoutes.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/portalRoutes.ts))
+#### Mắt xích 4: Cắt tỉa cây Route ngay từ gốc ([src/routes.ts](../../../src/apps/web/src/routes.ts) & [src/app/portalRoutes.ts](../../../src/apps/web/src/app/portalRoutes.ts))
 
 Đây chính là phép màu quan trọng nhất! Trong React Router Framework Mode, trình đóng gói Vite/Rollup đọc file `src/routes.ts` tại **thời điểm biên dịch (Build-time)** để biết cần đưa những file `.tsx` nào vào gói JavaScript cuối cùng. Hãy xem `createPortalRoutes(target)`:
 
@@ -202,7 +202,7 @@ Hãy phân tích điều gì xảy ra khi `BLUE_APP_TARGET=customer`:
 
 ### 3.1. Bảng tổng hợp Stack công nghệ hiện đại
 
-Trong [workspace/src/apps/web/package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/package.json), mọi thư viện đều được ghim phiên bản chính xác (Exact Pinning — không dùng dấu `^` hay `~` trôi nổi) để đảm bảo máy của mọi thành viên và container CI/CD chạy giống hệt nhau 100%:
+Trong [src/apps/web/package.json](../../../src/apps/web/package.json), mọi thư viện đều được ghim phiên bản chính xác (Exact Pinning — không dùng dấu `^` hay `~` trôi nổi) để đảm bảo máy của mọi thành viên và container CI/CD chạy giống hệt nhau 100%:
 
 | Phân lớp | Thư viện & Phiên bản | Lý do lựa chọn kỹ thuật |
 |---|---|---|
@@ -231,7 +231,7 @@ flowchart TD
     TQ -->|"Gọi qua Repository"| HTTP["apiJson / liveApiJson (client.ts)"]
 ```
 
-#### Vùng 1: Server State với `TanStack Query v5` ([AppProviders.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/AppProviders.tsx) & [liveRequest.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/liveRequest.ts))
+#### Vùng 1: Server State với `TanStack Query v5` ([AppProviders.tsx](../../../src/apps/web/src/app/AppProviders.tsx) & [liveRequest.ts](../../../src/apps/web/src/shared/api/liveRequest.ts))
 - Trong `AppProviders.tsx`, `QueryClient` được cấu hình mặc định:
   - `queries: { retry: 1, staleTime: 30_000 }`: Dữ liệu đọc về được coi là tươi mới trong 30 giây, nếu lỗi mạng thoáng qua chỉ thử lại tự động 1 lần.
   - **`mutations: { retry: 0 }`**: Mọi thao tác ghi (giữ ghế, tạo đơn, thanh toán, hủy vé) **tuyệt đối không tự động retry mù quáng** ở tầng QueryClient để tránh tạo đơn kép (chỉ cho phép thử lại có kiểm soát kèm `Idempotency-Key` ở tầng HTTP Client).
@@ -244,7 +244,7 @@ flowchart TD
   ```
   Việc đưa cả `session?.user.id` và `session?.sessionId` vào đầu mảng khóa cache đảm bảo: nếu Khách hàng A đăng xuất và Khách hàng B đăng nhập ngay trên cùng tab đó, dữ liệu vé hay đơn hàng cũ trong bộ nhớ RAM của Khách hàng A **không bao giờ bị hiển thị nhầm** sang cho Khách hàng B!
 
-#### Vùng 2: Tab-Scoped Client Draft State với `Zustand v5` ([bookingDraftStore.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/features/booking/store/bookingDraftStore.ts))
+#### Vùng 2: Tab-Scoped Client Draft State với `Zustand v5` ([bookingDraftStore.ts](../../../src/apps/web/src/features/booking/store/bookingDraftStore.ts))
 Khi hành khách chọn 2 ghế `A01, A02` ở màn hình `/booking/:sessionId/seats`, chuyển sang màn hình nhập tên hành khách `/booking/:sessionId/passengers`, rồi sang màn hình rà soát `/booking/:sessionId/review`, dữ liệu bản nháp này chưa tạo thành đơn chính thức trên Server nhưng cần sống sót nếu người dùng lỡ bấm F5 tải lại trang.
 
 Hãy xem những kỹ thuật phòng thủ bậc thầy trong `bookingDraftStore.ts`:
@@ -282,7 +282,7 @@ Các biểu mẫu lớn (như danh sách thông tin hành khách theo từng gh�
 
 ## 4. Hệ Thống Route Guards: Ba Lớp Canh Cổng Điều Hướng Thông Minh
 
-Trước khi đi vào từng Guard, chúng ta phải khắc cốt ghi tâm nguyên tắc bảo mật được ghi rõ trong [ARCHITECTURE.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docs/technical/ARCHITECTURE.md):
+Trước khi đi vào từng Guard, chúng ta phải khắc cốt ghi tâm nguyên tắc bảo mật được ghi rõ trong [ARCHITECTURE.md](../../../docs/web/technical/ARCHITECTURE.md):
 
 > **Nguyên tắc sống còn:** *Client Route Guard ở Frontend chỉ phục vụ trải nghiệm điều hướng giao diện (UX Navigation), tuyệt đối KHÔNG phải là lớp bảo mật thay thế Server!* Mọi quyền hạn thực sự luôn do Backend kiểm tra qua chữ ký JWT và quyền sở hữu bản ghi (`ownership`).
 
@@ -290,7 +290,7 @@ Dự án định nghĩa các Layout Guard bọc quanh các nhóm route nhạy c�
 
 ### 4.1. `AdminRoute` & `CustomerSessionRoute`: Phân biệt rõ `Chưa Hydrate`, `401 Chưa Đăng Nhập` và `403 Sai Vai Trò`
 
-Hãy xem [AdminRoute.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/guards/AdminRoute.tsx) và [CustomerSessionRoute.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/guards/CustomerSessionRoute.tsx):
+Hãy xem [AdminRoute.tsx](../../../src/apps/web/src/app/guards/AdminRoute.tsx) và [CustomerSessionRoute.tsx](../../../src/apps/web/src/app/guards/CustomerSessionRoute.tsx):
 
 ```tsx
 export function CustomerSessionRoute(): ReactElement {
@@ -331,7 +331,7 @@ Ba nhánh xử lý ở đây giải quyết 3 lỗi kinh điển thường gặp
 
 ### 4.2. `BookingSessionRoute`: Canh Gác Phiên Giữ Ghế Có Đếm Ngược Thời Gian Thực
 
-Trong luồng đặt vé (`/booking/:sessionId/seats`, `passengers`, `review`, và `/payment/:bookingId/*`), người dùng không thể nhảy cóc vào trang thanh toán nếu chưa chọn ghế hoặc phiên nháp đã hết hạn. Hãy xem [BookingSessionRoute.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/guards/BookingSessionRoute.tsx):
+Trong luồng đặt vé (`/booking/:sessionId/seats`, `passengers`, `review`, và `/payment/:bookingId/*`), người dùng không thể nhảy cóc vào trang thanh toán nếu chưa chọn ghế hoặc phiên nháp đã hết hạn. Hãy xem [BookingSessionRoute.tsx](../../../src/apps/web/src/app/guards/BookingSessionRoute.tsx):
 
 ```tsx
 export function BookingSessionRoute(): ReactElement {
@@ -407,7 +407,7 @@ sequenceDiagram
 
 Hãy xem 3 file ngắn gọn nhưng cực kỳ sắc bén điều khiển cơ chế này:
 
-1. **[src/shared/api/config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/config.ts):**
+1. **[src/shared/api/config.ts](../../../src/apps/web/src/shared/api/config.ts):**
    ```ts
    /** Standalone demos work without a backend. Live integration is an explicit opt-in. */
    export const isMockApi =
@@ -418,7 +418,7 @@ Hãy xem 3 file ngắn gọn nhưng cực kỳ sắc bén điều khiển cơ ch
      "",
    );
    ```
-2. **[src/app/enableMocking.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/enableMocking.ts):**
+2. **[src/app/enableMocking.ts](../../../src/apps/web/src/app/enableMocking.ts):**
    ```ts
    import { isMockApi } from "@/shared/api/config";
    export async function enableMocking(): Promise<void> {
@@ -428,7 +428,7 @@ Hãy xem 3 file ngắn gọn nhưng cực kỳ sắc bén điều khiển cơ ch
      await worker.start({ onUnhandledFrame: "bypass", quiet: true });
    }
    ```
-3. **[src/entry.client.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/entry.client.tsx):**
+3. **[src/entry.client.tsx](../../../src/apps/web/src/entry.client.tsx):**
    ```tsx
    async function startClient(): Promise<void> {
      await enableMocking();
@@ -461,7 +461,7 @@ try {
   return mockTripsFixture; // Âm thầm trả dữ liệu giả khi API lỗi!
 }
 ```
-Tại sao dự án **BLUE** nghiêm cấm hành vi này (ghi rõ ngay dòng đầu [BACKEND_INTEGRATION.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docs/technical/BACKEND_INTEGRATION.md): *"Frontend mặc định gọi API thật. Không tự chuyển sang dữ liệu giả khi dịch vụ lỗi"*)?
+Tại sao dự án **BLUE** nghiêm cấm hành vi này (ghi rõ ngay dòng đầu [BACKEND_INTEGRATION.md](../../../docs/web/technical/BACKEND_INTEGRATION.md): *"Frontend mặc định gọi API thật. Không tự chuyển sang dữ liệu giả khi dịch vụ lỗi"*)?
 1. **Thảm họa dữ liệu ma (Ghost Data Hazard):** Hãy tưởng tượng dịch vụ `Booking` hoặc `Gateway` gặp sự cố mạng 5 giây. Nếu trang tìm chuyến âm thầm rơi về dữ liệu giả (`mock`), hành khách sẽ nhìn thấy một chuyến xe không hề tồn tại trong PostgreSQL, chọn ghế ảo, chuyển khoản tiền thật hoặc tưởng mình đã đặt vé thành công rồi xách vali ra bến xe!
 2. **Che giấu lỗi tích hợp (Masking Production Bugs):** Nếu API thật đổi tên trường hoặc trả lỗi `500`, việc fallback về mock khiến cả lập trình viên lẫn QA tưởng tính năng vẫn chạy ngon lành, làm lọt lỗi nghiêm trọng lên môi trường thật.
 3. **Trung thực với người dùng (Honest Unavailable State):** Trong `client.ts` và `error.ts`, thậm chí những đường dẫn mà UI bản thiết kế cũ có nhưng Backend chưa mở API công khai (như `/locations`, `/auth/oauth`, `/booking-sessions`) cũng chủ động ném lỗi tường minh `501 FEATURE_UNAVAILABLE` để giao diện hiển thị component `UnavailablePage.tsx` đàng hoàng, thay vì bịa ra thành công giả!
@@ -472,7 +472,7 @@ Tại sao dự án **BLUE** nghiêm cấm hành vi này (ghi rõ ngay dòng đ�
 
 Toàn bộ giao tiếp giữa 3 cổng Web ở chế độ `live` với hệ thống Backend C# đều đi qua một đường ống duy nhất tại `src/shared/api/`. Hãy mổ xẻ từng cơ chế kỹ thuật đắt giá bên trong!
 
-### 6.1. Quản lý Session theo Tab & Đồng bộ Giao diện ([session.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/session.ts))
+### 6.1. Quản lý Session theo Tab & Đồng bộ Giao diện ([session.ts](../../../src/apps/web/src/shared/api/session.ts))
 
 Khi người dùng đăng nhập qua `/api/v1/auth/login`, Backend trả về cặp `accessToken` (JWT ngắn hạn, ví dụ 15 phút / `900s`), `refreshToken` (dùng 1 lần để xoay vòng), `sessionId` (UUIDv7) và thông tin `user` kèm danh sách `roles`.
 
@@ -485,7 +485,7 @@ Trong `session.ts`, dữ liệu này được kiểm tra nghiêm ngặt bằng `
 
 ---
 
-### 6.2. Hàng rào Phòng thủ trong `apiFetch` & `apiJson` ([client.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/client.ts))
+### 6.2. Hàng rào Phòng thủ trong `apiFetch` & `apiJson` ([client.ts](../../../src/apps/web/src/shared/api/client.ts))
 
 Hãy đọc kỹ hàm `apiFetch` từ dòng 77 đến 146 của `client.ts`:
 
@@ -513,7 +513,7 @@ Tại sao phải chặn cứng `!value.startsWith("/api/v1/") || value.includes(
   headers.set("Accept", "application/json");
   headers.set("X-Correlation-ID", crypto.randomUUID());
   ```
-  Mỗi request bắn ra đều mang một mã định danh `X-Correlation-ID` duy nhất. Khi Backend trả lỗi qua `ErrorEnvelope`, hàm `responseError` trong [error.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/error.ts) bóc tách `correlationId` để người dùng hoặc kỹ sư vận hành có thể tra cứu chính xác dòng log tương ứng giữa hàng triệu dòng log trên 6 Microservices!
+  Mỗi request bắn ra đều mang một mã định danh `X-Correlation-ID` duy nhất. Khi Backend trả lỗi qua `ErrorEnvelope`, hàm `responseError` trong [error.ts](../../../src/apps/web/src/shared/api/error.ts) bóc tách `correlationId` để người dùng hoặc kỹ sư vận hành có thể tra cứu chính xác dòng log tương ứng giữa hàng triệu dòng log trên 6 Microservices!
 - **Timeout cứng 20 giây kết hợp Hủy yêu cầu khi chuyển trang (`AbortSignal.any`):**
   ```ts
   signal: init.signal
@@ -524,7 +524,7 @@ Tại sao phải chặn cứng `!value.startsWith("/api/v1/") || value.includes(
 
 ---
 
-### 6.3. Cơ chế Bất Biến `Idempotency-Key` Chống Trừ Tiền / Tạo Đơn Kép ([liveRequest.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/liveRequest.ts))
+### 6.3. Cơ chế Bất Biến `Idempotency-Key` Chống Trừ Tiền / Tạo Đơn Kép ([liveRequest.ts](../../../src/apps/web/src/shared/api/liveRequest.ts))
 
 Trong mạng di động thực tế, chuyện gì xảy ra khi khách hàng bấm *"Xác nhận đặt vé"*, gói tin `POST /api/v1/bookings` đã tới Backend và tạo đơn xong xuôi, nhưng đúng lúc gói tin phản hồi đang bay về thì thang máy mất sóng? Khách hàng thấy báo *"Lỗi kết nối"*, bèn tải lại trang và bấm *"Xác nhận đặt vé"* lần nữa!
 
@@ -580,7 +580,7 @@ Bây giờ hãy nhìn sang phía Frontend: Giả sử quản trị viên hoặc 
 
 #### Lời giải Single-Flight trong `client.ts` & `session.ts`
 
-Hãy xem cách [client.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/shared/api/client.ts) hóa giải hoàn toàn cuộc đua lệnh này bằng biến khóa đơn luồng `refreshInFlight`:
+Hãy xem cách [client.ts](../../../src/apps/web/src/shared/api/client.ts) hóa giải hoàn toàn cuộc đua lệnh này bằng biến khóa đơn luồng `refreshInFlight`:
 
 ```ts
 let refreshInFlight: Promise<string> | undefined;

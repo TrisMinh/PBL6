@@ -23,7 +23,7 @@
 - **Ý đồ hội đồng**: Bắt bài xem sinh viên có copy ảnh kiến trúc trên mạng hoặc dùng ảnh cũ mà không đọc code thật không!
 - **Đáp án chuẩn**:
   > *"Bức ảnh đó là bản phác thảo ý tưởng từ giai đoạn khởi tạo ban đầu trước khi chốt Implementation Baseline. Trong quá trình hiện thực hóa mã nguồn trên **.NET 10**, nhóm đã quyết định chuyển hoàn toàn sang **PostgreSQL 17 kết hợp ADO.NET thuần qua thư viện `Npgsql` 10.0** mà không dùng EF Core. Lý do cốt lõi là các bài toán khó nhất của dự án đều cần can thiệp sâu ở tầng SQL của PostgreSQL: khóa bi quan `SELECT ... FOR UPDATE`, tránh deadlock bằng `ORDER BY id FOR UPDATE`, khóa tư vấn `pg_advisory_xact_lock`, ràng buộc loại trừ trùng lịch `EXCLUDE USING gist` trên `tstzrange`, và `SET CONSTRAINTS ALL DEFERRED`. Dùng SQL thuần kèm bộ `SqlBaselineMigrator` giúp nhóm kiểm soát 100% kế hoạch thực thi và khóa dòng."*
-- **Dẫn chứng code**: `workspace/Directory.Packages.props` (`Npgsql 10.0.0`), `BookingRepository.cs`, `SePayPaymentStore.cs`, `docs/database/transport/001_initial.sql`.
+- **Dẫn chứng code**: `Directory.Packages.props` (`Npgsql 10.0.0`), `BookingRepository.cs`, `SePayPaymentStore.cs`, `docs/database/transport/001_initial.sql`.
 
 ---
 
@@ -32,7 +32,7 @@
 - **Đáp án chuẩn**:
   > *"Mỗi service được chia thành 4 project `.csproj`: `Domain` (luật thuần túy, không phụ thuộc ngoài), `Application` (Use Cases như `BookingService` và định nghĩa các Interface/Ports như `IBookingRepository`), `Infrastructure` (thực thi Ports bằng `Npgsql` và `RabbitMQ`), và `Api` (Minimal APIs kết nối Dependency Injection).*
   > *Điểm đặc biệt là nhóm không dựa vào nhắc nhở thủ công khi review code, mà viết bộ kiểm thử tự động bằng thư viện **`NetArchTest.Rules`** và quét XML `.csproj`: nếu tầng `Domain` hoặc `Application` tham chiếu `Npgsql`/`AspNetCore`, hoặc nếu một service tạo `<ProjectReference>` sang service khác, bộ test `ArchitectureTests` sẽ đánh trượt bản build ngay lập tức!"*
-- **Dẫn chứng code**: `workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs` và `ProjectReferenceTests.cs`.
+- **Dẫn chứng code**: `src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs` và `ProjectReferenceTests.cs`.
 
 ---
 
@@ -62,7 +62,7 @@
 - **Ý đồ hội đồng**: Kiểm tra xem bạn có hiểu cách YARP khớp route hay chỉ copy cấu hình.
 - **Đáp án chuẩn**:
   > *"Nếu không cấu hình `Order` âm, hệ thống sẽ định tuyến sai ngay lập tức! Vì nhóm thiết kế mặt phẳng RESTful hướng tài nguyên thống nhất cho Client (ví dụ mọi thao tác nhà xe đều bắt đầu bằng `/api/v1/operator/...`, mọi thao tác chuyến xe đều bắt đầu bằng `/api/v1/trips/...`). Route bao quát `/api/v1/operator/{**catch-all}` trỏ về `Transport` được đặt `Order: 10`. Những nhánh con thuộc quyền sở hữu của service khác bắt buộc phải có `Order` nhỏ hơn để được YARP xét khớp trước: như `/operator/staff/**` có `Order: -40` đi về `Identity`, `/operator/bookings` có `Order: -30` đi về `Booking`, `/operator/refunds` có `Order: -30` đi về `Payment`. Nhờ đó Frontend có một bộ URL cực kỳ sạch sẽ mà ranh giới Bounded Context phía sau vẫn tách bạch 100%."*
-- **Dẫn chứng code**: `workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json` và bài kiểm thử tự động `GatewayClientSurfaceTests.cs`.
+- **Dẫn chứng code**: `src/gateway/BusTicketPlatform.Gateway/appsettings.json` và bài kiểm thử tự động `GatewayClientSurfaceTests.cs`.
 
 ---
 
@@ -97,7 +97,7 @@
 - **Ý đồ hội đồng**: Kiểm tra hiểu biết thực tế về mạng Container, Nginx Reverse Proxy và Browser Same-Origin Policy.
 - **Đáp án chuẩn**:
   > *"Khi chạy local bằng Vite dev server (`localhost:5173`, `5174`), trình duyệt gọi sang `localhost:5080` khác port nên kích hoạt CORS — lúc này chính sách `UseCors("clients")` trên YARP Gateway sẽ cho phép các origin được khai báo kèm header `Idempotency-Key` và `Authorization`. Còn khi đóng gói vào Docker (`docker-compose.apps.yml` / `production.yml`), mỗi cổng Web chạy trên một container **Nginx unprivileged** riêng; cấu hình `nginx.conf` phục vụ file tĩnh SPA ở `/` và tự động proxy ngược các đường dẫn `/api/` cùng `/integrations/` sang `http://gateway:8080` ở mạng nội bộ Docker. Đối với trình duyệt, cả giao diện lẫn API đều có cùng một Origin (Same-Origin), vừa triệt tiêu chi phí gói tin preflight `OPTIONS` vừa không cần phơi cổng `5080` của Gateway trực tiếp ra ngoài ở bản Production!"*
-- **Dẫn chứng code**: `workspace/src/apps/web/docker/nginx.conf`, `Gateway/Program.cs`, `docker-compose.production.yml`.
+- **Dẫn chứng code**: `src/apps/web/docker/nginx.conf`, `Gateway/Program.cs`, `docker-compose.production.yml`.
 
 ---
 
@@ -154,7 +154,7 @@
 - **Đáp án chuẩn (Điểm 10 tuyệt đối)**:
   > *"Thưa thầy/cô, trong mã nguồn C# của bản MVP hiện tại **hoàn toàn không gọi tới Redis**, và đây là quyết định kiến trúc có chủ đích đã được ghi nhận tại **ADR-008**!*
   > *Ban đầu nhóm có dựng container `redis:7-alpine` trong Docker Compose cho mục tiêu mở rộng Read-Cache và Distributed Rate Limit ở giai đoạn sau (`infra/README.md` ghi rõ 'Booking hold/cache later'). Tuy nhiên, đối với bài toán **giữ ghế và chống bán trùng**, ADR-008 bác bỏ việc dùng Redis Distributed Lock làm nguồn sự thật vì nếu Redis mất đồng bộ khi failover hoặc khóa tự hết hạn TTL trong lúc giao dịch DB bị trễ GC/mạng, hai khách sẽ đặt trùng một ghế. Do đó, 100% cơ chế giữ ghế 10 phút, dọn ghế quá hạn, chống gửi lặp `Idempotency-Key` và quản lý phiên đều do **giao dịch ACID và khóa dòng của PostgreSQL** đảm nhiệm."*
-- **Dẫn chứng code**: `docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md` (`ADR-008`), `workspace/src/infra/README.md` (dòng 65), `BookingRepository.cs`.
+- **Dẫn chứng code**: `docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md` (`ADR-008`), `src/infra/README.md` (dòng 65), `BookingRepository.cs`.
 
 ---
 
@@ -213,7 +213,7 @@
   > *"Ở đầu nhận (`IntegrationEventConsumerHost`), nhóm tắt chế độ `autoAck` và xử lý theo 2 cơ chế an toàn:*
   > *1. **Chống xử lý lặp bằng `InboxDeduper`**: Trước khi gọi hàm nghiệp vụ, hệ thống thực thi `INSERT INTO inbox_messages (consumer_name, message_id, ...) ON CONFLICT ON CONSTRAINT uq_inbox_consumer_message DO NOTHING RETURNING id`. Nếu trả về `null` (tức consumer này đã xử lý `EventId` đó rồi), hệ thống bỏ qua hàm nghiệp vụ và gửi `BasicAck` ngay.*
   > *2. **Chống kẹt hàng đợi bằng Dead-Letter Exchange (`platform.dlx`)**: Mọi hàng đợi đều gắn tham số `x-dead-letter-exchange: platform.dlx`. Nếu quá trình giải mã JSON hoặc xử lý nghiệp vụ ném ngoại lệ, consumer gọi **`BasicNack(requeue: false)`** — tin nhắn lỗi không bị nhét ngược lại đầu hàng đợi gây lặp vô tận, mà được RabbitMQ chuyển thẳng sang `platform.dlx` đi vào hàng đợi thư chết `booking.trip-events.dlq` để kỹ sư kiểm tra!"*
-- **Dẫn chứng code**: `IntegrationEventConsumerHost.cs`, `InboxDeduper.cs`, `workspace/src/infra/rabbitmq/definitions.json`, `MessagingSmokeTests.cs` (`Publish_consume_dedupes_and_poison_goes_to_dlq`).
+- **Dẫn chứng code**: `IntegrationEventConsumerHost.cs`, `InboxDeduper.cs`, `src/infra/rabbitmq/definitions.json`, `MessagingSmokeTests.cs` (`Publish_consume_dedupes_and_poison_goes_to_dlq`).
 
 ---
 
@@ -283,4 +283,4 @@
 - **Đáp án chuẩn**:
   > *"Câu hỏi rất hay ạ! Vì Backend cài đặt cơ chế **Refresh Token Reuse Detection** cực gắt: nếu cả 5 request trên Frontend đều cầm cùng một `RefreshToken R1` gọi song song lên `/api/v1/auth/refresh`, request đầu tiên sẽ xoay vòng `R1 -> R2`, còn 4 request đến chậm vài mili-giây sau sẽ bị Backend coi là hành vi dùng lại token cũ đã thu hồi (`ROTATED`) và lập tức gọi `RevokeFamilyAsync` đá văng người dùng ra ngoài với lỗi `401 SESSION_REUSE_DETECTED`!*
   > *Để giải quyết triệt để sự phối hợp FE–BE này, tầng HTTP client (`client.ts` trên Web và `@busticket/api-client` trên Mobile) cài đặt cơ chế **Single-Flight 401 Refresh (Khóa đơn luồng bằng Promise dùng chung)**: request đầu tiên gặp `401` sẽ khởi tạo 1 biến `refreshPromise` gọi `/auth/refresh`; 4 request gặp `401` còn lại thấy `refreshPromise` đang chạy sẽ cùng `await` chung đúng Promise đó, sau đó cả 5 cùng lấy Access Token mới để tự động gửi lại request ban đầu một cách mượt mà!"*
-- **Dẫn chứng code**: `workspace/src/apps/web/docs/technical/BACKEND_INTEGRATION.md`, `workspace/src/apps/web/src/shared/api/client.ts`, `workspace/src/packages/api-client/src/index.ts`.
+- **Dẫn chứng code**: `docs/web/technical/BACKEND_INTEGRATION.md`, `src/apps/web/src/shared/api/client.ts`, `src/packages/api-client/src/index.ts`.

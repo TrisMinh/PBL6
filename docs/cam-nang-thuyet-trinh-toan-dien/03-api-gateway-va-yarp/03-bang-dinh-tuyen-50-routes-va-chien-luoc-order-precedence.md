@@ -3,15 +3,15 @@
 > **Thuộc bộ tài liệu:** Cẩm nang thuyết trình toàn diện — Dự án **BLUE Bus Ticket Platform (PBL6)**
 > **Chủ đề:** Thuật toán khớp đường dẫn của YARP, triết lý *Domain-Unified REST Surface*, giải phẫu trọn vẹn bảng định tuyến thực tế (tất cả **58 Routes** phát triển từ bộ khung 50+ routes MVP) và cơ chế kiểm thử hợp đồng tự động
 > **Mã nguồn tham chiếu cốt lõi:**
-> - [appsettings.json (Gateway)](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json)
-> - [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs)
-> - [02-01-12-architecture-decisions.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (`ADR-001`, `ADR-002`, `ADR-013`, `ADR-016`)
+> - [appsettings.json (Gateway)](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json)
+> - [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs)
+> - [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (`ADR-001`, `ADR-002`, `ADR-013`, `ADR-016`)
 
 ---
 
 ## Chương 1: Thuật Toán Khớp Đường Dẫn (Route Matching) Của YARP & Quyền Lực Tối Thượng Của `Order`
 
-Khi mở tệp [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L18-L299) của `BusTicketPlatform.Gateway`, ấn tượng đầu tiên của bất kỳ người đọc nào cũng là những con số nguyên âm và dương lặp đi lặp lại: `"Order": -40`, `"Order": -30`, `"Order": -20`, một số dòng không hề ghi `"Order"`, rồi `"Order": 10` và `"Order": 20`.
+Khi mở tệp [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L18-L299) của `BusTicketPlatform.Gateway`, ấn tượng đầu tiên của bất kỳ người đọc nào cũng là những con số nguyên âm và dương lặp đi lặp lại: `"Order": -40`, `"Order": -30`, `"Order": -20`, một số dòng không hề ghi `"Order"`, rồi `"Order": 10` và `"Order": 20`.
 
 Nếu bạn xóa thử các con số `"Order"` này đi, hệ thống đặt vé sẽ lập tức rơi vào tình trạng hỗn loạn: bấm xem sơ đồ ghế trống thì báo lỗi `404 Not Found` từ `Transport Service`, quản trị viên xem danh sách nhân viên nhà xe thì đâm nhầm vào dịch vụ vận tải, còn khách hàng bấm thanh toán đơn đặt vé thì gói tin lại chui tọt vào `Booking Service` thay vì `Payment Service`!
 
@@ -80,7 +80,7 @@ flowchart TD
 1. **Số càng NHỎ thì độ ưu tiên càng CAO (`-40` ưu tiên cao nhất -> rồi đến `-30` -> `-20` -> `0` -> `10` -> `20` thấp nhất):**
    Đừng nhầm với điểm số thông thường! Trong ASP.NET Core Endpoint Routing, `Order` nghĩa là *"Thứ tự xếp hàng được gọi tên trước"* (giống hạng Nhất `1` đứng trước hạng Mười `10`, và hạng `-40` đứng tuốt lên đầu hàng trước cả hạng `0`).
 2. **Khi KHÔNG ghi `"Order"` trong JSON, giá trị mặc định luôn bằng `0`:**
-   Trong lớp `RouteConfig` của YARP, thuộc tính `int? Order` khi bỏ trống sẽ được `ProxyEndpointFactory` gán về mặc định `0` của `RouteEndpoint` (và trong bài test [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L62) cũng mô phỏng chính xác bằng lệnh `route.Value.TryGetProperty("Order", out var order) ? order.GetInt32() : 0`).
+   Trong lớp `RouteConfig` của YARP, thuộc tính `int? Order` khi bỏ trống sẽ được `ProxyEndpointFactory` gán về mặc định `0` của `RouteEndpoint` (và trong bài test [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L62) cũng mô phỏng chính xác bằng lệnh `route.Value.TryGetProperty("Order", out var order) ? order.GetInt32() : 0`).
    Chính vì các route nền `catch-all` được nhóm chủ động đẩy lùi xuống **`Order: 10`**, nên bất kỳ route mới nào quên ghi `Order` (mặc định `= 0`) vẫn tự động đứng trước `Order: 10` (`0 < 10`)! Đây là một kỹ thuật thiết kế "khoảng đệm an toàn quanh số 0" cực kỳ chuyên nghiệp.
 
 ---
@@ -160,7 +160,7 @@ flowchart LR
 
 > [!NOTE]
 > **Ghi chú chính xác về con số Routes trong mã nguồn thực tế:**
-> Trong giai đoạn thiết kế khung MVP ban đầu, bảng định tuyến có khoảng 50 routes (do đó tài liệu giữ tên gọi lịch sử quen thuộc là *"Bảng định tuyến 50 routes"*). Qua quá trình hoàn thiện thêm các tính năng trực tiếp (Coupon báo giá, kiểm tra chỗ trống nhanh, quản lý nhân sự Operator, hoàn tiền Operator, form hỗ trợ khách hàng...), tệp [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L19-L299) hiện hành chứa chính xác **58 Routes** chia vào **6 tầng `Order`** (`-40`, `-30`, `-20`, `0`, `10`, `20`), phân phối về **6 Clusters**.
+> Trong giai đoạn thiết kế khung MVP ban đầu, bảng định tuyến có khoảng 50 routes (do đó tài liệu giữ tên gọi lịch sử quen thuộc là *"Bảng định tuyến 50 routes"*). Qua quá trình hoàn thiện thêm các tính năng trực tiếp (Coupon báo giá, kiểm tra chỗ trống nhanh, quản lý nhân sự Operator, hoàn tiền Operator, form hỗ trợ khách hàng...), tệp [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L19-L299) hiện hành chứa chính xác **58 Routes** chia vào **6 tầng `Order`** (`-40`, `-30`, `-20`, `0`, `10`, `20`), phân phối về **6 Clusters**.
 > Dưới đây là bảng giải phẫu **đầy đủ 100% cả 58/58 Routes không sót một dòng nào**, sắp xếp theo đúng thứ tự ưu tiên mà bộ máy YARP thực thi từ cao xuống thấp!
 
 ### 3.1. Tầng 1: `Order = -40` — Ưu Tiên Tối Thượng (2 Routes)
@@ -214,7 +214,7 @@ Tầng `-30` tập hợp các API nghiệp vụ trực tiếp (Live Portal APIs)
 
 ### 3.4. Tầng 4: `Order = 0` (Ngầm Định Khi Không Ghi `Order`) — Cụm Nghiệp Vụ Coupon (3 Routes)
 
-Hãy nhìn lên ngay 3 dòng đầu tiên của mục `"Routes"` trong [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L20-L22):
+Hãy nhìn lên ngay 3 dòng đầu tiên của mục `"Routes"` trong [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L20-L22):
 ```json
 "trip-coupons": { "ClusterId": "booking", "Match": { "Path": "/api/v1/trips/{tripId}/coupons" } },
 "coupon-quote": { "ClusterId": "booking", "Match": { "Path": "/api/v1/coupons/quote" } },
@@ -336,7 +336,7 @@ Bảng tổng kết phân bổ toàn bộ **58 Routes** trên ma trận `Cluster
 
 Làm sao một nhóm 4 kỹ sư khi thêm hàng chục API mới vào tệp đặc tả `platform-mvp.openapi.yaml` có thể chắc chắn 100% rằng **không ai quên khai báo route tương ứng trên YARP Gateway**, và **không ai vô tình sửa `Order` làm hỏng ranh giới giữa `Transport`, `Booking`, `Payment` và `Identity`**?
 
-Câu trả lời nằm ở tệp kiểm thử tích hợp xuất sắc [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L44-L126). Hãy mổ xẻ hai bài kiểm thử quan trọng nhất trong tệp này!
+Câu trả lời nằm ở tệp kiểm thử tích hợp xuất sắc [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L44-L126). Hãy mổ xẻ hai bài kiểm thử quan trọng nhất trong tệp này!
 
 ---
 
@@ -355,7 +355,7 @@ public void Gateway_routes_cover_every_openapi_path()
     Assert.True(paths.Length >= 60, $"expected MVP paths, found {paths.Length}");
 
     var settings = JsonDocument.Parse(File.ReadAllText(Path.Combine(
-        RepoRoot(), "workspace", "src", "gateway", "BusTicketPlatform.Gateway", "appsettings.json")));
+        RepoRoot(), "src", "gateway", "BusTicketPlatform.Gateway", "appsettings.json")));
     var templates = settings.RootElement
         .GetProperty("ReverseProxy")
         .GetProperty("Routes")

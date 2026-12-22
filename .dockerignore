@@ -13,8 +13,8 @@
 agent-transcripts
 **/*.user
 **/coverage
-workspace/src/apps/mobile/node_modules
-workspace/src/data-backup
+src/apps/mobile/node_modules
+src/data-backup
 .env
 .env.*
 .worktrees

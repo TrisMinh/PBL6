@@ -1,7 +1,7 @@
 # Chương 02 — Giải Phẫu 7 Quy Trình Nghiệp Vụ Cốt Lõi, Dòng Tiền PREPAID vs PAY_LATER và Các Công Thức Tính Toán
 
 > **Thuộc bộ tài liệu:** Cẩm Nang Thuyết Trình Toàn Diện — Dự án **BLUE Bus Ticket Platform (PBL6)**  
-> **Tài liệu nguồn đối chiếu:** [03-quy-trinh-va-quy-tac-nghiep-vu.md](../../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md) · [11-phu-luc.md](../../../srs/v2/11-phu-luc.md) · [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) · [001_initial.sql (Payment)](../../../database/payment/001_initial.sql)
+> **Tài liệu nguồn đối chiếu:** [03-quy-trinh-va-quy-tac-nghiep-vu.md](../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md) · [11-phu-luc.md](../../srs/v2/11-phu-luc.md) · [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) · [001_initial.sql (Payment)](../../database/payment/001_initial.sql)
 
 ---
 
@@ -100,7 +100,7 @@ sequenceDiagram
 
 #### Tình huống ngoại lệ "đắt giá" nhất trong `BP-01`: Thanh toán thành công trễ (`Late Payment`)
 Điều gì xảy ra nếu anh Minh mở mã QR lúc phút thứ `9:55`, ngân hàng bị nghẽn mạng nên đến phút thứ `10:30` tiền `650.000đ` mới trừ xong và bắn Webhook sang BLUE, trong khi lúc phút `10:01` đơn `Booking` đã bị chuyển sang `EXPIRED` và ghế `A01` đã bị chị Lan mua mất?
-- Theo quy tắc vàng **`BR-PAY-006`** và code thực tế tại [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L496-L502): Hệ thống **tuyệt đối không cướp lại ghế của chị Lan**, mà giữ nguyên sự an toàn của kho ghế, đồng thời tự động phát ngay lệnh hoàn tiền bù trừ `RefundRequestedAsync(..., reason: "PAYMENT_AFTER_BOOKING_CLOSED")` để trả lại đủ `650.000đ` cho anh Minh (hoặc mở `reconciliation_cases` nếu cổng thanh toán cần đối soát thủ công)!
+- Theo quy tắc vàng **`BR-PAY-006`** và code thực tế tại [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L496-L502): Hệ thống **tuyệt đối không cướp lại ghế của chị Lan**, mà giữ nguyên sự an toàn của kho ghế, đồng thời tự động phát ngay lệnh hoàn tiền bù trừ `RefundRequestedAsync(..., reason: "PAYMENT_AFTER_BOOKING_CLOSED")` để trả lại đủ `650.000đ` cho anh Minh (hoặc mở `reconciliation_cases` nếu cổng thanh toán cần đối soát thủ công)!
 
 ---
 
@@ -110,7 +110,7 @@ sequenceDiagram
 Cho phép hành khách tự hủy một phần hoặc toàn bộ các vé đủ điều kiện một cách minh bạch (biết trước chính xác mất bao nhiêu tiền phí, nhận về bao nhiêu tiền hoàn) và chỉ hoàn tiền qua cổng khi sàn thực sự đã cầm tiền của khách.
 
 #### Phân tích từng bước với cơ chế "Khóa báo giá 5 phút" (`CancellationPreview`)
-Hãy nhìn vào thiết kế hai pha cực kỳ chặt chẽ trong bảng `cancellation_previews` ([001_initial.sql (Booking)](../../../database/booking/001_initial.sql#L236-L252)) và `BookingService.PreviewAsync` / `CancelAsync`:
+Hãy nhìn vào thiết kế hai pha cực kỳ chặt chẽ trong bảng `cancellation_previews` ([001_initial.sql (Booking)](../../database/booking/001_initial.sql#L236-L252)) và `BookingService.PreviewAsync` / `CancelAsync`:
 
 1. **Pha 1 — Xem trước chi phí hủy (`PreviewAsync`):**
    - Giả sử anh Minh đã mua vé `PREPAID` giá `350.000đ`, giờ xe chạy là `20:00 tối mai`. Lúc `10:00 sáng nay` (còn `34 tiếng >= 24 tiếng`), anh Minh bấm *"Xem phí hủy"*.
@@ -128,7 +128,7 @@ Hãy nhìn vào thiết kế hai pha cực kỳ chặt chẽ trong bảng `cance
 ### 1.3. Quy Trình `BP-03` — Đổi Vé Sang Chuyến Mới Hoặc Ghế Mới (Phạm Vi `SHOULD`)
 
 #### Tại sao Đổi vé là bài toán rủi ro cao và phải tuân thủ "Giữ Mới Trước — Hủy Cũ Sau"?
-Trong SRS ([03-quy-trinh-va-quy-tac-nghiep-vu.md](../../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md#L86-L114)), `BP-03` thuộc nhóm `SHOULD` (được thiết kế hoàn chỉnh kiến trúc Saga nhưng xếp sau MVP `MUST` theo `ADR-015`). Sai lầm sơ đẳng nhất khi thiết kế chức năng Đổi vé là: *Hủy vé cũ của khách trước rồi mới đi đặt ghế mới* — nếu đúng lúc đó ghế mới vừa bị người khác mua mất hoặc thẻ ngân hàng của khách không đủ tiền bù chênh lệch, khách sẽ rơi vào thảm cảnh **"Vé mới không mua được mà vé cũ cũng mất luôn!"**.
+Trong SRS ([03-quy-trinh-va-quy-tac-nghiep-vu.md](../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md#L86-L114)), `BP-03` thuộc nhóm `SHOULD` (được thiết kế hoàn chỉnh kiến trúc Saga nhưng xếp sau MVP `MUST` theo `ADR-015`). Sai lầm sơ đẳng nhất khi thiết kế chức năng Đổi vé là: *Hủy vé cũ của khách trước rồi mới đi đặt ghế mới* — nếu đúng lúc đó ghế mới vừa bị người khác mua mất hoặc thẻ ngân hàng của khách không đủ tiền bù chênh lệch, khách sẽ rơi vào thảm cảnh **"Vé mới không mua được mà vé cũ cũng mất luôn!"**.
 
 Vì vậy, quy tắc bất khả xâm phạm **`BR-CANCEL-006` và `BR-CANCEL-007`** thiết lập trình tự 6 bước an toàn tuyệt đối:
 1. **Kiểm tra điều kiện vé gốc:** Vé gốc phải thuộc sở hữu của `CUSTOMER`, đang ở trạng thái `ISSUED` và nằm trong khung giờ cho phép đổi theo policy snapshot.
@@ -164,7 +164,7 @@ flowchart TD
 #### Hai cơ chế kỹ thuật cực hay trong `BP-04` mà bạn nhất định phải nhấn mạnh khi thuyết trình:
 
 1. **Chống trùng lịch xe và tài xế ngay tại tầng CSDL bằng PostgreSQL GiST Exclusion Constraint (`BR-TRIP-002`):**
-   Hãy mở file [001_initial.sql (Transport)](../../../database/transport/001_initial.sql#L190-L220):
+   Hãy mở file [001_initial.sql (Transport)](../../database/transport/001_initial.sql#L190-L220):
    - Mỗi chuyến xe có cột `operating_window tstzrange` (khoảng thời gian từ trước giờ xuất bến đến sau giờ cập bến cộng thời gian đệm nghỉ ngơi/quay đầu).
    - Hệ thống cài đặt ràng buộc loại trừ không gian-thời gian `EXCLUDE USING gist (bus_id WITH =, operating_window WITH &&)` trên bảng `trips` và `EXCLUDE USING gist (driver_profile_id WITH =, assignment_window WITH &&)` trên bảng `driver_assignments`!
    - Ý nghĩa: Ngay cả khi 2 nhân viên điều độ `OPERATOR_SCHEDULER` bấm nút phân công cùng chiếc xe `43B-123.45` vào 2 chuyến xe giao nhau chỉ 5 phút ở đúng cùng một thời điểm, PostgreSQL sẽ chặn đứng ở mức Toán học tập hợp và trả về mã lỗi `409 SCHEDULE_CONFLICT`!
@@ -228,7 +228,7 @@ Một trong những điểm sáng thực tế nhất giúp **BLUE Bus Ticket Pla
 
 ### 2.1. Tư Duy Nền Tảng: `paymentChannel` Là "Nhãn Hợp Đồng Lúc Đặt", Không Phải Trạng Thái Thu Tiền Mặt!
 
-Hãy đọc kỹ quy tắc **`BR-BOOK-011`** ([03-quy-trinh-va-quy-tac-nghiep-vu.md](../../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md#L276)):
+Hãy đọc kỹ quy tắc **`BR-BOOK-011`** ([03-quy-trinh-va-quy-tac-nghiep-vu.md](../../srs/v2/03-quy-trinh-va-quy-tac-nghiep-vu.md#L276)):
 
 > *"`paymentChannel` chỉ nhận `PREPAID` hoặc `PAY_LATER`. `PAY_LATER` chỉ hợp lệ khi Organization đang bật cho phép trả sau (`allow_pay_later = true`). Đây là nhãn hợp đồng lúc đặt, không phải timestamp thu tiền mặt."*
 
@@ -272,7 +272,7 @@ flowchart LR
 
 ### 2.3. Giải Phẫu Bất Biến Sổ Cái Kế Toán (`booking_settlements` & `ledger_entries`)
 
-Hãy mở file schema vật lý [001_initial.sql (Payment)](../../../database/payment/001_initial.sql#L153-L205) để thấy cách hệ thống khóa chặt tính toàn vẹn tài chính bằng ràng buộc toán học ngay trong PostgreSQL:
+Hãy mở file schema vật lý [001_initial.sql (Payment)](../../database/payment/001_initial.sql#L153-L205) để thấy cách hệ thống khóa chặt tính toàn vẹn tài chính bằng ràng buộc toán học ngay trong PostgreSQL:
 
 ```sql
 constraint ck_settlement_split check (commission_amount + operator_net = gross_amount),
@@ -315,11 +315,11 @@ Phương trình bất biến **`commission_amount + operator_net = gross_amount`
 
 ## Phần 3: Giải Phẫu Chi Tiết Các Công Thức Toán Học Nghiệp Vụ Trong Mã Nguồn C#
 
-Trong buổi bảo vệ đồ án, việc bạn viết được công thức toán học lên bảng và chỉ thẳng vào dòng code C# thực thi nó sẽ tạo ấn tượng cực mạnh về độ sâu kỹ thuật. Dưới đây là 3 công thức cốt lõi nhất trong [`BookingService.cs`](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) và [`Contracts.cs`](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs).
+Trong buổi bảo vệ đồ án, việc bạn viết được công thức toán học lên bảng và chỉ thẳng vào dòng code C# thực thi nó sẽ tạo ấn tượng cực mạnh về độ sâu kỹ thuật. Dưới đây là 3 công thức cốt lõi nhất trong [`BookingService.cs`](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) và [`Contracts.cs`](../../../src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs).
 
 ### 3.1. Công Thức Tính Mã Giảm Giá (`Coupon`)
 
-Tại dòng 28 của [BookingService.cs](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L28), hàm tính số tiền giảm giá cho một đơn hàng được định nghĩa chính xác như sau:
+Tại dòng 28 của [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L28), hàm tính số tiền giảm giá cho một đơn hàng được định nghĩa chính xác như sau:
 
 ```csharp
 public static long CouponDiscount(CouponDto coupon, long subtotal)
@@ -362,7 +362,7 @@ Bây giờ, trong bảng `booking_items`, mỗi dòng ghế đều có cột `di
   $$\text{discount mỗi ghế} = \left\lfloor \frac{250.000 \times 100.000}{750.000} \right\rfloor = \lfloor 33.333,333... \rfloor = 33.333\text{đ}$$
   Cộng lại cả 3 ghế: $33.333 \times 3 = 99.999\text{đ} \neq 100.000\text{đ}$! **Bị bốc hơi mất 1 đồng!** Tổng `line_total` của 3 dòng con là `650.001đ`, lệch với `bookings.total_amount = 650.000đ` -> Báo cáo kế toán và đối soát hoàn tiền sẽ báo lỗi lệch số!
 
-#### Lời giải hoàn hảo trong BLUE ([BookingService.cs dòng 313–320](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L313-L320)):
+#### Lời giải hoàn hảo trong BLUE ([BookingService.cs dòng 313–320](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L313-L320)):
 
 ```csharp
 // Cumulative rounding keeps every item discount nonnegative and preserves the exact order discount.
@@ -397,7 +397,7 @@ Hãy chú ý vẻ đẹp toán học của công thức này: ở bước cuối
 
 ### 3.3. Bảng Bậc Thang Phí Hủy Vé (`24h / 6h / 2h`) & Quy Tắc Làm Tròn `HALF_UP`
 
-Khi hành khách yêu cầu hủy vé trong quy trình `BP-02`, hệ thống đối chiếu khoảng cách thời gian $\Delta t = \text{departureAt} - \text{now}$ (tính bằng giờ thực `TotalHours`) dựa trên [Phụ lục SRS 11.5.1](../../../srs/v2/11-phu-luc.md#L98-L113) và lớp `CancellationPolicy` tại [Contracts.cs dòng 115–139](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs#L115-L139):
+Khi hành khách yêu cầu hủy vé trong quy trình `BP-02`, hệ thống đối chiếu khoảng cách thời gian $\Delta t = \text{departureAt} - \text{now}$ (tính bằng giờ thực `TotalHours`) dựa trên [Phụ lục SRS 11.5.1](../../srs/v2/11-phu-luc.md#L98-L113) và lớp `CancellationPolicy` tại [Contracts.cs dòng 115–139](../../../src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs#L115-L139):
 
 ```csharp
 public static class CancellationPolicy

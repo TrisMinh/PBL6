@@ -135,20 +135,20 @@ Sửa các lỗi đã xác nhận, bổ sung kiểm thử cho các khoảng tr�
 Từ repository root:
 
 ```powershell
-dotnet test workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests --filter Category=SecurityAudit
-dotnet test workspace/src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests --filter Category=SecurityAudit
-dotnet test workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter Category=SecurityAudit
-dotnet test workspace/BusTicketPlatform.sln -c Release
-postman collection run workspace/postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
+dotnet test src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests --filter Category=SecurityAudit
+dotnet test src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests --filter Category=SecurityAudit
+dotnet test src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter Category=SecurityAudit
+dotnet test BusTicketPlatform.sln -c Release
+postman collection run postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
 ```
 
-Frontend trong `workspace/src/apps/web`:
+Frontend trong `src/apps/web`:
 
 ```powershell
 node node_modules/vitest/vitest.mjs run
 ```
 
-Probe chỉ đọc: `python workspace/scripts/security/live-readonly-audit.py`. Script hiện hardcode cổng Docker và thư mục bằng chứng ngày 16/11; trước khi chạy lại cần cho phép chọn target/output để lưu riêng kết quả mới.
+Probe chỉ đọc: `python scripts/security/live-readonly-audit.py`. Script hiện hardcode cổng Docker và thư mục bằng chứng ngày 16/11; trước khi chạy lại cần cho phép chọn target/output để lưu riêng kết quả mới.
 
 ### Baseline để so sánh
 

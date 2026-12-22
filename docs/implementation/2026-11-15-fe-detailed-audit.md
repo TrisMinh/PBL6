@@ -88,7 +88,7 @@ ResourcePage và getLiveRows hiện lấy lần lượt tất cả trang API `si
 
 Travel v3 có hai page App riêng, không thể gộp thành tiến độ responsive của web.
 
-- `workspace/src/apps/mobile` tồn tại: Expo/React Native với auth, search/results, chọn ghế, hành khách, payment/status, booking/ticket, profile, notifications. Đây là source tích hợp từ workspace, chưa có bằng chứng đã chuyển toàn bộ sang thiết kế Customer App Travel v3.
+- `src/apps/mobile` tồn tại: Expo/React Native với auth, search/results, chọn ghế, hành khách, payment/status, booking/ticket, profile, notifications. Đây là source tích hợp từ workspace, chưa có bằng chứng đã chuyển toàn bộ sang thiết kế Customer App Travel v3.
 - App.tsx vẫn có tab tint cam `#ff6a00`; UI source dùng components/style riêng. Chưa build/chạy native app trong audit, nên không nghiệm thu giao diện, camera/deep link hay performance.
 - Không tìm thấy flow màn tài xế riêng trong App.tsx hoặc `mobile/src`: lịch phân công, manifest, scanner camera, các state check-in, transition chuyến theo `35:*`, `1135:*`–`1168:*` của Figma. Việc operator có LiveTicketCheckIn không thay thế Driver App.
 - README FE web cũ loại native app/driver ra khỏi phạm vi. Nếu chủ dự án chỉ nghiệm thu web thì App là phạm vi cần quản lý riêng; nếu nghiệm thu toàn Travel v3, đây là khối chưa được chứng minh hoàn thành.

@@ -201,7 +201,7 @@ Lý thuyết RBAC chỉ thực sự sống động khi bạn nhìn thấy từng
 
 ### 4.1. Tầng 1: Cô Lập Sở Hữu Cá Nhân (`CUSTOMER`) — Nghệ Thuật Trả `404 NotFound` Thay Vì `403 Forbidden` Để Chống BOLA/IDOR
 
-Hãy mở `workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs` (dòng 338–348, 382–388, 573–594, 722–723):
+Hãy mở `src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs` (dòng 338–348, 382–388, 573–594, 722–723):
 
 ```csharp
 public async Task<Result<BookingDto>> GetBookingAsync(Actor actor, Guid bookingId, CancellationToken cancellationToken)

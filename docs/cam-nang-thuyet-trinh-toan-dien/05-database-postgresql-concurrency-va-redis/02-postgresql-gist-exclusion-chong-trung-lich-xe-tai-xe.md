@@ -92,7 +92,7 @@ Trong toán học tập hợp và trong PostgreSQL:
 - Ngoặc vuông **`[`** hoặc **`]`**: **Bao gồm** điểm đầu mút (Inclusive — dấu $\le$ hoặc $\ge$).
 - Ngoặc tròn **`(`** hoặc **`)`**: **Không bao gồm** điểm đầu mút (Exclusive — dấu $<$ hoặc $>$).
 
-Trong toàn bộ dự án BLUE (xem [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L475)), mọi khoảng thời gian vận hành đều được khởi tạo bằng hàm chuẩn nửa đóng – nửa mở **`'[)'`**:
+Trong toàn bộ dự án BLUE (xem [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L475)), mọi khoảng thời gian vận hành đều được khởi tạo bằng hàm chuẩn nửa đóng – nửa mở **`'[)'`**:
 ```sql
 tstzrange(@winStart, @winEnd, '[)')
 ```
@@ -158,7 +158,7 @@ flowchart TD
 
 ### 2.4. Tại sao dòng số 1 của `transport/001_initial.sql` phải cài `CREATE EXTENSION IF NOT EXISTS btree_gist;`?
 
-Đây là câu hỏi "sát thủ" phân loại sinh viên chỉ copy code với sinh viên thực sự hiểu cơ sở dữ liệu! Hãy nhìn dòng đầu tiên của [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L1):
+Đây là câu hỏi "sát thủ" phân loại sinh viên chỉ copy code với sinh viên thực sự hiểu cơ sở dữ liệu! Hãy nhìn dòng đầu tiên của [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql#L1):
 ```sql
 create extension if not exists btree_gist;
 ```
@@ -197,11 +197,11 @@ Khác với câu lệnh `SELECT` kiểm tra trong code C# bị mù trước các
 
 ## 3. Giải Phẫu Từng Dòng SQL Trong `docs/database/transport/001_initial.sql`
 
-Bây giờ khi đã nắm vững lý thuyết `tstzrange`, `&&`, `GiST`, và `btree_gist`, chúng ta hãy mổ xẻ trực tiếp hai ràng buộc bảo vệ lịch trình xe và lịch trình tài xế trong [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql).
+Bây giờ khi đã nắm vững lý thuyết `tstzrange`, `&&`, `GiST`, và `btree_gist`, chúng ta hãy mổ xẻ trực tiếp hai ràng buộc bảo vệ lịch trình xe và lịch trình tài xế trong [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql).
 
 ### 3.1. Khiên bảo vệ thứ nhất: Chống trùng lịch phương tiện (`ex_bus_schedule` trên bảng `trips`)
 
-Trích nguyên văn từ [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L163-L192):
+Trích nguyên văn từ [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql#L163-L192):
 
 ```sql
   departure_at timestamptz not null,
@@ -257,7 +257,7 @@ stateDiagram-v2
 
 ### 3.2. Khiên bảo vệ thứ hai: Chống trùng lịch Tài xế (`ex_driver_schedule` trên bảng `driver_assignments`)
 
-Trích nguyên văn từ [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L201-L220):
+Trích nguyên văn từ [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql#L201-L220):
 
 ```sql
 create table driver_assignments (
@@ -295,7 +295,7 @@ alter table driver_assignments add constraint ex_driver_schedule
 Một điểm tinh tế rất thực tế trong mã nguồn C# của dự án: `operating_window` của xe và `assignment_window` của tài xế **không** lấy bằng đúng `[DepartureAt, ArrivalAt)`, mà luôn được **cộng thêm khoảng đệm an toàn (Turnaround & Safety Buffer) 1 giờ trước khi xuất bến và 1 giờ sau khi cập bến**!
 
 Hãy kiểm chứng trực tiếp tại hai vị trí trong code:
-1. Cho phương tiện (`operating_window`) tại [TransportRepository.BindTripCore](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L887-L890):
+1. Cho phương tiện (`operating_window`) tại [TransportRepository.BindTripCore](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L887-L890):
    ```csharp
    // Trích từ TransportRepository.cs (dòng 887 - 890)
    command.Parameters.AddWithValue("dep", trip.DepartureAt.UtcDateTime);
@@ -303,7 +303,7 @@ Hãy kiểm chứng trực tiếp tại hai vị trí trong code:
    command.Parameters.AddWithValue("winStart", trip.DepartureAt.UtcDateTime.AddHours(-1));
    command.Parameters.AddWithValue("winEnd", trip.ArrivalAt.UtcDateTime.AddHours(1));
    ```
-2. Cho tài xế (`assignment_window`) tại [TransportService.PrepareTripDraftAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L664-L671):
+2. Cho tài xế (`assignment_window`) tại [TransportService.PrepareTripDraftAsync](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L664-L671):
    ```csharp
    // Trích từ TransportService.cs (dòng 664 - 671)
    var assignment = new DriverAssignmentRecord(
@@ -315,7 +315,7 @@ Hãy kiểm chứng trực tiếp tại hai vị trí trong code:
        input.ArrivalAt.AddHours(1),
        actor.UserId);
    ```
-3. Và ngay cả khi tạo lịch chạy lặp theo tuần (`CreateRecurringTripsAsync` tại [TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L577-L578)), hệ thống cũng kiểm tra sớm và thông báo rõ bằng tiếng Việt cho điều độ viên:
+3. Và ngay cả khi tạo lịch chạy lặp theo tuần (`CreateRecurringTripsAsync` tại [TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L577-L578)), hệ thống cũng kiểm tra sớm và thông báo rõ bằng tiếng Việt cho điều độ viên:
    ```csharp
    if (plans.Count > 0 && plan.Assignment.Start < plans[^1].Assignment.End)
        return Fail<IReadOnlyList<TripDto>>(PlatformErrors.Validation(
@@ -336,7 +336,7 @@ Giả sử Chuyến 1 chạy Đà Nẵng → Huế lăn bánh từ **`08:00` đ�
 
 ### 4.2. Kích hoạt nguyên tử cả 2 khiên GiST và bắt mã lỗi `SQLState 23P01` trong `PublishTripAsync`
 
-Hãy xem khoảnh khắc một chuyến xe được xuất bản trong [TransportRepository.PublishTripAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L542-L583):
+Hãy xem khoảnh khắc một chuyến xe được xuất bản trong [TransportRepository.PublishTripAsync](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L542-L583):
 
 ```csharp
 // Trích từ TransportRepository.cs (dòng 542 - 583)
@@ -386,7 +386,7 @@ Hãy theo dõi tính nguyên tử (Atomicity) tuyệt đẹp ở đây:
    - Trong bảng mã lỗi chuẩn SQL / PostgreSQL (Appendix A — PostgreSQL Error Codes), lớp `23xxx` là *Integrity Constraint Violation*:
      - `23505` = `unique_violation` (vi phạm ràng buộc duy nhất, ví dụ `uq_driver_assignments_trip_role`).
      - **`23P01` = `exclusion_violation`** (mã lỗi đặc chủng chỉ xuất hiện khi vi phạm ràng buộc `EXCLUDE USING ...`!).
-   - Tầng Infrastructure dịch mã lỗi kỹ thuật `23P01` thành ngoại lệ miền `"SCHEDULE_CONFLICT"`, để [TransportService.PublishTripAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L792-L795) bắt lấy và trả về lỗi chuẩn hóa `PlatformErrors.ScheduleConflict()` (HTTP **`409 Conflict`**, mã lỗi `"SCHEDULE_CONFLICT"`, thông điệp `"The bus or driver schedule overlaps another trip."` tại [PlatformErrors.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/PlatformErrors.cs#L33-L34)).
+   - Tầng Infrastructure dịch mã lỗi kỹ thuật `23P01` thành ngoại lệ miền `"SCHEDULE_CONFLICT"`, để [TransportService.PublishTripAsync](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L792-L795) bắt lấy và trả về lỗi chuẩn hóa `PlatformErrors.ScheduleConflict()` (HTTP **`409 Conflict`**, mã lỗi `"SCHEDULE_CONFLICT"`, thông điệp `"The bus or driver schedule overlaps another trip."` tại [PlatformErrors.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/PlatformErrors.cs#L33-L34)).
 
 ```mermaid
 sequenceDiagram
@@ -429,13 +429,13 @@ sequenceDiagram
 
 ## 6. Giải Phẫu Mở Rộng: Các Kỹ Thuật Đồng Thời & SQL Nâng Cao Khác Trong `TransportRepository.cs`
 
-Để làm chủ hoàn toàn tầng Persistence của `Transport Service`, ngoài `PublishTripAsync`, chúng ta cần nắm vững thêm 3 kỹ thuật SQL thực chiến rất đắt giá khác trong [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs):
+Để làm chủ hoàn toàn tầng Persistence của `Transport Service`, ngoài `PublishTripAsync`, chúng ta cần nắm vững thêm 3 kỹ thuật SQL thực chiến rất đắt giá khác trong [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs):
 
 ### 6.1. Tạo lịch chạy lặp định kỳ hàng loạt trong 1 Transaction nguyên tử (`InsertTripsAsync` & `CreateRecurringTripsAsync`)
 
 Trong thực tế vận hành nhà xe, điều độ viên hiếm khi tạo từng chuyến lẻ tẻ cho cả quý, mà dùng chức năng **Thiết lập lịch lặp theo thứ trong tuần** (ví dụ: Xe `43B-123.45` chạy đều đặn Thứ Hai, Thứ Tư, Thứ Sáu hằng tuần trong 3 tháng tới — tổng cộng gần 40 chuyến).
 
-Hãy xem cách [TransportService.CreateRecurringTripsAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L529-L608) và [TransportRepository.InsertTripsAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L425-L500) phối hợp bảo vệ toàn vẹn dữ liệu:
+Hãy xem cách [TransportService.CreateRecurringTripsAsync](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L529-L608) và [TransportRepository.InsertTripsAsync](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L425-L500) phối hợp bảo vệ toàn vẹn dữ liệu:
 
 ```csharp
 // Trích từ TransportRepository.cs (dòng 425 - 500)
@@ -482,7 +482,7 @@ public async Task InsertTripsAsync(IReadOnlyList<TripDraftPlan> plans, Cancellat
 
 ### 6.2. Bảo vệ toàn vẹn trạng thái động khi Xóa mềm Tài xế (`DeleteDriverAsync`) & Sửa Sơ đồ Ghế (`BusHasActiveTripsAsync`)
 
-Khóa ngoại `FOREIGN KEY` thông thường chỉ chặn xóa vật lý (`DELETE`), nhưng không tự hiểu ngữ nghĩa xóa mềm (`deleted_at = NOW()`). Hãy xem cách dự án viết câu lệnh `UPDATE ... WHERE NOT EXISTS (...)` nguyên tử trong [TransportRepository.DeleteDriverAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L253-L272):
+Khóa ngoại `FOREIGN KEY` thông thường chỉ chặn xóa vật lý (`DELETE`), nhưng không tự hiểu ngữ nghĩa xóa mềm (`deleted_at = NOW()`). Hãy xem cách dự án viết câu lệnh `UPDATE ... WHERE NOT EXISTS (...)` nguyên tử trong [TransportRepository.DeleteDriverAsync](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L253-L272):
 
 ```csharp
 // Trích từ TransportRepository.cs (dòng 257 - 266)
@@ -502,7 +502,7 @@ Nhờ nhúng thẳng `AND NOT EXISTS (...)` vào bên trong câu lệnh `UPDATE`
 
 ### 6.3. Giải thích kỹ thuật `LEFT JOIN LATERAL` trong câu truy vấn `TripSelect`
 
-Ở dòng 814–818 của [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L814-L818), để lấy thông tin chuyến xe kèm đúng 1 tài xế chính (`PRIMARY`) hiện hành mà không làm nhân bản dòng kết quả (row multiplication), dự án sử dụng cú pháp **`LEFT JOIN LATERAL`** đặc sản của PostgreSQL:
+Ở dòng 814–818 của [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L814-L818), để lấy thông tin chuyến xe kèm đúng 1 tài xế chính (`PRIMARY`) hiện hành mà không làm nhân bản dòng kết quả (row multiplication), dự án sử dụng cú pháp **`LEFT JOIN LATERAL`** đặc sản của PostgreSQL:
 
 ```sql
 LEFT JOIN LATERAL (

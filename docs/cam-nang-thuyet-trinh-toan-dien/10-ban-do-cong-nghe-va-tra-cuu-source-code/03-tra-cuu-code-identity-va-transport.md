@@ -4,7 +4,7 @@
 
 ---
 
-## PHẦN A — `BusTicketPlatform.Identity.*` (`workspace/src/services/identity/`)
+## PHẦN A — `BusTicketPlatform.Identity.*` (`src/services/identity/`)
 
 ### 1. Tầng `Identity.Domain`
 | File `.cs` | Class / Method | Thuật Toán & Kỹ Thuật Code Cụ Thể |
@@ -39,7 +39,7 @@
 
 ---
 
-## PHẦN B — `BusTicketPlatform.Transport.*` (`workspace/src/services/transport/`)
+## PHẦN B — `BusTicketPlatform.Transport.*` (`src/services/transport/`)
 
 ### 1. Tầng `Transport.Application/TransportService.cs` (1.008 dòng)
 | Nhóm Chức Năng | Phương Thức Cụ Thể | Kỹ Thuật & Thuật Toán Trong Code |

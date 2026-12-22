@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
-const require=createRequire(new URL('../../../workspace/src/apps/web/package.json',import.meta.url));
+const require=createRequire(new URL('../../../src/apps/web/package.json',import.meta.url));
 const {chromium,expect}=require('@playwright/test');
 const browser=await chromium.launch({headless:true});
 const results=[];

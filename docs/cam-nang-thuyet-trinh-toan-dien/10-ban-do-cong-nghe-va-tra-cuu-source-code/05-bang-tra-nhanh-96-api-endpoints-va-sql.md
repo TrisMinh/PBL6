@@ -1,6 +1,6 @@
 # Danh Bạ Giải Phẫu Thuần Mã Nguồn (Phần 6): Ma Trận Toàn Bộ 96 HTTP Endpoints & Event Consumers $\rightarrow$ File C#, Dòng Lệnh, Thuật Toán & Bảng SQL
 
-> **Mục tiêu tài liệu**: Cung cấp **bản đồ tra cứu trực diện 1-1** cho toàn bộ **96 điểm cuối Minimal API** và toàn bộ **Consumer RabbitMQ** trong `workspace/src/`. Khi cần dò bất kỳ API nào hoạt động bằng công nghệ gì, gọi hàm C# nào, nằm ở dòng mấy và khóa bảng PostgreSQL nào, chỉ cần tra trực tiếp tại đây.
+> **Mục tiêu tài liệu**: Cung cấp **bản đồ tra cứu trực diện 1-1** cho toàn bộ **96 điểm cuối Minimal API** và toàn bộ **Consumer RabbitMQ** trong `src/`. Khi cần dò bất kỳ API nào hoạt động bằng công nghệ gì, gọi hàm C# nào, nằm ở dòng mấy và khóa bảng PostgreSQL nào, chỉ cần tra trực tiếp tại đây.
 
 ---
 
@@ -94,11 +94,10 @@
 | Dịch Vụ | HTTP Route / Queue Consumer | Vị Trí (`File:Dòng`) | Kỹ Thuật Code, Khóa Đồng Thời & Thuật Toán Thực Thi |
 |---|---|---|---|
 | **Payment** | `GET /api/v1/payment-methods` | `PaymentEndpoints.cs:16` | Trả cấu hình phương thức khả dụng (`SEPAY` và các phương thức đã cấu hình) từ `SePayOptions`. |
-| **Payment** | `POST /api/v1/bookings/{id}/payments` | `PaymentEndpoints.cs:30` | `WaitForQuoteAsync` đợi giá chuẩn từ `booking_quotes` $\rightarrow$ `pg_advisory_xact_lock(hashtext(@booking))` chặn tạo 2 lệnh thanh toán mở song song $\rightarrow$ ký URL chuyển hướng `SePayCheckout.BuildAction` (`HMACSHA256`) hoặc `VnPayCheckout.BuildCheckoutUrl` (`HMACSHA512`). |
+| **Payment** | `POST /api/v1/bookings/{id}/payments` | `PaymentEndpoints.cs:30` | `WaitForQuoteAsync` đợi giá chuẩn từ `booking_quotes` $\rightarrow$ `pg_advisory_xact_lock(hashtext(@booking))` chặn tạo 2 lệnh thanh toán mở song song $\rightarrow$ ký URL chuyển hướng `SePayCheckout.BuildAction` (`HMACSHA256`). |
 | **Payment** | `GET /api/v1/bookings/{id}/payments`, `GET / POST cancel /api/v1/payments/{id}` | `PaymentEndpoints.cs:31..33` | Kiểm tra quyền sở hữu `customer_id` / `org` và hủy giao dịch đang chờ. |
 | **Payment** | `POST /integrations/payments/sepay/ipn` | `PaymentEndpoints.cs:46` | Xác thực `Apikey` bằng **Double-SHA256 + `FixedTimeEquals`** $\rightarrow$ `SePayIpn.Parse` $\rightarrow$ `SePayPaymentStore.ApplySePayAsync` (2 `pg_advisory_xact_lock` + `FOR UPDATE` + `webhook_receipts` + chốt `booking_settlements` 10% + `outbox_messages`, hoặc tự động xếp hàng hoàn tiền `LATE_PROVIDER_SUCCESS`). |
 | **Payment** | `GET /integrations/payments/sepay/browser-return` | `PaymentEndpoints.cs:22` | Giải mã trạng thái cầu nối `LocalReturnState` (`HMACSHA256` + kiểm tra `uri.IsLoopback`) để chuyển hướng an toàn từ Cloudflare Tunnel về cổng `localhost` đang mở. |
-| **Payment** | `POST /integrations/payments/{provider}/webhooks` và `GET .../return` | `PaymentEndpoints.cs:46–47` | Callback tương thích cho VNPay. Cấu hình mặc định tắt nhánh này. |
 | **Payment** | `POST / GET /api/v1/refunds`, `/admin/payments`, `/admin/refunds`, `/operator/refunds` | `PaymentEndpoints.cs:34..39` | `TryApplyRefundAsync`: khóa `payments FOR UPDATE`, kiểm tra tổng hoàn không vượt gốc, tính lại hoa hồng sàn trên phần tiền giữ lại `remaining`. |
 | **Payment** | `GET /api/v1/operator/settlements`, `/admin/settlements`, `POST /admin/payouts` | `PaymentEndpoints.cs:40..42` | Đối soát công nợ hoa hồng 10% và chốt kỳ giải ngân về tài khoản nhà xe (`payouts`). |
 | **Notification** | `POST /api/v1/customer-requests/support` & `.../partner` | `Notification.Api/Program.cs:33..34` | Bọc `RequireRateLimiting("customer-requests")` (`30 req/phút`), kiểm tra Regex SĐT Việt Nam, sinh mã `BLUE-SUP-` / `BLUE-NX-` lưu JSONB vào `customer_requests`. |

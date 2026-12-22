@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-const require = createRequire(new URL('../../../workspace/src/apps/web/package.json', import.meta.url));
+const require = createRequire(new URL('../../../src/apps/web/package.json', import.meta.url));
 const { chromium } = require('@playwright/test');
 const phase = process.argv[2] || 'before';
 const dir = new URL(`${phase}/`, import.meta.url);

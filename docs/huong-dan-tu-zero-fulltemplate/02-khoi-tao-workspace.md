@@ -7,15 +7,15 @@ Chương này tạo khung dùng chung. Chưa viết nghiệp vụ.
 Từ root `PBL6`:
 
 ```powershell
-New-Item -ItemType Directory -Force workspace, workspace/src, workspace/scripts
-Set-Location workspace
+New-Item -ItemType Directory -Force src, scripts
+# Chạy từ thư mục gốc
 dotnet new sln -n BusTicketPlatform
 ```
 
 File cần có sau bước này:
 
 ```text
-workspace/
+PBL6/
 ├─ BusTicketPlatform.sln
 ├─ global.json
 ├─ Directory.Build.props
@@ -29,7 +29,7 @@ workspace/
 
 ## 2. Khóa .NET SDK
 
-Tạo `workspace/global.json`:
+Tạo `global.json`:
 
 ```json
 {
@@ -48,7 +48,7 @@ dotnet --version
 
 ## 3. Cấu hình build chung
 
-Tạo `workspace/Directory.Build.props`. File này tự áp dụng cho mọi `.csproj` bên dưới:
+Tạo `Directory.Build.props`. File này tự áp dụng cho mọi `.csproj` bên dưới:
 
 ```xml
 <Project>
@@ -81,7 +81,7 @@ Tạo `workspace/Directory.Build.props`. File này tự áp dụng cho mọi `.c
 
 ## 4. Tạo danh mục package trung tâm
 
-Tạo `workspace/Directory.Packages.props` theo [phụ lục thư viện](./PHU-LUC-A-THU-VIEN.md). Trong `.csproj`, chỉ ghi:
+Tạo `Directory.Packages.props` theo [phụ lục thư viện](./PHU-LUC-A-THU-VIEN.md). Trong `.csproj`, chỉ ghi:
 
 ```xml
 <PackageReference Include="Npgsql" />
@@ -91,7 +91,7 @@ Không ghi `Version` trong từng `.csproj`.
 
 ## 5. Tạo npm workspace
 
-Tạo `workspace/package.json`:
+Tạo `package.json`:
 
 ```json
 {
@@ -123,7 +123,7 @@ New-Item -ItemType Directory -Force `
   src/tests
 ```
 
-Tạo `workspace/src/README.md` mô tả trách nhiệm từng thư mục. Không đặt code production trực tiếp trong `src`; luôn đặt trong project con.
+Tạo `src/README.md` mô tả trách nhiệm từng thư mục. Không đặt code production trực tiếp trong `src`; luôn đặt trong project con.
 
 ## 7. Nguyên tắc thêm project
 

@@ -1,10 +1,10 @@
 # Kiểm thử backend theo service — 19/11/2026
 
-Phạm vi là mã kiểm thử .NET trong [workspace/src/tests](../../../workspace/src/tests) của working tree ngày 19/11, gồm các thay đổi local trên commit `4a53f8d2`. Mỗi `[Fact]` được tính là một ca. Mỗi bộ tham số của `[Theory]` được tính là một ca. Một ca có thể đi qua nhiều API và được xếp vào một nhóm theo mục tiêu chính để tránh đếm trùng.
+Phạm vi là mã kiểm thử .NET trong [src/tests](../../../src/tests) của working tree ngày 19/11, gồm các thay đổi local trên commit `4a53f8d2`. Mỗi `[Fact]` được tính là một ca. Mỗi bộ tham số của `[Theory]` được tính là một ca. Một ca có thể đi qua nhiều API và được xếp vào một nhóm theo mục tiêu chính để tránh đếm trùng.
 
 ## Kết quả chạy ngày 19/11
 
-Build thành công và đã chạy cả 11 suite bằng .NET SDK 10.0.401. Các suite tích hợp có dùng Testcontainers cho PostgreSQL và RabbitMQ. Tổng cộng **158 ca đã chạy, 155 đạt, 3 lỗi, 0 bỏ qua**. Lệnh `dotnet test` trả mã thoát 1. Các tệp `.trx` trong `workspace/TestResults/service-audit-20261119/` là bằng chứng local và được Git bỏ qua.
+Build thành công và đã chạy cả 11 suite bằng .NET SDK 10.0.401. Các suite tích hợp có dùng Testcontainers cho PostgreSQL và RabbitMQ. Tổng cộng **158 ca đã chạy, 155 đạt, 3 lỗi, 0 bỏ qua**. Lệnh `dotnet test` trả mã thoát 1. Các tệp `.trx` trong `TestResults/service-audit-20261119/` là bằng chứng local và được Git bỏ qua.
 
 Bản lưu của lượt chạy là [báo cáo Excel ngày 19/11/2026](../../../outputs/service-audit-20261119/PBL6_Ket_qua_kiem_thu_2026-11-19.xlsx). Workbook ghi lại kết quả của từng ca và tên tệp TRX tương ứng.
 
@@ -30,7 +30,7 @@ Bản lưu của lượt chạy là [báo cáo Excel ngày 19/11/2026](../../../
 | Booking | `Security_anonymous_payment_event_cannot_issue_tickets` | Từ chối sự kiện chưa xác thực và giữ nguyên trạng thái đơn/vé. | API chấp nhận sự kiện, ghi nhận đã thanh toán và phát hành vé trong môi trường test. |
 | Booking | `Security_operator_without_organization_cannot_list_all_bookings` | Từ chối quyền xem đơn khi tài khoản thiếu phạm vi nhà xe. | API trả `200` kèm danh sách đơn test. |
 
-Chạy lại từ thư mục `workspace` bằng `dotnet test BusTicketPlatform.sln --results-directory TestResults/service-audit-rerun --logger 'trx;LogFilePrefix=service-audit' -m:2`. Docker Desktop cần hoạt động để test tích hợp khởi tạo dependency.
+Chạy lại từ thư mục gốc bằng `dotnet test BusTicketPlatform.sln --results-directory TestResults/service-audit-rerun --logger 'trx;LogFilePrefix=service-audit' -m:2`. Docker Desktop cần hoạt động để test tích hợp khởi tạo dependency.
 
 ## Số ca theo service và chức năng
 
@@ -85,15 +85,15 @@ Chạy lại từ thư mục `workspace` bằng `dotnet test BusTicketPlatform.s
 
 | Collection | Request | Assertion định nghĩa | Phạm vi |
 |---|---:|---:|---|
-| [Protected Endpoints](../../../workspace/postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json) | 68 | 68 | Kiểm tra quyền truy cập khi thiếu xác thực qua Gateway. |
-| [Coupons](../../../workspace/postman/BLUE_Coupons.postman_collection.json) | 4 | 5 | Danh sách ưu đãi, quote và quyền truy cập. |
-| [SePay](../../../workspace/postman/BLUE_SePay.postman_collection.json) | 6 | 7 | Chuẩn bị báo giá, checkout, IPN và đọc lại trạng thái. |
+| [Protected Endpoints](../../../postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json) | 68 | 68 | Kiểm tra quyền truy cập khi thiếu xác thực qua Gateway. |
+| [Coupons](../../../postman/BLUE_Coupons.postman_collection.json) | 4 | 5 | Danh sách ưu đãi, quote và quyền truy cập. |
+| [SePay](../../../postman/BLUE_SePay.postman_collection.json) | 6 | 7 | Chuẩn bị báo giá, checkout, IPN và đọc lại trạng thái. |
 
 Số request và assertion là số đếm từ collection. Lượt .NET ngày 19/11 chạy riêng với các collection này. [Audit ngày 16/11 có log chạy collection Protected Endpoints](../../security/owasp-api-2026-11-16/README.md). Workbook API Round 1 là kết quả lịch sử.
 
 ## Khoảng trống trong bộ kiểm thử ngày 19/11
 
-- `PAY-REC-01` và `BI-DRILL-01` có tiêu chí nghiệm thu trong [backlog](../../../task-tracking/03-product-backlog.md). Chưa có lượt kiểm thử cơ chế tự tra cứu SePay sau khi mất IPN hoặc drill-through trong Power BI nhúng.
+- `PAY-REC-01` và `BI-DRILL-01` có tiêu chí nghiệm thu trong [backlog](../../task-tracking/03-product-backlog.md). Chưa có lượt kiểm thử cơ chế tự tra cứu SePay sau khi mất IPN hoặc drill-through trong Power BI nhúng.
 - Các ca `RevenueReportTests` kiểm chứng API và view dữ liệu BI. Kết quả kiểm thử thao tác trên Power BI Service và tải 500.000 dòng cần bằng chứng riêng.
 - Hai ca Notification bao phủ readiness và luồng đọc thông báo cơ bản. Kiểm thử retry gửi email và lỗi SMTP chưa có ca độc lập trong suite Notification.
-- Bộ kiểm thử này bao phủ backend .NET. [Checklist Admin 18/11](../../../outputs/admin-functional-checklist-20261118.md) và [Playwright](../../../workspace/src/apps/web/tests/e2e) là nguồn riêng cho hành vi web.
+- Bộ kiểm thử này bao phủ backend .NET. [Checklist Admin 18/11](../../../outputs/admin-functional-checklist-20261118.md) và [Playwright](../../../src/apps/web/tests/e2e) là nguồn riêng cho hành vi web.

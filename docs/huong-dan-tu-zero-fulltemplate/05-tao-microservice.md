@@ -15,7 +15,7 @@ Identity làm riêng ở chương 06. Năm service còn lại dùng cùng công 
 
 ## 2. Tạo bốn project cho một service
 
-Ví dụ Booking, chạy từ `workspace`:
+Ví dụ Booking, chạy từ thư mục gốc:
 
 ```powershell
 $root = 'src/services/booking'
@@ -65,7 +65,7 @@ Domain không cần nhiều file nếu logic chủ yếu nằm ở application s
 - `AssemblyMarker.cs`.
 - `Contracts.cs`: request/response DTO và port repository/publisher cần cho use case.
 - `<ServiceName>Service.cs`: điều phối use case, validate rule, gọi port và trả `Result<T>`.
-- file chuyên biệt nếu cần, ví dụ Booking `TicketQr.cs`, Payment `VnPayCheckout.cs`.
+- file chuyên biệt nếu cần, ví dụ Booking `TicketQr.cs`, Payment `SePayCheckout.cs`.
 
 ### Infrastructure
 
@@ -132,7 +132,7 @@ public partial class Program;
 
 ## 5. Dùng service hiện có làm ví dụ
 
-Đối chiếu cấu trúc project và integration test của Transport trong `workspace/src`. Khi thêm service, kiểm tra các bước sau:
+Đối chiếu cấu trúc project và integration test của Transport trong `src`. Khi thêm service, kiểm tra các bước sau:
 
 1. kiểm tra namespace và project reference;
 2. viết contract/use case;

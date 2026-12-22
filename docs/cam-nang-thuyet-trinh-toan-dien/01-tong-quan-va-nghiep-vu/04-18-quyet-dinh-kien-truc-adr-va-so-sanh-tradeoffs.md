@@ -1,7 +1,7 @@
 # Chương 04 — Giải Phẫu 18 Quyết Định Kiến Trúc (ADR-001..018), Phân Tích Đánh Đổi (Trade-offs) và Đối Chiếu Thực Tế Mã Nguồn C#
 
-> **Thuộc bộ tài liệu:** Cẩm Nang Thuyết Trình Toàn Diện — Dự án **BLUE Bus Ticket Platform (PBL6)**  
-> **Tài liệu nguồn đối chiếu:** [02-01-01-architecture-goals.md](../../../system-design/02-01-system-architecture/02-01-01-architecture-goals.md) · [02-01-04-microservices-architecture.md](../../../system-design/02-01-system-architecture/02-01-04-microservices-architecture.md) · [02-01-12-architecture-decisions.md](../../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) · [Directory.Packages.props](../../../../workspace/Directory.Packages.props) · [SystemArchitecture.png](../../../SystemArchitecture.png)
+> **Thuộc bộ tài liệu:** Cẩm Nang Thuyết Trình Toàn Diện — Dự án **BLUE Bus Ticket Platform (PBL6)**
+> **Tài liệu nguồn đối chiếu:** [02-01-01-architecture-goals.md](../../system-design/02-01-system-architecture/02-01-01-architecture-goals.md) · [02-01-04-microservices-architecture.md](../../system-design/02-01-system-architecture/02-01-04-microservices-architecture.md) · [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) · [Directory.Packages.props](../../../../Directory.Packages.props) · [SystemArchitecture.png](../../SystemArchitecture.png)
 
 ---
 
@@ -26,7 +26,7 @@ Tại sao mọi dự án phần mềm nghiêm túc đều bắt buộc phải c�
 
 ### 1.2. Kim Chỉ Nam Đánh Đổi Của Dự Án BLUE (Thang Ưu Tiên 6 Bậc)
 
-Mọi quyết định từ `ADR-001` đến `ADR-018` đều tuân theo một thước đo ưu tiên bất di bất dịch được chốt tại [02-01-01-architecture-goals.md mục 5](../../../system-design/02-01-system-architecture/02-01-01-architecture-goals.md#L60-L64):
+Mọi quyết định từ `ADR-001` đến `ADR-018` đều tuân theo một thước đo ưu tiên bất di bất dịch được chốt tại [02-01-01-architecture-goals.md mục 5](../../system-design/02-01-system-architecture/02-01-01-architecture-goals.md#L60-L64):
 
 $$\text{Correctness giao dịch} \succ \text{Bảo mật} \succ \text{Khả năng phục hồi} \succ \text{Hiệu năng} \succ \text{Chi phí} \succ \text{Tiện lợi phát triển}$$
 
@@ -114,7 +114,7 @@ $$\text{Correctness giao dịch} \succ \text{Bảo mật} \succ \text{Khả năn
 
 #### `ADR-010` — Container hóa toàn bộ; dùng Docker Compose cho môi trường Local *(Trạng thái: Accepted)*
 - **Bối cảnh:** Nhóm phát triển đồ án PBL6 gồm 4 thành viên làm việc trên nhiều cấu hình máy khác nhau nhưng phải dựng đồng thời 6 Microservices, API Gateway, PostgreSQL, RabbitMQ, Redis và Mailpit. Nếu cài đặt thủ công từng phần mềm lên hệ điều hành Windows/macOS sẽ dẫn đến hội chứng kinh điển *"Chạy được trên máy em nhưng lỗi trên máy bạn"*.
-- **Quyết định:** Đóng gói mọi thành phần bằng chuẩn Container OCI (`api.Dockerfile`, `web.Dockerfile`) và chuẩn hóa môi trường local bằng `workspace/src/infra/docker-compose.yml` (chỉ hạ tầng) cùng `docker-compose.apps.yml` / `docker-compose.production.yml` (toàn bộ ứng dụng). Đi kèm các bài kiểm thử tích hợp tự động dựng container thật bằng thư viện `Testcontainers 4.6.0`.
+- **Quyết định:** Đóng gói mọi thành phần bằng chuẩn Container OCI (`api.Dockerfile`, `web.Dockerfile`) và chuẩn hóa môi trường local bằng `src/infra/docker-compose.yml` (chỉ hạ tầng) cùng `docker-compose.apps.yml` / `docker-compose.production.yml` (toàn bộ ứng dụng). Đi kèm các bài kiểm thử tích hợp tự động dựng container thật bằng thư viện `Testcontainers 4.6.0`.
 - **Đánh đổi (Trade-offs):**
   - *Được gì:* Môi trường phát triển và kiểm thử lặp lại chính xác 100% bằng một câu lệnh duy nhất; cùng một container image được mang từ local sang staging/production.
   - *Mất gì:* Yêu cầu máy phát triển có Docker Engine và dung lượng RAM tối thiểu để chạy cụm hạ tầng (nhóm cũng chuẩn bị sẵn script `dev-local.ps1` làm phương án dự phòng chạy trực tiếp không qua Docker khi máy yếu).
@@ -144,12 +144,12 @@ $$\text{Correctness giao dịch} \succ \text{Bảo mật} \succ \text{Khả năn
 
 #### `ADR-016` — Tổ chức mã nguồn dạng Monorepo kết hợp Contract-First và kiểm chứng Kiến trúc tự động *(Trạng thái: Accepted)*
 - **Bối cảnh:** Nếu tách 6 Microservices, 1 Gateway và 4 ứng dụng Client thành 11 Git Repositories riêng biệt (Polyrepo), một thay đổi nhỏ trên API giữ ghế sẽ đòi hỏi mở và đồng bộ 4–5 Pull Requests ở nhiều kho mã khác nhau, rất dễ lệch phiên bản hợp đồng đối với quy mô nhóm 4 sinh viên.
-- **Quyết định:** Đặt toàn bộ tài liệu (`docs/`), hợp đồng (`docs/contracts/`) và mã nguồn (`workspace/`) trong một **Monorepo** duy nhất, nhưng giữ **ranh giới triển khai độc lập tuyệt đối** cho từng service. Đặc biệt, dự án sử dụng bộ kiểm thử kiến trúc tự động `BusTicketPlatform.ArchitectureTests` (thư viện `NetArchTest.Rules 1.3.2`) để quét mã biên dịch: nếu bất kỳ lập trình viên nào lỡ tay thêm `<ProjectReference>` từ `Booking` sang `Payment` hay từ `Domain` ra `Infrastructure`, pipeline kiểm thử sẽ báo đỏ ngay lập tức!
+- **Quyết định:** Đặt toàn bộ tài liệu (`docs/`), hợp đồng (`docs/contracts/`) và mã nguồn (thư mục gốc) trong một **Monorepo** duy nhất, nhưng giữ **ranh giới triển khai độc lập tuyệt đối** cho từng service. Đặc biệt, dự án sử dụng bộ kiểm thử kiến trúc tự động `BusTicketPlatform.ArchitectureTests` (thư viện `NetArchTest.Rules 1.3.2`) để quét mã biên dịch: nếu bất kỳ lập trình viên nào lỡ tay thêm `<ProjectReference>` từ `Booking` sang `Payment` hay từ `Domain` ra `Infrastructure`, pipeline kiểm thử sẽ báo đỏ ngay lập tức!
 - **Đánh đổi:** Tốc độ phối hợp nhóm cực nhanh, một PR chứa trọn vẹn từ đặc tả OpenAPI -> Backend -> Frontend -> Integration Test; đổi lại cấu hình CI cần lọc theo đường dẫn thay đổi (path filter) để không phải build lại toàn bộ khi chỉ sửa một file nhỏ.
 
 #### `ADR-017` — Nâng cấp đồng bộ toàn bộ Backend lên `.NET 10 LTS` (`net10.0`) *(Trạng thái: Accepted — Thay thế phần Target Framework của ADR-012)*
 - **Bối cảnh:** Tại thời điểm rà soát nền tảng ngày `2026-09-17`, theo chính sách vòng đời hỗ trợ chính thức của Microsoft, cả hai phiên bản `.NET 8` và `.NET 9` đều bước vào giai đoạn kết thúc hỗ trợ bảo mật (End of Support) vào tháng 11/2026, trong khi **`.NET 10` là phiên bản hỗ trợ dài hạn (LTS)** tiếp theo kéo dài đến tháng 11/2028. Việc nâng cấp ngay từ giai đoạn Foundation ít rủi ro hơn rất nhiều so với khi đã viết hàng chục nghìn dòng code.
-- **Quyết định:** Chuyển toàn bộ 100% các dự án API, Worker, YARP Gateway, BuildingBlocks và Test Projects sang đích biên dịch `net10.0` (khóa phiên bản SDK `10.0.401` với `rollForward: latestPatch` trong `workspace/global.json`). Cấm trộn lẫn nhiều Target Framework giữa các Microservices.
+- **Quyết định:** Chuyển toàn bộ 100% các dự án API, Worker, YARP Gateway, BuildingBlocks và Test Projects sang đích biên dịch `net10.0` (khóa phiên bản SDK `10.0.401` với `rollForward: latestPatch` trong `global.json`). Cấm trộn lẫn nhiều Target Framework giữa các Microservices.
 - **Đánh đổi:**
   - *Được gì:* Thừa hưởng hiệu năng tối ưu của runtime `.NET 10`, sử dụng trực tiếp hàm sinh định danh sắp xếp theo thời gian `Guid.CreateVersion7()` chuẩn gốc trong `UuidV7IdGenerator.cs` (rất tốt cho B-Tree Index của PostgreSQL!), và an tâm về bản vá bảo mật dài hạn.
   - *Mất gì:* Mọi máy trạm lập trình, CI runner và base image trong `api.Dockerfile` bắt buộc phải cài đặt bộ công cụ `.NET 10 SDK/Runtime`.
@@ -163,7 +163,7 @@ $$\text{Correctness giao dịch} \succ \text{Bảo mật} \succ \text{Khả năn
 
 ### Nhóm D: Tám Quyết Định Mở Trước Khi Vận Hành Thương Mại (`Open Decisions`)
 
-Một kiến trúc sư giỏi luôn biết phân biệt quyết định nào **phải chốt ngay để viết code đúng** (`ADR-001..017`) và quyết định nào **nên trì hoãn có trách nhiệm (Last Responsible Moment)** cho đến khi có số liệu kinh doanh thực tế. Mục 4 của [02-01-12-architecture-decisions.md](../../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L161-L173) ghi nhận rõ 8 hạng mục sẽ được lập ADR riêng trước khi Go-Live thương mại:
+Một kiến trúc sư giỏi luôn biết phân biệt quyết định nào **phải chốt ngay để viết code đúng** (`ADR-001..017`) và quyết định nào **nên trì hoãn có trách nhiệm (Last Responsible Moment)** cho đến khi có số liệu kinh doanh thực tế. Mục 4 của [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L161-L173) ghi nhận rõ 8 hạng mục sẽ được lập ADR riêng trước khi Go-Live thương mại:
 
 1. **Lựa chọn nền tảng Cloud/Managed cụ thể và vùng lưu trữ dữ liệu (Data Residency)** tại Việt Nam hay Singapore.
 2. **Hợp đồng tài khoản Merchant chính thức với Cổng thanh toán Production**, quy trình xoay vòng khóa bí mật (Key Rotation) và API đối soát tự động cuối ngày ngoài môi trường Sandbox.
@@ -207,15 +207,15 @@ flowchart TD
 ## Phần 3: ĐẶC BIỆT QUAN TRỌNG — Đối Chiếu 6 Điểm Khác Biệt Giữa Ảnh Cũ `SystemArchitecture.png` / Tài Liệu Ban Đầu và Mã Nguồn C# Thực Tế
 
 > [!IMPORTANT]
-> **Tại sao mọi thành viên thuyết trình BẮT BUỘC phải thuộc lòng phần này?**  
-> Trong thư mục gốc của dự án vẫn giữ bức ảnh tổng quan sơ khởi [`docs/SystemArchitecture.png`](../../../SystemArchitecture.png) (như một bản phác thảo kiến trúc giai đoạn đầu để bảo toàn lịch sử phát triển theo quy định tại `README.md`). Khi bảo vệ đồ án, các thầy cô phản biện rất hay mở bức ảnh `SystemArchitecture.png` đặt cạnh cửa sổ code `workspace/` và hỏi: ***"Trên hình vẽ một đằng, sao trong code các em lại viết một nẻo?"***.  
+> **Tại sao mọi thành viên thuyết trình BẮT BUỘC phải thuộc lòng phần này?**
+> Trong thư mục gốc của dự án vẫn giữ bức ảnh tổng quan sơ khởi [`docs/SystemArchitecture.png`](../../SystemArchitecture.png) (như một bản phác thảo kiến trúc giai đoạn đầu để bảo toàn lịch sử phát triển theo quy định tại `README.md`). Khi bảo vệ đồ án, các thầy cô phản biện rất hay mở bức ảnh `SystemArchitecture.png` đặt cạnh cửa sổ code thư mục gốc và hỏi: ***"Trên hình vẽ một đằng, sao trong code các em lại viết một nẻo?"***.
 > Nếu lúng túng, bạn sẽ bị trừ điểm vì lỗi *"tài liệu không khớp code"*. Nhưng nếu bạn chủ động chỉ ra **6 điểm tiến hóa kỹ thuật có chủ đích** dưới đây, bạn sẽ biến câu hỏi khó nhất thành màn trình diễn đẳng cấp nhất buổi bảo vệ!
 
 ---
 
 ### 3.1. Bảng Ma Trận Tổng Hợp 6 Điểm Khác Biệt Giữa Bản Vẽ Ban Đầu & Thực Thi Thực Tế
 
-| STT | Hạng Mục Kiến Trúc | Trên Ảnh Cũ `SystemArchitecture.png` / Thiết Kế Sơ Khởi | Trong Mã Nguồn Thực Tế (`workspace/src/` & `Directory.Packages.props`) | Bản Chất Của Sự Khác Biệt |
+| STT | Hạng Mục Kiến Trúc | Trên Ảnh Cũ `SystemArchitecture.png` / Thiết Kế Sơ Khởi | Trong Mã Nguồn Thực Tế (`src/` & `Directory.Packages.props`) | Bản Chất Của Sự Khác Biệt |
 |:---:|---|---|---|---|
 | **1** | **Hệ quản trị CSDL & Tầng Data Access** | Vẽ icon **`SQL Server`** dưới cả 6 services và ghi `Infrastructure (EF Core, Repositories)`. | Dùng **`PostgreSQL 17`** (`postgres:17-alpine`) + **`Npgsql 10.0.0` thuần (Raw ADO.NET SQL)** & `SqlBaselineMigrator` (không cài EF Core). | **Tiến hóa kỹ thuật vượt trội** để khai thác GiST Exclusion, Deferrable FK và tối ưu khóa dòng. |
 | **2** | **Vai trò của `Redis` trong giữ ghế** | Docker Compose có `redis:7-alpine` và Logical Diagram vẽ mũi tên `Booking -> Redis`. | C# **không cài `StackExchange.Redis`**; 100% giữ ghế & thu hồi hạn chạy bằng giao dịch ACID của PostgreSQL (`BookingRepository.cs`). | **Tuân thủ kỷ luật `ADR-008`**: DB là nguồn chân lý duy nhất; giữ kiến trúc MVP gọn sạch không phụ thuộc cache. |
@@ -233,7 +233,7 @@ flowchart TD
 #### Điểm Khác Biệt 1: `PostgreSQL 17` + Raw `Npgsql 10.0.0` Thay Vì `SQL Server` + `EF Core`
 
 - **Bằng chứng trực tiếp trong mã nguồn:**
-  - Mở [`workspace/Directory.Packages.props`](../../../../workspace/Directory.Packages.props#L19-L24): Toàn bộ solution quản lý gói tập trung (Central Package Management) chỉ khai báo trình điều khiển PostgreSQL thuần mà hoàn toàn **không có `Microsoft.EntityFrameworkCore` hay `Microsoft.Data.SqlClient`**:
+  - Mở [`Directory.Packages.props`](../../../../Directory.Packages.props#L19-L24): Toàn bộ solution quản lý gói tập trung (Central Package Management) chỉ khai báo trình điều khiển PostgreSQL thuần mà hoàn toàn **không có `Microsoft.EntityFrameworkCore` hay `Microsoft.Data.SqlClient`**:
     ```xml
     <PackageVersion Include="Npgsql" Version="10.0.0" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.1.2" />
@@ -241,7 +241,7 @@ flowchart TD
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.6.0" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     ```
-  - Toàn bộ tầng Persistence (như [`BookingRepository.cs`](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs) và [`CouponRepository.cs`](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/CouponRepository.cs)) đều viết câu lệnh SQL tham số hóa tường minh qua `NpgsqlCommand`, và tự động khởi chạy schema gốc từ `docs/database/*/001_initial.sql` thông qua `SqlBaselineMigrator` / `db-bootstrap`.
+  - Toàn bộ tầng Persistence (như [`BookingRepository.cs`](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs) và [`CouponRepository.cs`](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/CouponRepository.cs)) đều viết câu lệnh SQL tham số hóa tường minh qua `NpgsqlCommand`, và tự động khởi chạy schema gốc từ `docs/database/*/001_initial.sql` thông qua `SqlBaselineMigrator` / `db-bootstrap`.
 - **Tại sao sự thay đổi này lại cực kỳ đáng giá về mặt kỹ thuật?**
   1. **Tính năng đặc sản không thể thay thế của PostgreSQL:** Trong `transport/001_initial.sql`, hệ thống dùng extension `btree_gist` với ràng buộc loại trừ khoảng thời gian `EXCLUDE USING gist (bus_id WITH =, operating_window WITH &&)` để chặn trùng lịch xe và tài xế ngay tại nhân CSDL — một tính năng mà SQL Server không hề có sẵn tương đương! Ngoài ra còn có `DEFERRABLE INITIALLY DEFERRED` cho khóa ngoại hai chiều của `trip_seats` và kiểu `JSONB` tốc độ cao cho Snapshot chuyến xe.
   2. **Kiểm soát tuyệt đối câu lệnh SQL trên đường găng giữ ghế:** Với bài toán tranh chấp hàng trăm người cùng giữ một ghế (`SeatHold`) hoặc `INSERT ... ON CONFLICT DO UPDATE` (Upsert), việc viết Raw Parameterized SQL qua `Npgsql` giúp nhóm kiểm soát chính xác 100% chiến lược khóa dòng, thứ tự khóa (chống Deadlock) và loại bỏ hoàn toàn chi phí Change Tracker ngầm của EF Core.
@@ -254,7 +254,7 @@ flowchart TD
 #### Điểm Khác Biệt 2: Container `Redis 7` Trong Docker Compose vs Giữ Ghế Thuần PostgreSQL (`ADR-008`)
 
 - **Bằng chứng trực tiếp trong mã nguồn:**
-  - Trong [`workspace/src/infra/docker-compose.yml`](../../../../workspace/src/infra/docker-compose.yml#L66-L79), dịch vụ `redis:7-alpine` vẫn được khởi tạo ở cổng `6379` với chế độ bền vững `--appendonly yes`.
+  - Trong [`src/infra/docker-compose.yml`](../../../src/infra/docker-compose.yml#L66-L79), dịch vụ `redis:7-alpine` vẫn được khởi tạo ở cổng `6379` với chế độ bền vững `--appendonly yes`.
   - Tuy nhiên, toàn bộ logic `CreateHoldAsync`, `ExpireHoldsAsync` và `CreateBookingAsync` trong `Booking Service` đều đọc/ghi trực tiếp vào bảng `seat_holds` và `trip_seats` của PostgreSQL mà không gọi qua thư viện Redis client nào.
 - **Phân tích bản chất kiến trúc:**
   - Nếu vội vàng chèn Redis vào giữa luồng giữ ghế ngay ở giai đoạn MVP khi chưa cần thiết, nhóm sẽ đối mặt với bài toán đồng bộ hai nguồn dữ liệu (Dual-Store Consistency): ghế trên Redis báo trống nhưng PostgreSQL đã khóa, hoặc ngược lại.
@@ -267,7 +267,7 @@ flowchart TD
 #### Điểm Khác Biệt 3: Stateless YARP Gateway (`:5080`) vs Xác Thực & Bảo Vệ Tại Downstream Services
 
 - **Bằng chứng trực tiếp trong mã nguồn:**
-  - Mở [`Gateway/Program.cs`](../../../../workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs#L70-L85): Pipeline của Gateway mỏng, sắc gọn và hoàn toàn phi trạng thái:
+  - Mở [`Gateway/Program.cs`](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs#L70-L85): Pipeline của Gateway mỏng, sắc gọn và hoàn toàn phi trạng thái:
     ```csharp
     app.UseCors("clients");
     app.UseBuildingBlocks(); // CorrelationMiddleware + ErrorEnvelopeMiddleware
@@ -275,7 +275,7 @@ flowchart TD
     app.UseSwaggerUI(options => { /* Gom OpenAPI của 6 Microservices :5081..:5086 */ });
     app.MapReverseProxy();   // YARP định tuyến theo trọng số Order
     ```
-  - Ngược lại, từng Microservice bên dưới (`Identity`, `Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều tự gọi `AddPlatformJwt()` ([PlatformJwtExtensions.cs](../../../../workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs)) để tự xác minh chữ ký JWT, tự kiểm tra `IIdempotencyStore` trên PostgreSQL riêng của mình, và riêng `Identity` kiểm tra trực tiếp `failed_login_count` / `lockout_until` / `authorization_version`.
+  - Ngược lại, từng Microservice bên dưới (`Identity`, `Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều tự gọi `AddPlatformJwt()` ([PlatformJwtExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs)) để tự xác minh chữ ký JWT, tự kiểm tra `IIdempotencyStore` trên PostgreSQL riêng của mình, và riêng `Identity` kiểm tra trực tiếp `failed_login_count` / `lockout_until` / `authorization_version`.
 - **Cách trả lời ghi điểm khi hội đồng hỏi:**
   > *"Thưa thầy/cô, trong tài liệu SRS mục `AUTHZ-002` đã đặt ra quy tắc bảo mật cốt lõi: **'Thành phần xử lý nghiệp vụ phải tự kiểm tra quyền; không chỉ dựa vào Gateway'**. Nếu dồn toàn bộ việc giải mã JWT, kiểm tra phiên thu hồi `authorization_version` trong DB và kiểm tra Idempotency lên YARP Gateway, thì Gateway sẽ biến thành một khối có trạng thái (Stateful Monolith Gateway), vừa tạo nút thắt cổ chai cho toàn hệ thống, vừa khiến các service bên trong trở nên mất an toàn nếu có kết nối nội bộ đi vòng qua Gateway. Việc giữ YARP Gateway hoàn toàn Stateless và đặt lớp xác thực `AddPlatformJwt` + kiểm soát quyền ngay tại từng Microservice giúp hệ thống đạt chuẩn **Defense-in-Depth (Phòng thủ chiều sâu)**."*
 
@@ -307,8 +307,8 @@ flowchart TD
 #### Điểm Khác Biệt 5: Cơ Chế `Direct DLQ` Trong Consumer C# Hiện Hành vs Thiết Kế `3-Tier Retry (5s / 30s / 5m)`
 
 - **Bằng chứng trực tiếp trong mã nguồn:**
-  - Trong [`definitions.json`](../../../../workspace/src/infra/rabbitmq/definitions.json#L24-L35), RabbitMQ đã được khai báo sẵn cả `platform.retry` lẫn `platform.dlx`, và tất cả các hàng đợi chính đều gắn `"x-dead-letter-exchange": "platform.dlx"`.
-  - Trong [`IntegrationEventConsumerHost.cs`](../../../../workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L80-L93), luồng tiêu thụ sự kiện thực thi khử trùng lặp SHA-256 Inbox trước rồi xử lý lỗi như sau:
+  - Trong [`definitions.json`](../../../src/infra/rabbitmq/definitions.json#L24-L35), RabbitMQ đã được khai báo sẵn cả `platform.retry` lẫn `platform.dlx`, và tất cả các hàng đợi chính đều gắn `"x-dead-letter-exchange": "platform.dlx"`.
+  - Trong [`IntegrationEventConsumerHost.cs`](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L80-L93), luồng tiêu thụ sự kiện thực thi khử trùng lặp SHA-256 Inbox trước rồi xử lý lỗi như sau:
     ```csharp
     var hash = Convert.ToHexString(SHA256.HashData(delivered.Value.Body.Span));
     if (await inbox.TryAcceptAsync(subscription.ConsumerName, message.EventId, message.EventType, hash, stoppingToken))
@@ -327,8 +327,8 @@ flowchart TD
 #### Điểm Khác Biệt 6: Kiểm Tra Phân Quyền Theo `Role` Trong C# (`actor.Has(...)`) vs Bảng `permissions` Trong SQL
 
 - **Bằng chứng trực tiếp trong mã nguồn:**
-  - File [`identity/001_initial.sql`](../../../../docs/database/identity/001_initial.sql#L37-L52) tạo bảng `permissions` (32 quyền chi tiết như `tenant.trip.publish`, `platform.payment.reconcile`) và bảng nối `role_permissions`.
-  - Trong code C# của các Microservices (ví dụ [`Contracts.cs`](../../../../workspace/src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs#L5-L8)), đối tượng `Actor` đọc danh sách Role từ JWT Claims và kiểm tra gọn nhẹ:
+  - File [`identity/001_initial.sql`](../../database/identity/001_initial.sql#L37-L52) tạo bảng `permissions` (32 quyền chi tiết như `tenant.trip.publish`, `platform.payment.reconcile`) và bảng nối `role_permissions`.
+  - Trong code C# của các Microservices (ví dụ [`Contracts.cs`](../../../src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs#L5-L8)), đối tượng `Actor` đọc danh sách Role từ JWT Claims và kiểm tra gọn nhẹ:
     ```csharp
     public sealed record Actor(Guid UserId, Guid? OrganizationId, IReadOnlyList<string> Roles)
     {
@@ -344,7 +344,7 @@ flowchart LR
         I1["SQL Server + EF Core ORM"]
         I2["Redis vẽ trên luồng giữ ghế"]
         I3["Stateful Gateway (Auth + RateLimit tại biên)"]
-        I4["Chỉ giả lập VNPay Sandbox"]
+        I4["SePay Sandbox"]
         I5["Lý thuyết 3-Tier Delay Retry"]
         I6["32 Permissions hạt mịn trong DB"]
     end
@@ -370,7 +370,7 @@ flowchart LR
 
 ## Phần 4: Danh Mục Kiểm Chứng Tính Tự Chủ Của Microservice (`Service Autonomy Checklist`)
 
-Trước khi khép lại Folder 01, hãy ghi nhớ **7 tiêu chuẩn vàng** mà cả 6 Microservices trong dự án BLUE đều tuân thủ ([02-01-04-microservices-architecture.md mục 6](../../../system-design/02-01-system-architecture/02-01-04-microservices-architecture.md#L80-L91)) — đây là thước đo chứng minh hệ thống của bạn là **True Microservices** chứ không phải một khối Monolith chia nhỏ thư mục:
+Trước khi khép lại Folder 01, hãy ghi nhớ **7 tiêu chuẩn vàng** mà cả 6 Microservices trong dự án BLUE đều tuân thủ ([02-01-04-microservices-architecture.md mục 6](../../system-design/02-01-system-architecture/02-01-04-microservices-architecture.md#L80-L91)) — đây là thước đo chứng minh hệ thống của bạn là **True Microservices** chứ không phải một khối Monolith chia nhỏ thư mục:
 
 1. **Chủ quyền CSDL độc lập:** Mỗi service có logical database riêng (`identity_db`..`reporting_db`), script khởi tạo SQL riêng và chuỗi kết nối riêng; không có bất kỳ câu lệnh `JOIN` hay khóa ngoại nào vắt ngang hai service.
 2. **Hợp đồng giao tiếp tường minh:** Mọi API công khai đều xuất bản đặc tả OpenAPI (`/openapi/v1.json`), mọi sự kiện RabbitMQ đều có định danh phiên bản rõ ràng (`.v1`) và bộ kiểm thử `BusTicketPlatform.ContractTests`.

@@ -26,7 +26,7 @@ The customer Nginx forwards this exact IPN path to the API gateway. A separate p
 Run from the repository root (Docker Desktop running):
 
 ```powershell
-docker compose --env-file .env -f workspace/src/infra/docker-compose.yml -f workspace/src/infra/docker-compose.apps.yml up -d --build --wait
+docker compose --env-file .env -f src/infra/docker-compose.yml -f src/infra/docker-compose.apps.yml up -d --build --wait
 ```
 
 Customer: port 5173, operator: 5174, admin: 5175. The SePay overlay compiles **all three portals in live API mode**. The ordinary apps compose continues to support the standalone mock demo.
@@ -71,8 +71,8 @@ Set `VITE_API_MODE=live` for operator/admin too. Mock accounts, trips, tickets a
 Backend tests run real PostgreSQL and both payment/booking HTTP hosts. Cross-service tests read persisted outbox envelopes and invoke the production event consumers explicitly; they do not substitute ticket/payment repositories. This establishes consumer/state correctness, not a live RabbitMQ or real SePay delivery.
 
 ```powershell
-dotnet test workspace/src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests
-dotnet test workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests
+dotnet test src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests
+dotnet test src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests
 ```
 
 Coverage includes a two-seat booking → IPN → two QR tickets → cancellation → customer refund tracking → finance transfer confirmation → booking and settlement update. It verifies tenant access, duplicate deliveries, delayed captures, and replay of the confirmation using a test bank reference.

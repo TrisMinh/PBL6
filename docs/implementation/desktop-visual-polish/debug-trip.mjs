@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../../../workspace/src/apps/web/package.json',import.meta.url));
+const require=createRequire(new URL('../../../src/apps/web/package.json',import.meta.url));
 const {chromium}=require('@playwright/test');
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1440,height:1000}});

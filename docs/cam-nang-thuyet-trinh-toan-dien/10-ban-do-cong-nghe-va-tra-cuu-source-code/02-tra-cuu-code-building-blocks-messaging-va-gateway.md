@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Project `BusTicketPlatform.BuildingBlocks` (`workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/`)
+## 1. Project `BusTicketPlatform.BuildingBlocks` (`src/building-blocks/BusTicketPlatform.BuildingBlocks/`)
 
 Thư viện lõi thuần C# 13 (`net10.0`), **0 package NuGet ngoài** (chỉ dùng BCL `.NET 10`), đóng vai trò nền móng kiểu dữ liệu cho cả 38 projects.
 
@@ -77,7 +77,7 @@ Thư viện lõi thuần C# 13 (`net10.0`), **0 package NuGet ngoài** (chỉ d�
 
 ---
 
-## 2. Project `BusTicketPlatform.BuildingBlocks.AspNetCore` (`workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/`)
+## 2. Project `BusTicketPlatform.BuildingBlocks.AspNetCore` (`src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/`)
 
 Thư viện tích hợp pipeline HTTP Kestrel, JWT Bearer, Health Probes và Middleware dùng chung cho cả Gateway lẫn 6 Microservices.
 
@@ -138,7 +138,7 @@ File tiện ích cực kỳ quan trọng kết nối Minimal APIs với `Result<
 
 ---
 
-## 3. Project `BusTicketPlatform.BuildingBlocks.Messaging` (`workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/`)
+## 3. Project `BusTicketPlatform.BuildingBlocks.Messaging` (`src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/`)
 
 Thư viện tích hợp **RabbitMQ 7 (`RabbitMQ.Client 7.1.2` thuần Async API)** thực thi mẫu **Transactional Outbox + Idempotent Inbox + DLQ**.
 
@@ -154,7 +154,7 @@ Thư viện tích hợp **RabbitMQ 7 (`RabbitMQ.Client 7.1.2` thuần Async API)
 
 ---
 
-## 4. Project `BusTicketPlatform.Gateway` (`workspace/src/gateway/BusTicketPlatform.Gateway/`)
+## 4. Project `BusTicketPlatform.Gateway` (`src/gateway/BusTicketPlatform.Gateway/`)
 
 - **Thư viện chính**: `Yarp.ReverseProxy 2.3.0`, `Swashbuckle.AspNetCore.SwaggerUI 10.2.3`.
 - **File `Program.cs` (173 dòng)**:

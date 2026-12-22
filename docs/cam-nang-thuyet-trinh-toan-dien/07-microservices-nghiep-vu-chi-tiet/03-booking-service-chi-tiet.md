@@ -20,10 +20,10 @@
 
 ### 1.2. Cây thư mục đầy đủ của 4 Project con
 
-Mã nguồn đặt tại `workspace/src/services/booking/` gồm 4 project:
+Mã nguồn đặt tại `src/services/booking/` gồm 4 project:
 
 ```text
-workspace/src/services/booking/
+src/services/booking/
 ├── BusTicketPlatform.Booking.Api/                      # Tầng Giao vận HTTP (Minimal APIs, Rate Limiter, Idempotency)
 │   ├── Program.cs                                      # Cấu hình DI, PlatformJwt, RateLimiter "ticket-lookup" (40/phút), HealthChecks
 │   ├── BookingEndpoints.cs                             # Định nghĩa toàn bộ 24 HTTP Endpoints (Public, Customer, Operator, Driver, Admin, Internal)
@@ -59,7 +59,7 @@ workspace/src/services/booking/
 
 ## 2. Thiết Kế Cơ Sở Dữ Liệu & Sơ Đồ ERD (`booking` DB)
 
-Cơ sở dữ liệu `booking` sở hữu **10 bảng nghiệp vụ** (khởi tạo từ [001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/001_initial.sql), [002_coupons.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/002_coupons.sql) và tinh chỉnh bán lại ghế sau hủy tại [012_rebook_after_cancel.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/012_rebook_after_cancel.sql)) cùng **5 bảng hạ tầng tích hợp** (`schema_migrations`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
+Cơ sở dữ liệu `booking` sở hữu **10 bảng nghiệp vụ** (khởi tạo từ [001_initial.sql](../../database/booking/001_initial.sql), [002_coupons.sql](../../database/booking/002_coupons.sql) và tinh chỉnh bán lại ghế sau hủy tại [012_rebook_after_cancel.sql](../../database/booking/012_rebook_after_cancel.sql)) cùng **5 bảng hạ tầng tích hợp** (`schema_migrations`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
 
 ### 2.1. Sơ đồ Thực thể — Liên kết (Mermaid ERD) của 10 bảng nghiệp vụ
 
@@ -238,7 +238,7 @@ erDiagram
 
 3. **Bảo vệ dữ liệu CCCD/Hộ chiếu hành khách (`passengers`)**:
    - Ràng buộc `ck_passengers_document_pair` đảm bảo nếu có truyền `document_type` (`NATIONAL_ID`, `PASSPORT`, `OTHER`) thì số giấy tờ được lưu vào cột nhị phân `document_number_ciphertext (bytea)` và trích 4 ký tự cuối vào `document_number_last4`.
-   - Đặc biệt, tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L916-L938), hàm `LoadPassengers` chủ đích **không bao giờ `SELECT` cột `document_number_ciphertext`** và trả `DocumentNumber: null` ra ngoài `BookingDto`, ngăn rò rỉ số định danh cá nhân qua JSON API.
+   - Đặc biệt, tại [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L916-L938), hàm `LoadPassengers` chủ đích **không bao giờ `SELECT` cột `document_number_ciphertext`** và trả `DocumentNumber: null` ra ngoài `BookingDto`, ngăn rò rỉ số định danh cá nhân qua JSON API.
 
 4. **Đẳng thức Kế toán cứng trên `bookings`, `booking_items` và `cancellation_previews`**:
    - Trên `bookings`: `total_amount = subtotal_amount - discount_amount + service_fee_amount` và `coalesce(cancellation_fee, 0) + coalesce(refund_amount, 0) <= total_amount`.
@@ -284,9 +284,9 @@ erDiagram
 ### 4.1. Kiểm Soát Tranh Chấp Giữ Ghế (`SELECT ... FOR UPDATE` & Chống Deadlock)
 
 1. **Dọn dẹp hết hạn tức thời bằng Common Table Expression (`ExpireHoldsAsync`)**:
-   Thay vì phụ thuộc duy nhất vào một CronJob chạy mỗi phút (có thể bị trễ vài chục giây khiến ghế đã hết hạn 10 phút vẫn chưa kịp nhả cho người sau), trước mọi thao tác đọc sơ đồ ghế, giữ ghế hoặc tạo đơn, `BookingService` đều gọi [BookingRepository.ExpireHoldsAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L159-L200). Hai câu lệnh CTE `WITH expired_bookings AS (...) UPDATE trip_seats ...` và `WITH expired AS (...) UPDATE trip_seats ...` thu hồi toàn bộ các đơn `PENDING_PAYMENT` và phiên `seat_holds` quá hạn `NOW()`, trả trạng thái ghế về `AVAILABLE` ngay trong vài mili-giây!
+   Thay vì phụ thuộc duy nhất vào một CronJob chạy mỗi phút (có thể bị trễ vài chục giây khiến ghế đã hết hạn 10 phút vẫn chưa kịp nhả cho người sau), trước mọi thao tác đọc sơ đồ ghế, giữ ghế hoặc tạo đơn, `BookingService` đều gọi [BookingRepository.ExpireHoldsAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L159-L200). Hai câu lệnh CTE `WITH expired_bookings AS (...) UPDATE trip_seats ...` và `WITH expired AS (...) UPDATE trip_seats ...` thu hồi toàn bộ các đơn `PENDING_PAYMENT` và phiên `seat_holds` quá hạn `NOW()`, trả trạng thái ghế về `AVAILABLE` ngay trong vài mili-giây!
 2. **Khóa hàng bi quan (`FOR UPDATE`) trong `CreateHoldAsync`**:
-   Khi 50 khách cùng bấm giữ ghế `A01`, câu lệnh đầu tiên trong transaction ([BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L258-L278)) là:
+   Khi 50 khách cùng bấm giữ ghế `A01`, câu lệnh đầu tiên trong transaction ([BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L258-L278)) là:
    ```sql
    SELECT id, price FROM trip_seats
    WHERE trip_id = @trip AND id = ANY(@ids) AND status = 'AVAILABLE'
@@ -306,7 +306,7 @@ erDiagram
 
 ### 4.2. Giải Phẫu Thuật Toán Giảm Giá Coupon & Phân Bổ Làm Tròn Lũy Kế (`cumulativeDiscount`)
 
-Đây là đoạn thuật toán tinh tế bậc nhất của `Booking Service` nằm tại [BookingService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L28) và [dòng 312–320](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L312-L320):
+Đây là đoạn thuật toán tinh tế bậc nhất của `Booking Service` nằm tại [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L28) và [dòng 312–320](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L312-L320):
 
 ```csharp
 public static long CouponDiscount(CouponDto coupon, long subtotal) =>
@@ -348,7 +348,7 @@ Hãy chạy bảng truy vết từng vòng lặp cho ví dụ **3 ghế × `100.
 Ba tính chất toán học bất biến được bảo toàn trong **mọi trường hợp** (kể cả giỏ ghế hỗn hợp có giá khác nhau như 1 ghế Thường `150.000đ` + 2 ghế Limousine `220.000đ`):
 1. Ở phần tử cuối cùng ($k = n - 1$), luôn có $\text{runningSubtotal} = \text{hold.TotalAmount}$, suy ra $\text{cumulativeDiscount}_{n-1} = \lfloor \text{discount} \rfloor = \text{discount}$. Tổng sai số làm tròn bằng **0 tuyệt đối**!
 2. Vì $\text{discount} \le \text{hold.TotalAmount}$, mức chênh lệch $\text{Discount}_k$ luôn không âm và không bao giờ vượt quá `UnitPrice` của chính ghế đó (thỏa mãn `ck_booking_items_total`).
-3. **Khóa chia sẻ `FOR SHARE` chống sửa điều kiện Coupon giữa chừng**: Tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L417-L430), ngay trong transaction tạo đơn, SQL kiểm tra lại `SELECT 1 FROM coupons WHERE ... AND LEAST(cap, FLOOR(@subtotal::numeric * percent / 100)::bigint) = @discount FOR SHARE;`. Nếu đúng mili-giây đó Admin tắt coupon hoặc hạ phần trăm giảm giá, truy vấn trả `null` -> ném `CouponUnavailableException` yêu cầu khách báo giá lại ngay lập tức!
+3. **Khóa chia sẻ `FOR SHARE` chống sửa điều kiện Coupon giữa chừng**: Tại [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L417-L430), ngay trong transaction tạo đơn, SQL kiểm tra lại `SELECT 1 FROM coupons WHERE ... AND LEAST(cap, FLOOR(@subtotal::numeric * percent / 100)::bigint) = @discount FOR SHARE;`. Nếu đúng mili-giây đó Admin tắt coupon hoặc hạ phần trăm giảm giá, truy vấn trả `null` -> ném `CouponUnavailableException` yêu cầu khách báo giá lại ngay lập tức!
 
 ---
 

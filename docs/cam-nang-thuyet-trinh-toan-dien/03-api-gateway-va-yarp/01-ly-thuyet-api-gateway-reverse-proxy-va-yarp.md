@@ -3,11 +3,11 @@
 > **Thuộc bộ tài liệu:** Cẩm nang thuyết trình toàn diện — Dự án **BLUE Bus Ticket Platform (PBL6)**
 > **Chủ đề:** Hạ tầng mạng biên (Edge Networking), Reverse Proxy, Load Balancing và động cơ YARP trên nền `.NET 10`
 > **Mã nguồn tham chiếu cốt lõi:**
-> - [BusTicketPlatform.Gateway.csproj](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/BusTicketPlatform.Gateway.csproj)
-> - [Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs)
-> - [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json)
-> - [02-01-05-service-communication.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-05-service-communication.md)
-> - [02-01-12-architecture-decisions.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (`ADR-001`, `ADR-002`, `ADR-012`, `ADR-013`, `ADR-017`)
+> - [BusTicketPlatform.Gateway.csproj](../../../src/gateway/BusTicketPlatform.Gateway/BusTicketPlatform.Gateway.csproj)
+> - [Program.cs](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs)
+> - [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json)
+> - [02-01-05-service-communication.md](../../system-design/02-01-system-architecture/02-01-05-service-communication.md)
+> - [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (`ADR-001`, `ADR-002`, `ADR-012`, `ADR-013`, `ADR-017`)
 
 ---
 
@@ -15,7 +15,7 @@
 
 Hãy hình dung bạn xây dựng một website bán vé xe khách theo kiến trúc nguyên khối (**Monolith**) truyền thống. Toàn bộ mã nguồn đăng nhập, tìm chuyến xe, giữ ghế, thanh toán SePay, gửi email vé điện tử và xuất báo cáo doanh thu đều nằm chung trong một tiến trình duy nhất chạy ở địa chỉ `http://localhost:5000`. Khi đó, câu chuyện giao tiếp mạng của lập trình viên Frontend (React) hoặc Mobile (React Native) đơn giản đến mức gần như không cần suy nghĩ: chỉ có đúng **1 địa chỉ máy chủ**, **1 cấu hình CORS**, và **1 kết nối mạng**.
 
-Tuy nhiên, trong dự án **BLUE Bus Ticket Platform**, theo quyết định kiến trúc [ADR-001](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L28-L35), hệ thống được phân rã thành **6 Bounded-Context Microservices** hoàn toàn độc lập về mã nguồn, tiến trình chạy và cơ sở dữ liệu (`Database-per-Service` theo `ADR-005`):
+Tuy nhiên, trong dự án **BLUE Bus Ticket Platform**, theo quyết định kiến trúc [ADR-001](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L28-L35), hệ thống được phân rã thành **6 Bounded-Context Microservices** hoàn toàn độc lập về mã nguồn, tiến trình chạy và cơ sở dữ liệu (`Database-per-Service` theo `ADR-005`):
 
 1. **Identity Service** (`:5081`) — Quản lý định danh, phiên đăng nhập JWT, phân quyền và thành viên tổ chức.
 2. **Transport Service** (`:5082`) — Quản lý nhà xe (Organization), bến bãi, tuyến đường, xe khách, tài xế và lịch trình chuyến xe.
@@ -178,7 +178,7 @@ Bảng tổng kết dưới đây giúp bạn nắm trọn vẹn bức tranh to�
 
 ## Chương 2: Giải Phẫu "Ác Mộng Kiến Trúc" — 5 Thảm Họa Nếu KHÔNG Có API Gateway
 
-Trong tài liệu kiến trúc [ADR-002](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L8), nhóm phát triển đã chốt nguyên tắc bất di bất dịch: **"Mọi public business API đi qua API Gateway"**.
+Trong tài liệu kiến trúc [ADR-002](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L8), nhóm phát triển đã chốt nguyên tắc bất di bất dịch: **"Mọi public business API đi qua API Gateway"**.
 
 Để thấy rõ giá trị thực chiến của quyết định này (chứ không phải thêm Gateway cho "đúng bài vở"), chúng ta hãy đặt giả thuyết phản chứng: **Chuyện gì sẽ xảy ra nếu ta xóa bỏ dự án `BusTicketPlatform.Gateway` (`:5080`) và bắt 3 cổng Web (Customer `:5173`, Operator `:5174`, Admin `:5175`) cùng ứng dụng Mobile gọi thẳng vào 6 cổng `5081..5086`?**
 
@@ -213,12 +213,12 @@ Theo chính sách **Same-Origin Policy** của mọi trình duyệt hiện đạ
 Khi Frontend gửi kèm các Header bắt buộc của nền tảng như `Authorization: Bearer ...`, `Idempotency-Key`, và `X-Correlation-Id`, trình duyệt **bắt buộc** phải bắn một gói tin thăm dò `OPTIONS` (**Preflight Request**) đi trước để xin phép!
 
 Nếu không có API Gateway ở `:5080`:
-- **Chi phí vận hành mã nguồn x6:** Thay vì chỉ khai báo chính sách CORS `"clients"` tại một nơi duy nhất là [Gateway/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs#L31-L67), bạn phải copy-paste cấu hình `Cors:Origins`, `WithHeaders(...)`, `WithExposedHeaders("X-Correlation-Id")` vào cả **6 file `Program.cs`** và **6 bộ biến môi trường Docker Compose** của 6 microservices! Quên cập nhật 1 dòng ở `Payment Service` khi đổi domain mới sẽ khiến toàn bộ tính năng thanh toán chết đứng trên trình duyệt.
+- **Chi phí vận hành mã nguồn x6:** Thay vì chỉ khai báo chính sách CORS `"clients"` tại một nơi duy nhất là [Gateway/Program.cs](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs#L31-L67), bạn phải copy-paste cấu hình `Cors:Origins`, `WithHeaders(...)`, `WithExposedHeaders("X-Correlation-Id")` vào cả **6 file `Program.cs`** và **6 bộ biến môi trường Docker Compose** của 6 microservices! Quên cập nhật 1 dòng ở `Payment Service` khi đổi domain mới sẽ khiến toàn bộ tính năng thanh toán chết đứng trên trình duyệt.
 - **Độ trễ mạng tăng vọt (Preflight Multiplication):** Bộ nhớ đệm Preflight của trình duyệt (`Access-Control-Max-Age`) lưu khóa theo từng cặp `(Origin, Target Origin + URL)`. Khi một trang Chi tiết Chuyến xe vừa gọi `Transport (:5082)` lấy thông tin xe, vừa gọi `Booking (:5083)` lấy sơ đồ ghế trống, vừa gọi `Payment (:5084)` lấy phương thức thanh toán, trình duyệt phải thực hiện bắt tay TCP riêng rẽ và kiểm tra CORS chéo tới 3 máy chủ khác nhau thay vì tận dụng chung 1 kết nối HTTP Keep-Alive duy nhất tới Gateway!
 
 ### Vấn đề 2: Phơi Bày Trần Trụi Topology Nội Bộ & Mở Rộng Bề Mặt Tấn Công
 
-Trong kiến trúc chuẩn có API Gateway (xem cấu hình mạng Docker thực tế tại [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml#L130-L169)), trên môi trường Production, chỉ duy nhất tầng biên (Nginx / API Gateway) được phép mở cổng đón lưu lượng từ Internet công cộng; toàn bộ 6 microservices nằm sâu trong mạng ảo riêng tư (`private network: platform`), không gắn Public IP.
+Trong kiến trúc chuẩn có API Gateway (xem cấu hình mạng Docker thực tế tại [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml#L130-L169)), trên môi trường Production, chỉ duy nhất tầng biên (Nginx / API Gateway) được phép mở cổng đón lưu lượng từ Internet công cộng; toàn bộ 6 microservices nằm sâu trong mạng ảo riêng tư (`private network: platform`), không gắn Public IP.
 
 Nếu xóa bỏ Gateway để trình duyệt và Mobile gọi thẳng vào 6 microservices:
 - Bạn buộc phải mở toang **6 địa chỉ IP/Port công khai** ra ngoài Internet.
@@ -238,14 +238,14 @@ Nếu xóa bỏ Gateway để trình duyệt và Mobile gọi thẳng vào 6 mic
 
 Hãy tưởng tượng nếu **KHÔNG** có API Gateway đứng ra định tuyến ngầm đằng sau:
 - Lập trình viên React và React Native sẽ phải tự học thuộc lòng ranh giới Bounded Context của Backend! Trong bộ HTTP Client của Frontend sẽ xuất hiện hàng chục câu lệnh rẽ nhánh kinh hoàng kiểu: *"Nếu gọi `/trips/{id}` thì nối chuỗi vào `TRANSPORT_API_URL` (`:5082`), nhưng nếu thêm hậu tố `/seats` ở đuôi thì phải đổi sang `BOOKING_API_URL` (`:5083`)!"*
-- Đáng sợ hơn nữa: Theo [ADR-014](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L92-L98), nghiệp vụ `SupportCase` hiện tạm đặt ở `Booking Service` để tinh gọn MVP, và kiến trúc sư đã ghi rõ *"nếu support mở rộng thành capability độc lập, tạo ADR migration/service split"*.
+- Đáng sợ hơn nữa: Theo [ADR-014](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L92-L98), nghiệp vụ `SupportCase` hiện tạm đặt ở `Booking Service` để tinh gọn MVP, và kiến trúc sư đã ghi rõ *"nếu support mở rộng thành capability độc lập, tạo ADR migration/service split"*.
   - **Khi có API Gateway:** Backend tách `Support Service` ra cổng `:5087`, sửa đúng **3 dòng JSON** trong `appsettings.json` của Gateway. Toàn bộ Web và hàng vạn máy điện thoại cài App Mobile cũ vẫn chạy mượt mà không cần cập nhật!
   - **Khi không có API Gateway:** Tách hoặc gộp bất kỳ microservice nào cũng đồng nghĩa với việc **đập đi viết lại và phát hành bản vá khẩn cấp cho cả Customer Web, Operator Web, Admin Web lẫn ứng dụng iOS/Android trên chợ ứng dụng!** Lúc đó Microservices mất sạch tính độc lập triển khai (Independent Deployability).
 
 ### Vấn đề 4: Đứt Gãy Kiểm Soát `X-Correlation-Id` Và Chuẩn Hóa Lỗi Khi Dịch Vụ Con Bị Sập
 
 Trong hệ thống phân tán, một microservice đang khởi động lại hoặc quá tải tạm thời là chuyện hoàn toàn bình thường.
-- **Khi có API Gateway:** Dù `Identity Service` bị sập hoàn toàn (như kịch bản kiểm thử cố tình trỏ về cổng chết `http://127.0.0.1:1/` trong [GatewayHealthAndErrorTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L15-L22)), yêu cầu gửi tới Gateway vẫn đi qua `CorrelationMiddleware` (gắn mã `X-Correlation-Id` chuẩn UUIDv7) và được `ErrorEnvelopeMiddleware` bọc lại êm ái thành HTTP `503 Service Unavailable` kèm JSON chuẩn:
+- **Khi có API Gateway:** Dù `Identity Service` bị sập hoàn toàn (như kịch bản kiểm thử cố tình trỏ về cổng chết `http://127.0.0.1:1/` trong [GatewayHealthAndErrorTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L15-L22)), yêu cầu gửi tới Gateway vẫn đi qua `CorrelationMiddleware` (gắn mã `X-Correlation-Id` chuẩn UUIDv7) và được `ErrorEnvelopeMiddleware` bọc lại êm ái thành HTTP `503 Service Unavailable` kèm JSON chuẩn:
   ```json
   {
     "error": {
@@ -279,11 +279,11 @@ Trước khi có YARP, các đội ngũ sản phẩm khổng lồ bên trong Mic
 Vì vậy, Microsoft quyết định tạo ra **YARP** với triết lý ngược hẳn các đối thủ truyền thống: **Thay vì là một tệp thực thi (binary executable) đóng kín chạy độc lập bên ngoài, YARP là một thư viện NuGet cắm thẳng vào trái tim máy chủ web Kestrel và hệ thống Endpoint Routing của ASP.NET Core!**
 
 Trong dự án **BLUE Bus Ticket Platform**, YARP được khai báo cực kỳ gọn gàng tại hai tệp:
-- Tệp quản lý phiên bản tập trung [Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/Directory.Packages.props#L26):
+- Tệp quản lý phiên bản tập trung [Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/Directory.Packages.props#L26):
   ```xml
   <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
   ```
-- Tệp dự án [BusTicketPlatform.Gateway.csproj](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/BusTicketPlatform.Gateway.csproj#L1-L16) kế thừa `net10.0` từ [Directory.Build.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/Directory.Build.props#L3):
+- Tệp dự án [BusTicketPlatform.Gateway.csproj](../../../src/gateway/BusTicketPlatform.Gateway/BusTicketPlatform.Gateway.csproj#L1-L16) kế thừa `net10.0` từ [Directory.Build.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/Directory.Build.props#L3):
   ```xml
   <Project Sdk="Microsoft.NET.Sdk.Web">
     <PropertyGroup>
@@ -309,7 +309,7 @@ Chỉ với gói `Yarp.ReverseProxy` phiên bản `2.3.0` chạy trên nền run
 
 ### 3.2. Mô Hình Dữ Liệu Cốt Lõi Của YARP: `Routes`, `Clusters`, `Destinations` Và `Transforms`
 
-Để điều khiển YARP mà không bị rối trước hàng trăm dòng JSON trong [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json), bạn chỉ cần nắm vững 4 mảnh ghép tách biệt rõ ràng giữa **"Luật nhận diện đường đi (What to match)"** và **"Nơi gửi gói tin tới (Where to send)"**:
+Để điều khiển YARP mà không bị rối trước hàng trăm dòng JSON trong [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json), bạn chỉ cần nắm vững 4 mảnh ghép tách biệt rõ ràng giữa **"Luật nhận diện đường đi (What to match)"** và **"Nơi gửi gói tin tới (Where to send)"**:
 
 ```mermaid
 flowchart LR
@@ -333,7 +333,7 @@ flowchart LR
 ```
 
 1. **`Route` (Tuyến đường định tuyến):** Trả lời câu hỏi *"Yêu cầu HTTP này có khớp với mẫu đường dẫn nào không, ưu tiên xét trước hay xét sau, và nếu khớp thì giao cho cụm dịch vụ (`ClusterId`) nào?"*.
-   Ví dụ thực tế trích từ [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L73-L77):
+   Ví dụ thực tế trích từ [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L73-L77):
    ```json
    "booking-seats": {
      "ClusterId": "booking",
@@ -342,7 +342,7 @@ flowchart LR
    }
    ```
 2. **`Transforms` (Bộ biến đổi gói tin — tùy chọn):** Trả lời câu hỏi *"Trước khi chuyển yêu cầu sang microservice đích, ta có cần cắt bớt tiền tố đường dẫn hay gắn thêm Header gì không?"*.
-   Ví dụ route tương thích ngược `identity-legacy` tại [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L293-L298):
+   Ví dụ route tương thích ngược `identity-legacy` tại [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L293-L298):
    ```json
    "identity-legacy": {
      "ClusterId": "identity",
@@ -353,7 +353,7 @@ flowchart LR
    ```
    Khi Client gọi `/identity/api/v1/auth/login`, bộ biến đổi `PathRemovePrefix` cắt bỏ `/identity` để `Identity Service` nhận đúng `/api/v1/auth/login`! (Mặc định ngay cả khi không khai báo `Transforms`, YARP vẫn tự động áp bộ biến đổi chuẩn để gắn các header `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host` nhằm giúp service đích biết thông tin gốc của Client).
 3. **`Cluster` (Cụm dịch vụ đích logic):** Đại diện cho một Bounded-Context Microservice logic (trong dự án ta có đúng **6 Clusters**: `identity`, `transport`, `booking`, `payment`, `notification`, `reporting`). Việc tách `Route` chỉ tham chiếu tên chuỗi `"ClusterId": "booking"` giúp **hàng chục Routes khác nhau dùng chung một Cluster** mà không phải lặp lại địa chỉ IP/Port!
-4. **`Destinations` (Danh sách điểm đích vật lý của một Cluster):** Một Cluster có thể chứa 1 hoặc nhiều địa chỉ máy chủ thực tế (`Address`). Ở môi trường phát triển cục bộ ([appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L300-L307)), mỗi Cluster chứa 1 destination local:
+4. **`Destinations` (Danh sách điểm đích vật lý của một Cluster):** Một Cluster có thể chứa 1 hoặc nhiều địa chỉ máy chủ thực tế (`Address`). Ở môi trường phát triển cục bộ ([appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L300-L307)), mỗi Cluster chứa 1 destination local:
    ```json
    "Clusters": {
      "identity":     { "Destinations": { "identity-local":     { "Address": "http://localhost:5081/" } } },
@@ -452,7 +452,7 @@ Trong giai đoạn `.NET Core 2.0 – 3.1` (khoảng năm 2018–2020), **Ocelot
    - YARP được chính đội ngũ kiến trúc sư Kestrel/ASP.NET Core của Microsoft viết mới từ đầu, cắm thẳng vào bộ máy **`DfaMatcher`** của ASP.NET Core và truyền luồng dữ liệu bất đồng bộ (`Stream` / `PipeReader` / `PipeWriter`), cho thông lượng (requests/sec) cao gấp nhiều lần và độ trễ đuôi (`p99 latency`) thấp hơn rõ rệt.
 2. **Sự đồng nhất với chuẩn Cấu hình `.NET` (`IConfiguration`):**
    - Ocelot ép lập trình viên dùng định dạng tệp riêng `ocelot.json` với cú pháp mảng `ReRoutes` rất khó ghi đè từng phần tử bằng biến môi trường trong Docker! (Ghi đè mảng bằng chỉ số `__0__`, `__1__` cực kỳ dễ nhầm lẫn khi thứ tự route thay đổi).
-   - YARP dùng cấu trúc Từ điển theo tên khóa (`Dictionary<string, ClusterConfig>`, `Dictionary<string, RouteConfig>`) ngay trong `appsettings.json` chuẩn! Nhờ vậy, trong [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml#L161-L166), nhóm chỉ cần viết biến môi trường cực kỳ tường minh theo tên khóa:
+   - YARP dùng cấu trúc Từ điển theo tên khóa (`Dictionary<string, ClusterConfig>`, `Dictionary<string, RouteConfig>`) ngay trong `appsettings.json` chuẩn! Nhờ vậy, trong [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml#L161-L166), nhóm chỉ cần viết biến môi trường cực kỳ tường minh theo tên khóa:
      `ReverseProxy__Clusters__booking__Destinations__booking-local__Address=http://booking:8080/`
      là ghi đè chính xác địa chỉ đích mà không sợ lệch chỉ số mảng!
 3. **Cam kết hỗ trợ dài hạn (`LTS` Lifecycle):** YARP được Microsoft phát hành song hành và kiểm thử tương thích trực tiếp với từng bản phát hành `.NET 10 LTS`, hỗ trợ trọn vẹn HTTP/2, HTTP/3 (QUIC), gRPC và WebSockets mà không gặp rủi ro thư viện cộng đồng bị đình trệ bảo trì.
@@ -460,7 +460,7 @@ Trong giai đoạn `.NET Core 2.0 – 3.1` (khoảng năm 2018–2020), **Ocelot
 ### 4.2. Tại Sao Chọn YARP Thay Vì Nginx Thuần (Pure Nginx Làm API Gateway)?
 
 Trước tiên, hãy quan sát thật tinh tế mã nguồn dự án: **Dự án BLUE Bus Ticket Platform CÓ sử dụng Nginx, nhưng đặt đúng vai trò sở trường của nó!**
-- Trong [apps/web/Dockerfile](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/Dockerfile#L17-L26) và [apps/web/docker/nginx.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docker/nginx.conf#L7-L31), container `customer-web` dùng `nginxinc/nginx-unprivileged:1.27-alpine` làm **Web Server phục vụ tài sản tĩnh (Static Assets + React Router SPA fallback `/index.html`)** kết hợp chuyển tiếp nhánh `/api/` về `http://gateway:8080`.
+- Trong [apps/web/Dockerfile](../../../src/apps/web/Dockerfile#L17-L26) và [apps/web/docker/nginx.conf](../../../src/apps/web/docker/nginx.conf#L7-L31), container `customer-web` dùng `nginxinc/nginx-unprivileged:1.27-alpine` làm **Web Server phục vụ tài sản tĩnh (Static Assets + React Router SPA fallback `/index.html`)** kết hợp chuyển tiếp nhánh `/api/` về `http://gateway:8080`.
 
 Vậy tại sao ta không xóa luôn YARP đi rồi nhét cả 58 luật định tuyến vào tệp `nginx.conf`? Bởi vì Nginx thuần vấp phải **3 rào cản lớn** khi đóng vai trò Application API Gateway của dự án này:
 
@@ -468,7 +468,7 @@ Vậy tại sao ta không xóa luôn YARP đi rồi nhét cả 58 luật định
    - Toàn bộ 6 microservices và Gateway của chúng ta dùng chung chính xác một chuẩn sinh mã vết **`UUIDv7`** (`CorrelationMiddleware`) và chuẩn phong bì lỗi **`ErrorEnvelopeMiddleware`** (`{ error: { code, message, correlationId, details } }`).
    - Nếu dùng Nginx thuần làm Gateway, khi một microservice bị sập kết nối hoặc khi người dùng gọi nhầm một URL không tồn tại (`/does-not-exist`), Nginx sẽ trả về trang HTML mặc định hoặc JSON viết cứng trong file `.conf` **không thể tự sinh chuẩn `UUIDv7` đồng bộ logic C#** nếu không cài thêm module mở rộng `njs` (JavaScript) hoặc `OpenResty/Lua` phức tạp! Với YARP, chỉ một dòng `app.UseBuildingBlocks();` trong `Program.cs` là Gateway thừa hưởng 100% hành vi chuẩn của toàn nền tảng.
 2. **Không thể chạy Kiểm thử Tích hợp Trong Bộ Nhớ (`In-Memory Integration Testing`):**
-   - Hãy nhìn vào [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs) và [GatewayHealthAndErrorTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs): Nhờ YARP là một ứng dụng ASP.NET Core, nhóm dùng `WebApplicationFactory<Program>` dựng toàn bộ API Gateway ngay trong RAM khi chạy `dotnet test`, kiểm tra tự động cả CORS Preflight, `/openapi.yaml`, `X-Correlation-Id`, lỗi `UPSTREAM_UNAVAILABLE` và đối chiếu toàn bộ >60 đường dẫn OpenAPI chỉ trong **vài trăm mili-giây** trên CI/CD mà không cần khởi động bất kỳ container Docker nào! Với Nginx `.conf`, bạn không thể test bằng xUnit `WebApplicationFactory` như vậy.
+   - Hãy nhìn vào [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs) và [GatewayHealthAndErrorTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs): Nhờ YARP là một ứng dụng ASP.NET Core, nhóm dùng `WebApplicationFactory<Program>` dựng toàn bộ API Gateway ngay trong RAM khi chạy `dotnet test`, kiểm tra tự động cả CORS Preflight, `/openapi.yaml`, `X-Correlation-Id`, lỗi `UPSTREAM_UNAVAILABLE` và đối chiếu toàn bộ >60 đường dẫn OpenAPI chỉ trong **vài trăm mili-giây** trên CI/CD mà không cần khởi động bất kỳ container Docker nào! Với Nginx `.conf`, bạn không thể test bằng xUnit `WebApplicationFactory` như vậy.
 3. **Độ phức tạp khi quản lý 58+ quy tắc ưu tiên có tham số động (`{tripId}`, `{organizationId}`):**
    - Trong `nginx.conf`, việc trộn lẫn `location = ...`, `location ^~ ...`, và hàng chục biểu thức chính quy `location ~ ^/api/v1/admin/organizations/[^/]+/members(/.*)?$` phụ thuộc chặt vào thứ tự dòng viết trong file, rất dễ gây lỗi nuốt nhầm route (regex trap) và cực kỳ khó viết unit test kiểm chứng độ phủ hợp đồng. Trong khi đó, cú pháp Route Template `/api/v1/admin/organizations/{organizationId}/members/{**catch-all}` kèm số nguyên `Order: -20` của YARP rõ ràng, tự mô tả và đồng nhất 100% với cú pháp Minimal API / Controller của `.NET`.
 
@@ -479,7 +479,7 @@ Vậy tại sao ta không xóa luôn YARP đi rồi nhét cả 58 luật định
 Nhưng đối với dự án **BLUE Bus Ticket Platform** (nhóm phát triển 4 thành viên, toàn bộ Backend thống nhất C# `.NET 10` theo `ADR-012`/`ADR-017`), việc đưa Kong hay APISIX vào sẽ tạo ra **Gánh nặng Vận hành Quá Tải (Operational Overkill)**:
 
 1. **Phình to hạ tầng phụ thuộc trên máy phát triển cục bộ:**
-   - Trong [docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml) và [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml), máy tính của mỗi thành viên đã phải gánh cụm hạ tầng gồm: `postgres`, `db-bootstrap`, `rabbitmq`, `redis`, `mailpit`, `pgadmin`, 6 container Microservices và 3 container Web.
+   - Trong [docker-compose.yml](../../../src/infra/docker-compose.yml) và [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml), máy tính của mỗi thành viên đã phải gánh cụm hạ tầng gồm: `postgres`, `db-bootstrap`, `rabbitmq`, `redis`, `mailpit`, `pgadmin`, 6 container Microservices và 3 container Web.
    - Nếu dùng APISIX, bạn phải cõng thêm cụm **`etcd`** tốn hàng trăm MB RAM; nếu dùng Kong ở chế độ đầy đủ, bạn phải nuôi thêm schema DB riêng và tiến trình Kong Admin/Proxy nặng nề (hoặc phải quản lý tệp khai báo YAML hàng nghìn dòng riêng biệt). Trong khi đó, container `gateway` chạy YARP dùng chung chính xác cùng một `api.Dockerfile` mỏng nhẹ của `.NET 10` với 6 microservices kia, khởi động trong tích tắc và chỉ chiếm vài chục MB RAM!
 2. **Phân mảnh ngôn ngữ lập trình và công cụ Debug (Cognitive Load):**
    - Khi muốn tùy biến một hành vi ở biên (ví dụ: chuẩn hóa mã lỗi `UPSTREAM_UNAVAILABLE` kèm UUIDv7), trên Kong/APISIX bạn phải viết custom plugin bằng **Lua** (hoặc Go PDK) — một ngôn ngữ nằm ngoài stack C#/TypeScript của nhóm. Với YARP, mọi thành viên đều đọc, đặt Breakpoint trên Visual Studio / Rider / VS Code và viết kiểm thử bằng C# quen thuộc mỗi ngày.

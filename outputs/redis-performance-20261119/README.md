@@ -25,7 +25,7 @@ Tổng cộng **3.000/3.000** request trả HTTP 200, không có request nào b�
 ## Chạy lại
 
 ```powershell
-python workspace/scripts/benchmark-redis.py --rate 25 --seconds 15 --output outputs/redis-performance-20261119/results.json
+python scripts/benchmark-redis.py --rate 25 --seconds 15 --output outputs/redis-performance-20261119/results.json
 ```
 
 Chạy từ gốc repository khi Gateway và Transport local đã hoạt động. Script dùng sẵn image đang chạy và tạo các cổng loopback riêng cho phép đo. Windows cần có bộ dữ liệu múi giờ IANA cho Python.

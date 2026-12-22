@@ -16,7 +16,7 @@ flowchart LR
     P4 --> P5["Phần 5 (Phút 18-20): CQRS Reporting, Testing & DevSecOps - Slides 16..18"]
 ```
 
-### Gợi ý phân vai khớp với `task-tracking/01-team-ownership.md`
+### Gợi ý phân vai khớp với `docs/task-tracking/01-team-ownership.md`
 - **Người 1 (`BE-1` — Platform & Operations)**: Trình bày **Slides 1–6** (Đặt vấn đề, Kiến trúc tổng thể `.NET 10`, Clean Architecture 4 tầng + `NetArchTest`, YARP Gateway 50 routes, Bảo mật Identity/JWT/RBAC/Multi-tenant) và **Slide 16** (CQRS Reporting & Power BI ADR-018).
 - **Người 2 (`BE-2` — Transaction & Integration)**: Trình bày **Slides 7–14** (Database-per-Service, GiST Exclusion chống trùng lịch, Anti-Double-Booking PostgreSQL vs Redis ADR-008, RabbitMQ Transactional Outbox/Inbox, Saga Choreography 2 pha & Thanh toán thực tế SePay IPN / Hoàn tiền).
 - **Người 3 (`FE` — Web Portals) & Người 4 (`MOBILE` — Expo App)**: Phối hợp thực hiện **Live Demo 5 phút (Slide 15)** trên 3 cổng Web + Mobile Offline Ticket, và trình bày **Slides 17–18** (Kiến trúc Multi-portal React 19 / MSW / Single-flight 401, Kim tự tháp kiểm thử Testcontainers / Playwright / OWASP Audit & Kết luận).
@@ -176,7 +176,7 @@ flowchart LR
 ## 3. Kịch Bản Bấm Chuột LIVE DEMO 5 Phút Không Rủi Ro
 
 ### 3.1. Chuẩn bị 15 phút trước giờ vào phòng bảo vệ (Pre-flight Checklist)
-1. Khởi chạy sẵn toàn bộ stack Docker (`.\scripts\start-sepay-local.ps1 -NoBuild` hoặc `pwsh ./workspace/scripts/dev-docker.ps1`) và kiểm tra `http://localhost:5080/ready` trả về `{"status":"healthy"}`.
+1. Khởi chạy sẵn toàn bộ stack Docker (`.\scripts\start-sepay-local.ps1 -NoBuild` hoặc `pwsh ./scripts/dev-docker.ps1`) và kiểm tra `http://localhost:5080/ready` trả về `{"status":"healthy"}`.
 2. Mở sẵn **3 cửa sổ trình duyệt cạnh nhau** (đặt zoom `100%` hoặc `90%` cho gọn):
    - **Tab 1 (`http://localhost:5174` — Operator Web)**: Đăng nhập sẵn tài khoản nhà xe (`operator.seed@example.test` / `OperatorPass1`).
    - **Tab 2 (`http://localhost:5173` — Customer Web)**: Đăng nhập sẵn tài khoản khách hàng (`seed.customer@example.test` / `CustomerPass1`).

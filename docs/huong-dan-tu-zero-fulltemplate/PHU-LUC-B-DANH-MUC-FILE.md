@@ -10,15 +10,15 @@ Danh mục này là checklist cấu trúc của `fulltemplate`. `node_modules`, 
 /.gitattributes               quy ước line ending/text
 /.gitignore                   bỏ secret, output và dependency cache
 /README.md                    điểm vào repository
-/workspace/BusTicketPlatform.sln
-/workspace/global.json
-/workspace/Directory.Build.props
-/workspace/Directory.Packages.props
-/workspace/package.json
-/workspace/package-lock.json
-/workspace/redocly.yaml
-/workspace/README.md
-/workspace/src/README.md
+/BusTicketPlatform.sln
+/global.json
+/Directory.Build.props
+/Directory.Packages.props
+/package.json
+/package-lock.json
+/redocly.yaml
+/docs/development.md
+/src/README.md
 ```
 
 ## 2. Building Blocks
@@ -150,7 +150,7 @@ Infrastructure/BookingEvents.cs
 ```text
 Api/PaymentEndpoints.cs
 Application/PaymentService.cs
-Application/VnPayCheckout.cs
+Application/SePayCheckout.cs
 Infrastructure/PaymentEventHandlers.cs
 Infrastructure/PaymentEvents.cs
 ```

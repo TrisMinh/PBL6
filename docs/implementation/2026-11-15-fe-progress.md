@@ -4,7 +4,7 @@
 
 Nhánh kiểm tra: `codex/fe-be-integration`, nền FE `0bae8172`.
 Thiết kế: https://www.figma.com/design/OCkWSOZQ8Pq8AejXccajpO/Travel-v3
-Source chính: `workspace/src/apps/web`.
+Source chính: `src/apps/web`.
 
 ## Kết luận
 
@@ -37,7 +37,7 @@ README FE vẫn ghi mock-only, mâu thuẫn code `shared/api/config.ts` (mặc �
 
 ## Gỡ backoffice tạm
 
-Đã xóa app `workspace/src/apps/backoffice-web`, workspace lock entries, lệnh dev riêng, service Docker/production, COPY Docker và biến môi trường/CORS backoffice riêng. `dev:customer` và `build:web` nay trỏ vào BLUE `src/apps/web`. Customer/operator/admin dùng chung app BLUE ở cổng 5173. Không xóa API backend hay các màn Travel v3 trong BLUE.
+Đã xóa app `src/apps/backoffice-web`, workspace lock entries, lệnh dev riêng, service Docker/production, COPY Docker và biến môi trường/CORS backoffice riêng. `dev:customer` và `build:web` nay trỏ vào BLUE `src/apps/web`. Customer/operator/admin dùng chung app BLUE ở cổng 5173. Không xóa API backend hay các màn Travel v3 trong BLUE.
 
 Các tài liệu kiến trúc/lịch sử cũ có thể còn nhắc backoffice như cấu trúc trước đây; chúng không còn là cấu hình chạy hiện hành.
 

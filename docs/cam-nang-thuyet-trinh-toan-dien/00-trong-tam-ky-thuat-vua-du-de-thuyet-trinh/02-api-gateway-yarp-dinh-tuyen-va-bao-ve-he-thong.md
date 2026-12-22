@@ -29,7 +29,7 @@ flowchart LR
 
 ## 2. Hai Phần Cấu Hình Cốt Lõi Của YARP (`appsettings.json`)
 
-Toàn bộ bảng định tuyến của YARP nằm tại `workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json`, gồm 2 khối: **`Clusters`** (đích đến ở đâu?) và **`Routes`** (đường dẫn nào đi về cụm nào?).
+Toàn bộ bảng định tuyến của YARP nằm tại `src/gateway/BusTicketPlatform.Gateway/appsettings.json`, gồm 2 khối: **`Clusters`** (đích đến ở đâu?) và **`Routes`** (đường dẫn nào đi về cụm nào?).
 
 ### 2.1. Khối `Clusters` — Khai Báo 6 Cụm Dịch Vụ Đích
 Mỗi Microservice tương ứng với 1 Cluster. Khi chạy local thì trỏ `localhost:5081..5086`, khi lên Docker Compose thì ghi đè qua biến môi trường thành tên container nội bộ (`http://identity-api:8080`, `http://booking-api:8080`...):
@@ -57,7 +57,7 @@ Từ góc nhìn của Frontend RESTful API, các đường dẫn đều bắt đ
 | Tuyến ghế & giữ chỗ của Booking | `/api/v1/trips/{tripId}/seats`, `/api/v1/trips/{tripId}/seat-holds`, `/api/v1/trips/{tripId}/coupons` | **`-20`** | `booking` | Ưu tiên khớp trước tuyến tổng quát của Transport. |
 | Tuyến nhân sự Admin (Identity) vs Hồ sơ Nhà xe (Transport) | `/api/v1/admin/organizations/{id}/members/{**catch-all}` (`Order: -20` $\rightarrow$ `identity`) vs `/api/v1/admin/organizations/{**catch-all}` (`Order: 0` $\rightarrow$ `transport`) | **`-20` vs `0`** | `identity` / `transport` | Gọt riêng nhánh `/members` về `Identity`, phần còn lại của `/organizations` chảy về `Transport`. |
 | Tuyến chuyến xe tổng quát | `/api/v1/trips/{**catch-all}` | **`0` / `10`** | `transport` | Bắt toàn bộ các yêu cầu `/api/v1/trips` còn lại sau khi các route âm đã lọc xong. |
-| Tuyến Webhook thanh toán ngoài | `/integrations/payments/sepay/ipn`, `/integrations/payments/{provider}/webhooks` | **`0`** | `payment` | Mở cổng nhận callback trực tiếp từ máy chủ SePay (qua Cloudflare Tunnel) và VNPay. |
+| Tuyến Webhook thanh toán ngoài | `/integrations/payments/sepay/ipn`, `/integrations/payments/{provider}/webhooks` | **`0`** | `payment` | Mở cổng nhận callback trực tiếp từ máy chủ SePay (qua Cloudflare Tunnel). |
 
 ---
 

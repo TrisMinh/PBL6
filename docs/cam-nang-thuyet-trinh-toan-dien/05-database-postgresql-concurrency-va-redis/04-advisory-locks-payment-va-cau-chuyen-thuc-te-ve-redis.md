@@ -2,7 +2,7 @@
 
 > **Mục tiêu tài liệu:** Tài liệu gồm hai phần trọng điểm:
 > - **Phần A** giải thích từ con số 0 khái niệm **Transaction-Scoped Advisory Lock (`pg_advisory_xact_lock`)** của PostgreSQL 17 — loại khóa nằm hoàn toàn trong bộ nhớ RAM giúp khóa ngay cả những thực thể *chưa tồn tại trên đĩa* — và giải phẫu từng dòng **Bộ 3 Khóa Liên Hoàn** trong `SePayPaymentStore.cs` & `PaymentRepository.cs`.
-> - **Phần B** trình bày toàn diện, khách quan và trung thực 100% về **Redis** trong dự án **BLUE Bus Ticket Platform**: từ lý thuyết Redis/Redlock, lý do sâu xa vì sao **ADR-008** bác bỏ việc dùng Redis Lock để giữ ghế (tránh thảm họa Split-Brain / GC Pause), hiện trạng thực tế của Redis trong thư mục `workspace/` ở bản MVP, đến bản thiết kế kỹ thuật chi tiết để tích hợp Redis ở giai đoạn Scale-up hậu MVP.
+> - **Phần B** trình bày toàn diện, khách quan và trung thực 100% về **Redis** trong dự án **BLUE Bus Ticket Platform**: từ lý thuyết Redis/Redlock, lý do sâu xa vì sao **ADR-008** bác bỏ việc dùng Redis Lock để giữ ghế (tránh thảm họa Split-Brain / GC Pause), hiện trạng thực tế của Redis trong thư mục gốc ở bản MVP, đến bản thiết kế kỹ thuật chi tiết để tích hợp Redis ở giai đoạn Scale-up hậu MVP.
 
 ---
 
@@ -16,7 +16,7 @@
 Nhưng sang đến `Payment Service`, hãy xét **2 bài toán thực tế nơi dòng dữ liệu cần khóa CHƯA HỀ TỒN TẠI trong bảng**:
 
 1. **Bài toán 1 — Khách hàng bấm đúp "Thanh toán ngay" ở cùng một mili-giây (`PaymentRepository.InsertPaymentAsync`):**
-   Trong bản migration [002_sepay.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/payment/002_sepay.sql#L11-L13), dự án đã chủ đích gỡ bỏ ràng buộc cứng `uq_payments_booking` (`ALTER TABLE payments DROP CONSTRAINT uq_payments_booking;`). Lý do rất thực tế: nếu khách mở cổng thanh toán lần 1 nhưng hủy hoặc lỗi thẻ (`FAILED` / `CANCELLED`), hệ thống phải giữ lại dòng lịch sử thất bại đó để kiểm toán, đồng thời cho phép khách tạo **lượt thanh toán lần 2** cho cùng `booking_id_external` đó!
+   Trong bản migration [002_sepay.sql](../../database/payment/002_sepay.sql#L11-L13), dự án đã chủ đích gỡ bỏ ràng buộc cứng `uq_payments_booking` (`ALTER TABLE payments DROP CONSTRAINT uq_payments_booking;`). Lý do rất thực tế: nếu khách mở cổng thanh toán lần 1 nhưng hủy hoặc lỗi thẻ (`FAILED` / `CANCELLED`), hệ thống phải giữ lại dòng lịch sử thất bại đó để kiểm toán, đồng thời cho phép khách tạo **lượt thanh toán lần 2** cho cùng `booking_id_external` đó!
    - Nhưng khi không còn `UNIQUE (booking_id_external)`, nếu ở lần đầu tiên (khi bảng `payments` chưa có bất kỳ dòng nào của đơn `Booking_X`), khách sốt ruột nhấp đúp chuột 2 lần gửi 2 request tạo thanh toán cùng lúc:
    - Câu lệnh `SELECT 1 FROM payments WHERE booking_id_external = @booking AND status NOT IN ('FAILED','CANCELLED')` của cả 2 request đều thấy **0 dòng**! Dùng `FOR UPDATE` lên tập kết quả 0 dòng thì **chẳng khóa được gì cả**! Cả hai cùng `INSERT` thành công → sinh ra 2 hóa đơn `PENDING` song song cho cùng 1 đơn đặt vé!
 
@@ -51,7 +51,7 @@ SELECT pg_advisory_xact_lock(hashtext(@booking));
 ### 2. Giải Phẫu Từng Dòng Mã Nguồn Thực Tế: `InsertPaymentAsync` & Bộ 3 Khóa Liên Hoàn Trong `SePayPaymentStore.ApplySePayAsync`
 
 #### 2.1. Chốt chặn chống tạo đúp hóa đơn thanh toán trong `PaymentRepository.InsertPaymentAsync`
-Hãy xem cách [PaymentRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/PaymentRepository.cs#L51-L80) dập tắt hoàn toàn lỗi khách bấm đúp nút thanh toán:
+Hãy xem cách [PaymentRepository.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/PaymentRepository.cs#L51-L80) dập tắt hoàn toàn lỗi khách bấm đúp nút thanh toán:
 
 ```csharp
 // Trích từ PaymentRepository.cs (dòng 51 - 80)
@@ -82,7 +82,7 @@ Khi 2 request cho cùng `Booking_X` bay vào cùng mili-giây: Request 1 lấy �
 
 #### 2.2. Giải phẫu "Bộ 3 Khóa Liên Hoàn" (Triple-Lock Choreography) trong `SePayPaymentStore.ApplySePayAsync`
 
-Xử lý Webhook tiền thật từ cổng thanh toán ngân hàng (**SePay**) là nơi nhạy cảm nhất về mặt tài chính của toàn dự án. Hãy đọc kỹ từng bước trong hàm [SePayPaymentStore.ApplySePayAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L12-L122):
+Xử lý Webhook tiền thật từ cổng thanh toán ngân hàng (**SePay**) là nơi nhạy cảm nhất về mặt tài chính của toàn dự án. Hãy đọc kỹ từng bước trong hàm [SePayPaymentStore.ApplySePayAsync](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L12-L122):
 
 ```csharp
 // Trích từ SePayPaymentStore.cs (dòng 12 - 60)
@@ -249,18 +249,18 @@ Trong dự án BLUE, một lệnh đặt vé phải kiểm tra đồng thời nh
 Cơ chế tính thời điểm hết hạn TTL phụ thuộc vào đồng hồ thời gian trên máy chủ chạy Redis. Khi dịch vụ đồng bộ giờ mạng `NTP` hiệu chỉnh bước nhảy thời gian, các key có TTL có thể bị xóa sớm hoặc muộn bất thường.
 
 > **Quyết định Kiến trúc Bất di Bất dịch — ADR-008 của dự án BLUE:**
-> Chính vì 4 lý do cốt tử trên, tại [02-01-12-architecture-decisions.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L68-L75) (**ADR-008**) và bảng *Rejected Alternatives* (dòng 155), nhóm thiết kế đã chốt nguyên tắc vàng:
+> Chính vì 4 lý do cốt tử trên, tại [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L68-L75) (**ADR-008**) và bảng *Rejected Alternatives* (dòng 155), nhóm thiết kế đã chốt nguyên tắc vàng:
 > - **PostgreSQL (`booking` DB) là nguồn chân lý duy nhất (Single Source of Truth) chống Double-Booking** thông qua Transaction ACID, khóa dòng `SELECT ... FOR UPDATE`, và ràng buộc `ck_trip_seat_owner`.
 > - **Redis tuyệt đối không bao giờ được nắm quyền phán quyết ai là chủ sở hữu ghế hay trạng thái thanh toán.** Dù toàn bộ cụm Redis có sập nguồn hay bị xóa trắng RAM (`FLUSHALL`), tính đúng đắn 100% của vé và tiền vẫn không suy suyển!
 
 ---
 
-### 5. Hiện Trạng Thực Tế & Trung Thực 100% Về Redis Trong Thư Mục `workspace/` Ở Bản MVP Hôm Nay
+### 5. Hiện Trạng Thực Tế & Trung Thực 100% Về Redis Trong Thư Mục thư mục gốc Ở Bản MVP Hôm Nay
 
-Khi báo cáo trước hội đồng chấm đồ án, một kỹ sư bản lĩnh luôn nắm rõ đến từng dòng cấu hình cái gì **đã dựng sẵn ở hạ tầng** và cái gì **được hoãn chủ đích sang giai đoạn sau MVP**. Dưới đây là bức tranh kiểm toán mã nguồn chính xác tuyệt đối 100% của `workspace/`:
+Khi báo cáo trước hội đồng chấm đồ án, một kỹ sư bản lĩnh luôn nắm rõ đến từng dòng cấu hình cái gì **đã dựng sẵn ở hạ tầng** và cái gì **được hoãn chủ đích sang giai đoạn sau MVP**. Dưới đây là bức tranh kiểm toán mã nguồn chính xác tuyệt đối 100% của thư mục gốc:
 
 #### 5.1. Những nơi Redis ĐÃ HIỆN DIỆN sẵn sàng trong Hạ tầng & Tài liệu
-1. **Docker Compose Local ([workspace/src/infra/docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml#L66-L79)):**
+1. **Docker Compose Local ([src/infra/docker-compose.yml](../../../src/infra/docker-compose.yml#L66-L79)):**
    ```yaml
    redis:
      image: redis:7-alpine
@@ -276,16 +276,16 @@ Khi báo cáo trước hội đồng chấm đồ án, một kỹ sư bản lĩn
        retries: 20
      networks: [platform]
    ```
-2. **Docker Compose Production Overlay ([workspace/src/infra/docker-compose.production.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.production.yml#L52-L58)):**
+2. **Docker Compose Production Overlay ([src/infra/docker-compose.production.yml](../../../src/infra/docker-compose.production.yml#L52-L58)):**
    Đã được thiết kế chuẩn bảo mật Production: đóng toàn bộ port public (`ports: !reset []`), bật `restart: unless-stopped`, và giới hạn tài nguyên chặt chẽ (`cpus: "0.50"`, `memory: 256M`).
-3. **Kịch bản khởi chạy máy trạm Windows ([workspace/scripts/dev-local.ps1](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/scripts/dev-local.ps1#L91-L99)):**
+3. **Kịch bản khởi chạy máy trạm Windows ([scripts/dev-local.ps1](../../../scripts/dev-local.ps1#L91-L99)):**
    Tự động kiểm tra cổng `6379`, cài đặt gói `Redis.Redis` qua `winget` nếu máy chưa có, bật dịch vụ và đợi `Wait-Port 6379 "Redis"`.
-4. **Tài liệu Hạ tầng ([workspace/src/infra/README.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/README.md#L65)):**
+4. **Tài liệu Hạ tầng ([src/infra/README.md](../../../src/infra/README.md#L65)):**
    Ghi nhận rõ ràng lộ trình:
    `| redis | 6379 | Booking hold/cache later |`
 
 #### 5.2. Hiện trạng trong Mã nguồn C# (`.NET 10`) bản MVP 2.0
-- Kiểm tra tệp quản lý thư viện tập trung [workspace/Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/Directory.Packages.props) và toàn bộ mã nguồn của 6 Microservices cùng `BusTicketPlatform.Gateway`:
+- Kiểm tra tệp quản lý thư viện tập trung [Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/Directory.Packages.props) và toàn bộ mã nguồn của 6 Microservices cùng `BusTicketPlatform.Gateway`:
   - **Không có** thư viện `StackExchange.Redis` hay `Microsoft.Extensions.Caching.StackExchangeRedis`.
   - **Không có** biến môi trường `ConnectionStrings__Redis` nào được truyền vào các container API trong `docker-compose.production.yml`, và **chưa có bất kỳ dòng code C# nào mở kết nối tới cổng `6379` trong bản MVP hiện tại**.
 - **Tại sao điều này hoàn toàn nhất quán với thiết kế hệ thống?**

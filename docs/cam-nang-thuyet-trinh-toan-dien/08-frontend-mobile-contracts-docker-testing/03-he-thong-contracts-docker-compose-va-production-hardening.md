@@ -12,7 +12,7 @@ Trong một dự án lớn gồm 6 Microservices C#, 3 cổng Web React 19 và 1
 1. Nhóm Backend (`BE-1`, `BE-2`) cặm cụi viết Entity, Database, Controller mất 3 tuần. Trong suốt 3 tuần đó, nhóm Frontend (`FE`) và Mobile (`MOBILE`) ngồi chơi hoặc tự bịa ra JSON kiểu `{ user_name: "A", total_price: 150000 }`.
 2. Đến tuần thứ 4 ghép hệ thống, Backend trả về `{ fullName: "A", total: 150000, currency: "VND" }`, còn sự kiện bắn qua RabbitMQ từ `Booking` gửi `booking_id` nhưng `Payment` lại đọc `bookingId`! Cả nhóm rơi vào cảnh sửa đi sửa lại trong hoảng loạn ngay sát ngày nộp bài.
 
-Để triệt tiêu hoàn toàn rủi ro này, dự án **BLUE** áp dụng triết lý **Executable Contract-First Development** được định nghĩa tại [docs/contracts/README.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/contracts/README.md):
+Để triệt tiêu hoàn toàn rủi ro này, dự án **BLUE** áp dụng triết lý **Executable Contract-First Development** được định nghĩa tại [docs/contracts/README.md](../../contracts/README.md):
 
 > *"Detailed Design giải thích ngữ nghĩa nghiệp vụ (semantics); còn các tệp hợp đồng đọc được bằng máy (machine-readable contracts) trong `docs/contracts/` là nguồn chân lý tối cao quyết định tên đường dẫn, tên trường JSON và cấu trúc thông điệp sự kiện."*
 
@@ -51,7 +51,7 @@ Hãy hiểu rõ vai trò cụ thể của từng tệp đối với người m�
    - Nếu OpenAPI là bản hợp đồng cho giao tiếp **hỏi-đáp trực tiếp (HTTP)**, thì **AsyncAPI** chính là bản hợp đồng cho giao tiếp **bất đồng bộ hướng sự kiện (Event-Driven Messaging)** qua RabbitMQ!
    - Tệp này khóa chặt **20 kênh và thao tác gửi thông điệp (`action: send`)** giữa 6 Microservices (ví dụ: khi `Transport` xuất bản chuyến xe `TripPublished`, `Booking` phải lắng nghe đúng routing key nào để tạo tồn kho ghế `TripInventoryReady`; khi `Payment` thu tiền xong phát `PaymentSucceeded`, cả `Booking`, `Notification` và `Reporting` cùng tiêu thụ ra sao).
 
-3. **JSON Schema Draft 2020-12 ([docs/contracts/schemas/platform-message.schema.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/contracts/schemas/platform-message.schema.json)):**
+3. **JSON Schema Draft 2020-12 ([docs/contracts/schemas/platform-message.schema.json](../../contracts/schemas/platform-message.schema.json)):**
    - Đây là "máy soi hải quan" chạy ngay trong lúc kiểm thử Runtime! Tệp định nghĩa phong bì chuẩn `EventEnvelope` cho cả 20 loại thông điệp thông qua cấu trúc `oneOf`:
      ```json
      "EventEnvelope": {
@@ -77,7 +77,7 @@ Hãy hiểu rõ vai trò cụ thể của từng tệp đối với người m�
 
 ---
 
-## 2. Nghệ Thuật Docker Compose Multi-File Overlays Trong `workspace/src/infra/`
+## 2. Nghệ Thuật Docker Compose Multi-File Overlays Trong `src/infra/`
 
 ### 2.1. Tại Sao Phải Chia Thành 5 File `docker-compose*.yml` Thay Vì Viết Chung 1 File Khổng Lồ?
 
@@ -112,7 +112,7 @@ flowchart LR
 
 ### 2.2. Giải Phẫu Từng Lớp Overlay Thực Tế
 
-#### Lớp 1: Hạ tầng nền tảng ([workspace/src/infra/docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml))
+#### Lớp 1: Hạ tầng nền tảng ([src/infra/docker-compose.yml](../../../src/infra/docker-compose.yml))
 Lớp gốc này khởi tạo mạng cầu nối riêng `platform` và 7 dịch vụ nền tảng, tất cả đều có **`healthcheck` thực chất** (không dùng kiểu `depends_on` mù quáng chỉ kiểm tra container vừa bật mà dịch vụ bên trong chưa sẵn sàng nhận kết nối!):
 1. **`postgres` (`postgres:17-alpine`):** Kiểm tra sức khỏe bằng `pg_isready -U platform -d postgres`.
 2. **`db-bootstrap` (Container khởi tạo 6 Database tự động rồi tự tắt):**
@@ -138,7 +138,7 @@ Lớp gốc này khởi tạo mạng cầu nối riêng `platform` và 7 dịch 
 
 ---
 
-#### Lớp 2: Dàn nhạc Ứng dụng 10 Containers ([workspace/src/infra/docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml))
+#### Lớp 2: Dàn nhạc Ứng dụng 10 Containers ([src/infra/docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml))
 Khi ghép thêm `-f docker-compose.apps.yml`, tệp sử dụng kỹ thuật **YAML Extension Anchor (`x-api: &api` và `&api-env`)** để khai báo cấu hình chuẩn một lần duy nhất rồi tái sử dụng (`<<: *api`) cho cả 6 Microservices (`identity:5081`, `transport:5082`, `booking:5083`, `payment:5084`, `notification:5085`, `reporting:5086`) và `gateway:5080`:
 - Mỗi service chỉ truyền khác nhau đúng đối số `args.PROJECT` vào chung một `api.Dockerfile` và chuỗi kết nối `ConnectionStrings__<Service>` trỏ về **database riêng của chính nó** (tuân thủ nghiêm ngặt mẫu *Database-per-Service*).
 - **`gateway` (cổng `5080`)** khai báo `depends_on` với điều kiện `condition: service_healthy` lên toàn bộ 6 Microservices con (mỗi service tự kiểm tra qua `curl -fsS http://127.0.0.1:8080/live`). Chỉ khi cả 6 mảnh ghép nghiệp vụ đều báo xanh, YARP Gateway mới mở cửa đón lưu lượng từ 3 container giao diện `customer-web` (`5173`), `operator-web` (`5174`) và `admin-web` (`5175`)!
@@ -146,8 +146,8 @@ Khi ghép thêm `-f docker-compose.apps.yml`, tệp sử dụng kỹ thuật **Y
 ---
 
 #### Lớp 3: Tích hợp Thanh toán SePay Live & Né Xung Đột Cổng Windows (`docker-compose.sepay.yml` & `docker-compose.sepay-local.yml`)
-- **[docker-compose.sepay.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.sepay.yml):** Chỉ với 21 dòng ngắn gọn, tệp chuyển biến biên dịch `API_MODE: live` cho cả 3 cổng `customer-web`, `operator-web`, `admin-web` và đặt `PAYMENT_PROVIDER: sepay`, biến cả 3 giao diện thành hệ thống chạy dữ liệu sống 100% nối chung vào một Backend thật.
-- **[docker-compose.sepay-local.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.sepay-local.yml):**
+- **[docker-compose.sepay.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/src/infra/docker-compose.sepay.yml):** Chỉ với 21 dòng ngắn gọn, tệp chuyển biến biên dịch `API_MODE: live` cho cả 3 cổng `customer-web`, `operator-web`, `admin-web` và đặt `PAYMENT_PROVIDER: sepay`, biến cả 3 giao diện thành hệ thống chạy dữ liệu sống 100% nối chung vào một Backend thật.
+- **[docker-compose.sepay-local.yml](../../../src/infra/docker-compose.sepay-local.yml):**
   ```yaml
   # Avoid the Windows PostgreSQL/RabbitMQ services while using Docker's isolated platform databases.
   services:
@@ -166,15 +166,15 @@ Khi ghép thêm `-f docker-compose.apps.yml`, tệp sử dụng kỹ thuật **Y
 
 ### 3.1. `api.Dockerfile` — Đóng Gói 7 Dịch Vụ .NET 10 Chỉ Với 1 File Duy Nhất
 
-Hãy đọc toàn bộ 20 dòng chuẩn mực của [workspace/src/infra/docker/api.Dockerfile](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker/api.Dockerfile):
+Hãy đọc toàn bộ 20 dòng chuẩn mực của [src/infra/docker/api.Dockerfile](../../../src/infra/docker/api.Dockerfile):
 
 ```dockerfile
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY workspace/Directory.Build.props workspace/Directory.Packages.props workspace/BusTicketPlatform.sln ./workspace/
-COPY workspace/src ./workspace/src
+COPY Directory.Build.props Directory.Packages.props BusTicketPlatform.sln ./
+COPY src ./src
 COPY docs ./docs
-WORKDIR /src/workspace
+WORKDIR /src
 ARG PROJECT
 RUN dotnet restore "$PROJECT"
 RUN dotnet publish "$PROJECT" -c Release -o /out --no-restore
@@ -202,7 +202,7 @@ Tại sao file này lại được đánh giá chuẩn mực Production?
 
 ### 3.2. `web/Dockerfile` & `docker/nginx.conf` — Phục Vụ SPA Tĩnh Siêu Nhẹ & Bảo Vệ Đường Dẫn Webhook
 
-Hãy xem [workspace/src/apps/web/Dockerfile](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/Dockerfile):
+Hãy xem [src/apps/web/Dockerfile](../../../src/apps/web/Dockerfile):
 
 ```dockerfile
 FROM node:24.22.0-alpine AS build
@@ -236,7 +236,7 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
 Hãy chú ý những chi tiết kỹ thuật đắt giá:
 1. **Tận dụng bộ nhớ đệm lớp Docker (Layer Caching):** File chép riêng `package.json pnpm-lock.yaml .npmrc` và chạy `pnpm install --frozen-lockfile` **trước khi** `COPY . .`. Nhờ vậy, nếu bạn chỉ sửa giao diện `.tsx` mà không cài thêm thư viện mới, Docker tái sử dụng ngay lớp `node_modules` đã cache, giảm thời gian build từ vài phút xuống còn vài giây! Cờ `--frozen-lockfile` cấm tuyệt đối việc tự ý đổi phiên bản thư viện lúc build, còn `ENV HUSKY=0` tắt Git hooks không cần thiết trong môi trường container không có `.git`.
 2. **Dùng `nginxinc/nginx-unprivileged:1.27-alpine`:** Khác với ảnh `nginx:alpine` thông thường chạy master process bằng `root` ở cổng `80`, bản `nginx-unprivileged` chính chủ của F5/NGINX chạy hoàn toàn dưới tài khoản `nginx` (UID `101`) ở cổng `8080`!
-3. **Cấu hình định tuyến thông minh trong [docker/nginx.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docker/nginx.conf):**
+3. **Cấu hình định tuyến thông minh trong [docker/nginx.conf](../../../src/apps/web/docker/nginx.conf):**
    - **Header bảo mật cứng:** Tự động gắn `server_tokens off;` (ẩn phiên bản Nginx), `X-Content-Type-Options: "nosniff"`, `X-Frame-Options: "DENY"` (chống nhúng iframe Clickjacking) và `Referrer-Policy: "strict-origin-when-cross-origin"`.
    - **Chuyển tiếp cùng Origin cho API & SePay IPN:**
      ```nginx
@@ -262,7 +262,7 @@ Hãy chú ý những chi tiết kỹ thuật đắt giá:
 
 ### 4.1. Sáu Lớp Khiên Phòng Thủ Chiều Sâu Trong `docker-compose.production.yml`
 
-Hãy xem khối `x-api-hardening` và cấu hình dịch vụ trong [workspace/src/infra/docker-compose.production.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.production.yml):
+Hãy xem khối `x-api-hardening` và cấu hình dịch vụ trong [src/infra/docker-compose.production.yml](../../../src/infra/docker-compose.production.yml):
 
 ```yaml
 x-api-hardening: &api-hardening
@@ -300,7 +300,7 @@ Nếu Hội đồng hỏi: *"Bản Docker Production của nhóm khác gì bản
 
 ### 4.2. Cổng Gác Cấu Hình Trước Khi Triển Khai (`test-production-config.ps1`)
 
-Con người luôn có thể mắc sai lầm khi soạn file `.env` trên máy chủ (ví dụ lười đặt mật khẩu lại gõ `POSTGRES_PASSWORD=postgres` hoặc quên bật `https://`). Vì vậy, dự án xây dựng kịch bản kiểm định tự động [workspace/scripts/test-production-config.ps1](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/scripts/test-production-config.ps1) làm cổng gác bắt buộc trước khi triển khai:
+Con người luôn có thể mắc sai lầm khi soạn file `.env` trên máy chủ (ví dụ lười đặt mật khẩu lại gõ `POSTGRES_PASSWORD=postgres` hoặc quên bật `https://`). Vì vậy, dự án xây dựng kịch bản kiểm định tự động [scripts/test-production-config.ps1](../../../scripts/test-production-config.ps1) làm cổng gác bắt buộc trước khi triển khai:
 
 ```powershell
 $secretNames = @('POSTGRES_PASSWORD', 'RABBITMQ_PASSWORD', 'JWT_SIGNING_KEY', 'SMTP_PASSWORD', 'SEPAY_IPN_SECRET_KEY')
@@ -331,7 +331,7 @@ Trong vận hành cơ sở dữ liệu thực tế có một câu châm ngôn n�
 
 Trong `docker-compose.production.yml`, dự án tích hợp sẵn 2 dịch vụ vận hành thuộc `profiles: [ops]`: `pg-backup` và `pg-restore-verify`. Hãy mổ xẻ 2 kịch bản shell đứng sau chúng!
 
-### 5.1. Sao lưu đồng bộ 6 Database kèm chữ ký băm toàn vẹn ([postgres-backup.sh](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker/postgres-backup.sh))
+### 5.1. Sao lưu đồng bộ 6 Database kèm chữ ký băm toàn vẹn ([postgres-backup.sh](../../../src/infra/docker/postgres-backup.sh))
 
 ```sh
 #!/bin/sh
@@ -355,7 +355,7 @@ echo "Backup completed: $target"
 
 ---
 
-### 5.2. Diễn tập khôi phục tự động không xâm lấn ([postgres-restore-verify.sh](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker/postgres-restore-verify.sh))
+### 5.2. Diễn tập khôi phục tự động không xâm lấn ([postgres-restore-verify.sh](../../../src/infra/docker/postgres-restore-verify.sh))
 
 ```sh
 #!/bin/sh
@@ -411,11 +411,11 @@ Quy trình này chứng minh thực nghiệm rằng: (1) tệp sao lưu không b
 
 ## 7. Sổ Tay Vận Hành Thực Chiến (DevOps Runbook): Từ Máy Cá Nhân Đến Cloudflare Tunnel & Sao Lưu DB
 
-Để bất kỳ thành viên nào trong nhóm (hoặc Giảng viên chấm bài) cũng có thể dựng hệ thống chuẩn xác ngay lần gõ lệnh đầu tiên, phần này tổng hợp đầy đủ **4 kịch bản vận hành chuẩn** từ `workspace/src/infra/`:
+Để bất kỳ thành viên nào trong nhóm (hoặc Giảng viên chấm bài) cũng có thể dựng hệ thống chuẩn xác ngay lần gõ lệnh đầu tiên, phần này tổng hợp đầy đủ **4 kịch bản vận hành chuẩn** từ `src/infra/`:
 
 ### 7.1. Kịch bản 1: Chỉ bật Hạ tầng Nền (Khi đang lập trình nóng C# & Vite trên Host)
 ```powershell
-cd workspace/src/infra
+cd src/infra
 docker compose -f docker-compose.yml up -d --wait
 ```
 - Lệnh `--wait` của Docker Compose hiện đại sẽ đứng đợi cho đến khi toàn bộ `healthcheck` của `postgres`, `db-bootstrap` (`/tmp/bootstrap-ok`), `rabbitmq`, `redis`, `mailpit` đều chuyển sang trạng thái **`healthy`**, sau đó bạn mở Visual Studio / Rider hoặc chạy `npm run dev:customer` trên máy thật là kết nối thông suốt ngay!
@@ -428,7 +428,7 @@ docker compose -f docker-compose.yml up -d --wait
 
 ### 7.2. Kịch bản 2: Dựng Full-Stack 17 Containers Trình Diễn Cục Bộ
 ```powershell
-cd workspace/src/infra
+cd src/infra
 docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build --wait
 ```
 Bảng phân bổ địa chỉ cổng khi chạy Full-Stack Demo:
@@ -465,7 +465,7 @@ sequenceDiagram
 
 Lệnh khởi chạy xếp chồng 4 tệp Compose (tự động né các cổng `5432/5672/6379` đang bị dịch vụ Windows chiếm giữ):
 ```powershell
-cd workspace/src/infra
+cd src/infra
 docker compose `
   -f docker-compose.yml `
   -f docker-compose.apps.yml `
@@ -481,13 +481,13 @@ Nhờ cấu hình `location = /integrations/payments/sepay/ipn` và `location = 
 
 1. **Chạy cổng gác thẩm định cấu hình Production trước giờ triển khai:**
    ```powershell
-   powershell -File workspace/scripts/test-production-config.ps1 -EnvFile .env.production
+   powershell -File scripts/test-production-config.ps1 -EnvFile .env.production
    ```
    Chỉ khi màn hình hiện dòng chữ xanh lá **`Production configuration gate passed.`**, hệ thống mới đủ điều kiện an toàn để chạy chồng lớp `docker-compose.production.yml`.
 
 2. **Thực thi sao lưu nóng toàn bộ 6 cơ sở dữ liệu (`profile ops`):**
    ```powershell
-   cd workspace/src/infra
+   cd src/infra
    docker compose -f docker-compose.yml -f docker-compose.apps.yml -f docker-compose.production.yml `
      --profile ops run --rm pg-backup
    ```

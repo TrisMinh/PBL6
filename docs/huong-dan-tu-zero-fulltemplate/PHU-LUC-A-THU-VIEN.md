@@ -1,6 +1,6 @@
 # Phụ lục A — Thư viện và phiên bản
 
-Nguồn quyết định là `workspace/Directory.Packages.props`, các `package.json` và `package-lock.json` của branch `fulltemplate` tại `deda437`.
+Nguồn quyết định là `Directory.Packages.props`, các `package.json` và `package-lock.json` của branch `fulltemplate` tại `deda437`.
 
 ## .NET production
 

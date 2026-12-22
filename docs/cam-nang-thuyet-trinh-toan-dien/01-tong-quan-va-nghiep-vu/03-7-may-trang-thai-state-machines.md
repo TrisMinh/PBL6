@@ -1,7 +1,7 @@
 # Chương 03 — Lý Thuyết & Giải Phẫu Chi Tiết 7 Máy Trạng Thái Hữu Hạn (Finite State Machines)
 
 > **Thuộc bộ tài liệu:** Cẩm Nang Thuyết Trình Toàn Diện — Dự án **BLUE Bus Ticket Platform (PBL6)**  
-> **Tài liệu nguồn đối chiếu:** [06-yeu-cau-trang-thai.md](../../../srs/v2/06-yeu-cau-trang-thai.md) · [11-phu-luc.md](../../../srs/v2/11-phu-luc.md) · [001_initial.sql (Booking)](../../../database/booking/001_initial.sql) · [001_initial.sql (Payment)](../../../database/payment/001_initial.sql) · [001_initial.sql (Transport)](../../../database/transport/001_initial.sql)
+> **Tài liệu nguồn đối chiếu:** [06-yeu-cau-trang-thai.md](../../srs/v2/06-yeu-cau-trang-thai.md) · [11-phu-luc.md](../../srs/v2/11-phu-luc.md) · [001_initial.sql (Booking)](../../database/booking/001_initial.sql) · [001_initial.sql (Payment)](../../database/payment/001_initial.sql) · [001_initial.sql (Transport)](../../database/transport/001_initial.sql)
 
 ---
 
@@ -44,7 +44,7 @@ Thay vì dùng hàng loạt cờ boolean rời rạc, **Máy trạng thái hữu
 
 ### 1.3. Kiến Trúc Phòng Thủ 3 Lớp Cho Máy Trạng Thái Trong BLUE
 
-Để đảm bảo không một lỗi lập trình hay cuộc tấn công đồng thời (Race Condition) nào phá vỡ được FSM, dự án BLUE triển khai **3 lớp khóa bảo vệ đồng tâm** ([06-yeu-cau-trang-thai.md mục 6.8](../../../srs/v2/06-yeu-cau-trang-thai.md#L135-L142)):
+Để đảm bảo không một lỗi lập trình hay cuộc tấn công đồng thời (Race Condition) nào phá vỡ được FSM, dự án BLUE triển khai **3 lớp khóa bảo vệ đồng tâm** ([06-yeu-cau-trang-thai.md mục 6.8](../../srs/v2/06-yeu-cau-trang-thai.md#L135-L142)):
 
 - **Lớp 1 — Application Guard & Optimistic Concurrency (`row_version`):** Trước khi chuyển trạng thái, tầng Application kiểm tra quyền `Actor`, kiểm tra trạng thái nguồn hiện tại (`if (ticket.Status != "ISSUED") return InvalidStateTransition()`) và kiểm tra phiên bản chống ghi đè đồng thời `row_version == expectedVersion`. Khi cập nhật SQL, hệ thống luôn kèm điều kiện `WHERE id = @id AND status = @expectedOldStatus AND row_version = @ver` đồng thời tăng `row_version = row_version + 1`.
 - **Lớp 2 — Ràng buộc Bất biến Cứng trong PostgreSQL (`CHECK` Constraints):** Đây là bức tường thép cuối cùng! Không chỉ kiểm tra tên trạng thái (`status IN (...)`), các bảng SQL của BLUE còn kiểm tra **bất biến chéo giữa cột `status` với các cột mốc thời gian và khóa sở hữu** (ví dụ: ở trạng thái `PAID` thì bắt buộc `paid_at IS NOT NULL AND cancelled_at IS NULL`). Dù ai đó viết nhầm code C# cập nhật thiếu `paid_at` hoặc đẩy đơn `PAY_LATER` sang `REFUNDED`, PostgreSQL sẽ lập tức hủy bỏ Transaction!
@@ -151,7 +151,7 @@ stateDiagram-v2
    - **Cấm `BOOKED -> AVAILABLE` do hết TTL Cache (`BR-SEAT-024`):** Một khi ghế đã `BOOKED`, dù Redis có khởi động lại hay `SeatHold` cũ đã quá 10 phút từ lâu, ghế `BOOKED` tuyệt đối bất khả xâm phạm!
 
 #### Ràng buộc bất biến "Thép" trong PostgreSQL (`ck_trip_seat_owner`)
-Hãy chiêm ngưỡng đoạn SQL tại dòng 48–53 của [001_initial.sql (Booking)](../../../database/booking/001_initial.sql#L48-L53) — đây là đoạn code SQL đáng tự hào nhất khi trình chiếu trước hội đồng:
+Hãy chiêm ngưỡng đoạn SQL tại dòng 48–53 của [001_initial.sql (Booking)](../../database/booking/001_initial.sql#L48-L53) — đây là đoạn code SQL đáng tự hào nhất khi trình chiếu trước hội đồng:
 
 ```sql
 constraint ck_trip_seat_owner check (
@@ -250,7 +250,7 @@ stateDiagram-v2
 3. **Các chuyển đổi bị cấm & Ràng buộc SQL kiểm chứng chéo:**
    - **Cấm sửa hành khách/ghế khi đã `PAID` hoặc `CONFIRMED` (`BR-BOOK-008`):** Đã chốt hợp đồng vận chuyển thì không được lén đổi tên người đi hay đổi mã ghế trực tiếp trên đơn.
    - **Cấm hồi sinh đơn `EXPIRED`:** Nếu đơn đã sang `EXPIRED` mà tiền ngân hàng về trễ, hệ thống **không đẩy ngược `EXPIRED -> PAID`** mà giữ nguyên `EXPIRED` và phát lệnh hoàn tiền bù trừ (`PAYMENT_AFTER_BOOKING_CLOSED`).
-   - **Ràng buộc SQL phân luồng tuyệt đối trong `booking_db.bookings` ([001_initial.sql dòng 142–154](../../../database/booking/001_initial.sql#L142-L154)):**
+   - **Ràng buộc SQL phân luồng tuyệt đối trong `booking_db.bookings` ([001_initial.sql dòng 142–154](../../database/booking/001_initial.sql#L142-L154)):**
      ```sql
      constraint ck_bookings_channel_status check (
        (payment_channel = 'PREPAID' and status in ('PENDING_PAYMENT','PAID','EXPIRED','CANCELLED','REFUND_PENDING','REFUNDED','COMPLETED'))
@@ -357,7 +357,7 @@ Hãy nhìn vào sơ đồ trên: Từ điểm gốc `ISSUED`, tấm vé chỉ c�
    - **Điểm dừng theo kênh hợp đồng:**
      - Nếu vé là **`PAY_LATER`**: Vòng đời kết thúc ngay tại **`CANCELLED`**!
      - Nếu vé là **`PREPAID`** và có tiền hoàn: Sau khi `Payment Service` hoàn tiền thành công, vé tiến thêm bước cuối cùng sang **`REFUNDED`**.
-   - Điều này được khóa cứng bằng ràng buộc SQL `ck_tickets_refund_channel` trong [001_initial.sql (Booking) dòng 221–223](../../../database/booking/001_initial.sql#L221-L223):
+   - Điều này được khóa cứng bằng ràng buộc SQL `ck_tickets_refund_channel` trong [001_initial.sql (Booking) dòng 221–223](../../database/booking/001_initial.sql#L221-L223):
      ```sql
      constraint ck_tickets_refund_channel check (
        payment_channel = 'PREPAID' or status <> 'REFUNDED'

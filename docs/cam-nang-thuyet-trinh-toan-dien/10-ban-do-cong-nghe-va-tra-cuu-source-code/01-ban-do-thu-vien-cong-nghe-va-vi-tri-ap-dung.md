@@ -8,11 +8,11 @@ Tài liệu này cung cấp bản đồ tham chiếu kỹ thuật toàn diện t
 
 Trước khi đi vào từng thư viện, hệ thống khóa chặt phiên bản SDK và gói phụ thuộc thông qua 3 chốt chặn cấu hình gốc:
 
-1. **Khóa phiên bản .NET 10 SDK** tại [global.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/global.json#L1-L6): ép trình biên dịch `dotnet` sử dụng SDK `10.0.401` với chính sách `latestPatch`.
-2. **Cấu hình biên dịch MSBuild toàn cục & Central Package Management (CPM)** tại [Directory.Build.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/Directory.Build.props#L1-L20):
+1. **Khóa phiên bản .NET 10 SDK** tại [global.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/global.json#L1-L6): ép trình biên dịch `dotnet` sử dụng SDK `10.0.401` với chính sách `latestPatch`.
+2. **Cấu hình biên dịch MSBuild toàn cục & Central Package Management (CPM)** tại [Directory.Build.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/Directory.Build.props#L1-L20):
 
 ```xml
-<!-- workspace/Directory.Build.props:1-15 -->
+<!-- Directory.Build.props:1-15 -->
 <Project>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -30,7 +30,7 @@ Trước khi đi vào từng thư viện, hệ thống khóa chặt phiên bản
   </PropertyGroup>
 ```
 
-- **`ManagePackageVersionsCentrally=true` & `CentralPackageTransitivePinningEnabled=true`**: Mọi file `.csproj` con (ví dụ `BusTicketPlatform.Booking.Infrastructure.csproj`) chỉ khai báo `<PackageReference Include="Npgsql" />` **không kèm số phiên bản**. Toàn bộ đồ thị phụ thuộc NuGet (kể cả gói bắc cầu - transitive dependencies) bị ghim cứng tại một nguồn sự thật duy nhất là [Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/Directory.Packages.props#L1-L31), triệt tiêu hoàn toàn lỗi *Diamond Dependency Version Skew* giữa 6 microservices.
+- **`ManagePackageVersionsCentrally=true` & `CentralPackageTransitivePinningEnabled=true`**: Mọi file `.csproj` con (ví dụ `BusTicketPlatform.Booking.Infrastructure.csproj`) chỉ khai báo `<PackageReference Include="Npgsql" />` **không kèm số phiên bản**. Toàn bộ đồ thị phụ thuộc NuGet (kể cả gói bắc cầu - transitive dependencies) bị ghim cứng tại một nguồn sự thật duy nhất là [Directory.Packages.props](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/Directory.Packages.props#L1-L31), triệt tiêu hoàn toàn lỗi *Diamond Dependency Version Skew* giữa 6 microservices.
 - **`TreatWarningsAsErrors=true` + `Nullable=enable` + `Deterministic=true`**: Mọi cảnh báo null-dereference (`CS8600`–`CS8625`) hoặc vi phạm Roslyn Analyzer đều làm gãy quá trình build ngay tức khắc; binary `.dll` sinh ra có byte-for-byte hash đồng nhất trên mọi máy CI/CD.
 
 ```mermaid
@@ -84,7 +84,7 @@ Bảng dưới đây ánh xạ chính xác **100% công nghệ, gói thư viện
 | **`Microsoft.Extensions.Diagnostics.HealthChecks`** | `10.0.0` | Cơ chế thăm dò sức khỏe phân tách 3 cổng `/live`, `/ready` (chạy `SELECT 1` xuống Postgres) và `/startup` cho Docker/K8s orchestrator | `BuildingBlocks.AspNetCore`, Gateway & 6 Services | `HealthEndpointExtensions.cs` (`MapPlatformHealth`), `PostgresHealthCheck.cs` tại cả 6 `*.Infrastructure`, `Booking.Api/Program.cs` (dòng 21–23, 44) |
 | **`Microsoft.Extensions.Hosting`** | `10.0.0` | Quản lý vòng đời tiến trình (`IHostedService` cho DB Migration tuần tự trước Kestrel; `BackgroundService` cho Outbox Dispatcher & Event Consumer) | `BuildingBlocks.Messaging` & 6 `*.Infrastructure` | `SqlBaselineHostedService.cs` (dòng 5–10), `OutboxDispatchHostedService.cs` (dòng 7–35), `IntegrationEventConsumerHost.cs` (dòng 35–101) |
 | **`Microsoft.AspNetCore.RateLimiting`** *(Built-in .NET 10)* | `10.0.0` (Framework) | Thuật toán giới hạn tần suất cửa sổ cố định (`FixedWindowLimiter`) chống vét cạn mã đặt vé và spam form liên hệ, trả HTTP `429` | `Booking.Api`, `Notification.Api` | `Booking.Api/Program.cs` (`AddFixedWindowLimiter("ticket-lookup")` dòng 26–34), `BookingEndpoints.cs` (dòng 52), `Notification.Api/Program.cs` (`"customer-requests"` dòng 20–24, 33–34) |
-| **`System.Security.Cryptography`** *(Built-in .NET 10)* | `10.0.0` (BCL) | Mật mã học cấp thấp không cấp phát đối tượng trung gian: `HMACSHA256`, `HMACSHA512`, `SHA256`, `RandomNumberGenerator`, `CryptographicOperations.FixedTimeEquals` | `BuildingBlocks`, `Identity`, `Booking`, `Payment` | `TicketLookupToken.cs` (dòng 15, 22, 34–35), `TicketQr.cs` (dòng 39, 43), `VnPayCheckout.cs` (dòng 78, 90), `PlatformHttp.cs` (dòng 71), `BookingService.cs` (dòng 125, 791) |
+| **`System.Security.Cryptography`** *(Built-in .NET 10)* | `10.0.0` (BCL) | Mật mã học cấp thấp không cấp phát đối tượng trung gian: `HMACSHA256`, `HMACSHA512`, `SHA256`, `RandomNumberGenerator`, `CryptographicOperations.FixedTimeEquals` | `BuildingBlocks`, `Identity`, `Booking`, `Payment` | `TicketLookupToken.cs` (dòng 15, 22, 34–35), `TicketQr.cs` (dòng 39, 43), `PlatformHttp.cs` (dòng 71), `BookingService.cs` (dòng 125, 791) |
 | **`System.Buffers.Binary.BinaryPrimitives`** *(Built-in .NET 10)* | `10.0.0` (BCL) | Đọc/ghi số nguyên 64-bit theo thứ tự byte mạng (Big-Endian) trực tiếp lên vùng nhớ `Span<byte>` không tạo mảng phụ | `BusTicketPlatform.Booking.Application` | `TicketLookupToken.cs` (`WriteInt64BigEndian` dòng 21, `ReadInt64BigEndian` dòng 36) |
 | **`System.Guid.CreateVersion7`** *(Built-in .NET 10)* | `10.0.0` (BCL) | Sinh định danh 128-bit chuẩn RFC 9562 (48-bit Unix timestamp ms đầu + 74-bit CSPRNG) giúp khóa chính B-Tree PostgreSQL tăng tuần tự, chống phân mảnh trang | `BusTicketPlatform.BuildingBlocks` | `UuidV7IdGenerator.cs` (`NewUuidV7` dòng 5), `InboxDeduper.cs` (dòng 29), `SePayPaymentStore.cs` (dòng 87) |
 | **`System.Net.Mail.SmtpClient`** *(Built-in .NET 10)* | `10.0.0` (BCL) | Gửi email mã xác thực OTP / đặt lại mật khẩu bất đồng bộ qua giao thức SMTP (`SendMailAsync`) tới Mailpit hoặc máy chủ SMTP thật | `BusTicketPlatform.Identity.Infrastructure` | `ChallengeNotifier.cs` (`ChallengeNotifier.NotifyAsync`, `MailMessage`, `SmtpClient` dòng 71–85) |
@@ -100,7 +100,7 @@ Bảng dưới đây ánh xạ chính xác **100% công nghệ, gói thư viện
 | **`Testcontainers.PostgreSql` & `Testcontainers.RabbitMq`** | `4.6.0` | Điều khiển Docker Engine API khởi chạy container `postgres:17-alpine` và `rabbitmq:4.1-management-alpine` cô lập cho từng bộ Integration Test | `Messaging.IntegrationTests` & 6 `*.Api.IntegrationTests` | `MessagingSmokeTests.cs` (`PostgreSqlBuilder`, `RabbitMqBuilder` dòng 17–36), `BookingFlowTests.cs` (`BookingPostgresFixture` dòng 20–41) |
 | **`Microsoft.AspNetCore.Mvc.Testing`** | `10.0.0` | Dựng máy chủ `TestServer` in-memory từ `Program` / Marker class, ghi đè DI (`ConfigureTestServices`) và cấp `HttpClient` gọi thẳng qua bộ nhớ RAM | Gateway & 6 `*.Api.IntegrationTests` | `BookingFlowTests.cs` (`WebApplicationFactory<Program>` dòng 23–39), `PaymentFlowTests.cs` (`WebApplicationFactory<PaymentApiMarker>` dòng 23–27) |
 | **`xunit` & `coverlet.collector`** | `2.9.3` / `6.0.4` | Khung thực thi Unit/Integration Test song song theo Collection (`ICollectionFixture`, `IAsyncLifetime`) và thu thập độ phủ nhánh mã IL | Toàn bộ `src/tests/**` | `MessagingSmokeTests.cs`, `LayerDependencyTests.cs`, `ContractGateTests.cs`, `BookingFlowTests.cs` |
-| **`Microsoft.Extensions.TimeProvider.Testing` & `SSH.NET`** | `10.0.0` / `2026.0.0` | Ghim sẵn phiên bản tập trung trong CPM để giả lập đồng hồ hệ thống định tính và hỗ trợ kết nối quản trị/tunnel từ xa khi cần mở rộng | `Directory.Packages.props` | `workspace/Directory.Packages.props` (dòng 6, 21 — dự phòng quản trị phiên bản tập trung) |
+| **`Microsoft.Extensions.TimeProvider.Testing` & `SSH.NET`** | `10.0.0` / `2026.0.0` | Ghim sẵn phiên bản tập trung trong CPM để giả lập đồng hồ hệ thống định tính và hỗ trợ kết nối quản trị/tunnel từ xa khi cần mở rộng | `Directory.Packages.props` | `Directory.Packages.props` (dòng 6, 21 — dự phòng quản trị phiên bản tập trung) |
 | **`React` + `Vite` + `React Router`** | `19.3.1` / `8.3.4` / `8.4.0` | Kiến trúc SPA (`ssr: false`) tốc độ cao, đóng gói đa cổng (`customer`, `operator`, `admin`) từ cùng codebase, nạp lười route modules và proxy `/api/v1` | `src/apps/web/package.json` | `src/apps/web/vite.config.ts` (dòng 6–72), `src/apps/web/react-router.config.ts` (dòng 3–11) |
 | **`@tanstack/react-query`** | `5.104.4` | Quản lý vòng đời bộ nhớ đệm dữ liệu máy chủ (Server State), tự động đánh dấu cũ (`staleTime: 30_000`), thử lại có kiểm soát và đồng bộ ngầm | `src/apps/web/package.json` | `src/apps/web/src/app/AppProviders.tsx` (`new QueryClient(...)`, `QueryClientProvider` dòng 41–58) |
 | **`zustand` + `zod` + `react-hook-form`** | `5.0.15` / `4.6.7` / `7.90.0` | Lưu trữ trạng thái nháp phía trình duyệt (`persist` middleware) kết hợp kiểm duyệt kiểu dữ liệu runtime chặt chẽ (`safeParse`, `.strict()`) | `src/apps/web/package.json` | `bookingDraftStore.ts` (`create`, `persist`, `persistedDraftSchema` dòng 1–80), `auth.schema.ts` (`loginSchema`, `registerSchema` dòng 1–45) |
@@ -118,7 +118,7 @@ Bảng dưới đây ánh xạ chính xác **100% công nghệ, gói thư viện
 Khác với việc dựng NGINX hay Kong tách rời khỏi hệ sinh thái .NET, dự án nhúng trực tiếp **YARP (Yet Another Reverse Proxy) 2.3.0** của Microsoft vào tiến trình `BusTicketPlatform.Gateway` chạy trên Kestrel:
 
 ```csharp
-// workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs:15-17, 166
+// src/gateway/BusTicketPlatform.Gateway/Program.cs:15-17, 166
 builder.Services.AddReverseProxy()
     .LoadFromConfig(
         builder.Configuration.GetSection("ReverseProxy"));
@@ -126,10 +126,10 @@ builder.Services.AddReverseProxy()
 app.MapReverseProxy();
 ```
 
-Và bảng định tuyến khai báo trong [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L18-L308):
+Và bảng định tuyến khai báo trong [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L18-L308):
 
 ```json
-// workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json:33-37, 268-272, 293-307
+// src/gateway/BusTicketPlatform.Gateway/appsettings.json:33-37, 268-272, 293-307
 "ReverseProxy": {
   "Routes": {
     "identity-operator-staff": {
@@ -173,7 +173,7 @@ Và bảng định tuyến khai báo trong [appsettings.json](file:///C:/Users/m
 Toàn bộ 6 tầng `*.Infrastructure` và `BuildingBlocks.Messaging` sử dụng **`Npgsql 10.0.0`** thuần túy (Raw ADO.NET) mà không qua Entity Framework Core hay Dapper. Điều này loại bỏ hoàn toàn chi phí Change Tracker snapshot, biên dịch Expression Tree lúc runtime và cho phép khai thác trực tiếp các tính năng đặc thù cấp thấp của PostgreSQL 17:
 
 ```csharp
-// workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs:14-28
+// src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs:14-28
 await using var connection = await OpenAsync(cancellationToken);
 await using var tx = await connection.BeginTransactionAsync(cancellationToken);
 await using (var transactionLock = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext(@txn))", connection, tx))
@@ -203,7 +203,7 @@ await using (var command = new NpgsqlCommand("SELECT " + PaymentCols + " FROM pa
 Dự án nâng cấp lên **`RabbitMQ.Client 7.1.2`** — bản đại tu kiến trúc lớn nhất của driver RabbitMQ trên .NET (loại bỏ hoàn toàn interface đồng bộ `IModel` cũ của nhánh `6.x` vốn dễ gây chặn luồng ThreadPool, thay thế bằng `IConnection` và `IChannel` bất đồng bộ 100% từ tầng `Socket` và trả về `ValueTask` / `Task`):
 
 ```csharp
-// workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs:17-23, 44-85, 87-108
+// src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs:17-23, 44-85, 87-108
 public static async Task<RabbitMqSmokeBus> ConnectAsync(string amqpUri, CancellationToken cancellationToken)
 {
     var factory = new ConnectionFactory { Uri = new Uri(amqpUri) };
@@ -277,7 +277,7 @@ public Task RejectAsync(ulong deliveryTag, bool requeue, CancellationToken cance
 Thay vì dùng `SHA256` (bị GPU RTX 4090 dò hàng chục tỷ hash/giây) hay `PBKDF2`/`BCrypt` truyền thống, `Identity.Infrastructure` tích hợp gói **`Konscious.Security.Cryptography.Argon2 1.3.1`** thực thi thuật toán chiến thắng cuộc thi Password Hashing Competition (RFC 9106) — biến thể lai **`Argon2id`**:
 
 ```csharp
-// workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs:8-40
+// src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs:8-40
 public sealed class Argon2PasswordHasher : IPasswordHasher
 {
     public string Hash(string password)
@@ -327,7 +327,7 @@ Hệ thống xác thực tách làm 2 nửa đối xứng rõ rệt giữa nơi 
 #### Nửa 1: Đóng gói và ký số JWS (`HS256`) tại `JwtTokenService.cs`
 
 ```csharp
-// workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs:21-57
+// src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs:21-57
 public sealed class JwtTokenService(IOptions<AuthenticationOptions> options) : ITokenService
 {
     public (string AccessToken, string RefreshTokenPlain, string RefreshTokenHash, int ExpiresIn) Issue(
@@ -364,12 +364,12 @@ public sealed class JwtTokenService(IOptions<AuthenticationOptions> options) : I
 
 #### Nửa 2: Xác thực chữ ký Stateless (`PlatformJwtExtensions`) kết hợp Kiểm tra thu hồi Stateful (`Identity.Api`)
 
-Tại 5 microservices nghiệp vụ (`Transport`, `Booking`, `Payment`, `Notification`, `Reporting`), hàm mở rộng [PlatformJwtExtensions.AddPlatformJwt](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs#L11-L39) cấu hình `JwtBearerHandler` xác thực hoàn toàn trên RAM (kiểm tra `ValidIssuer`, `ValidAudience`, chữ ký `SymmetricSecurityKey`, hạn dùng `exp`/`nbf` với dung sai lệch đồng hồ `ClockSkew = TimeSpan.FromSeconds(30)` thay vì mặc định 5 phút quá lỏng lẻo của .NET!).
+Tại 5 microservices nghiệp vụ (`Transport`, `Booking`, `Payment`, `Notification`, `Reporting`), hàm mở rộng [PlatformJwtExtensions.AddPlatformJwt](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs#L11-L39) cấu hình `JwtBearerHandler` xác thực hoàn toàn trên RAM (kiểm tra `ValidIssuer`, `ValidAudience`, chữ ký `SymmetricSecurityKey`, hạn dùng `exp`/`nbf` với dung sai lệch đồng hồ `ClockSkew = TimeSpan.FromSeconds(30)` thay vì mặc định 5 phút quá lỏng lẻo của .NET!).
 
 Riêng tại **`Identity.Api/Program.cs`**, pipeline gắn thêm sự kiện `JwtBearerEvents.OnTokenValidated` để chống kịch bản tài khoản vừa bị khóa hoặc đổi mật khẩu nhưng Access Token 15 phút vẫn còn hạn:
 
 ```csharp
-// workspace/src/services/identity/BusTicketPlatform.Identity.Api/Program.cs:44-67
+// src/services/identity/BusTicketPlatform.Identity.Api/Program.cs:44-67
 options.Events = new JwtBearerEvents
 {
     OnTokenValidated = async context =>
@@ -407,10 +407,10 @@ Dự án tận dụng tối đa các thư viện chuẩn tích hợp sẵn trong
 #### A. `Microsoft.AspNetCore.RateLimiting` — Cửa sổ cố định (`FixedWindowLimiter`) trên bộ nhớ Kestrel
 
 Được kích hoạt tại 2 bề mặt API công khai nhạy cảm nhất (không yêu cầu đăng nhập):
-- **Chống dò quét mã vé công khai** tại [Booking.Api/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Api/Program.cs#L26-L34) và gắn vào endpoint `POST /api/v1/tickets/lookup` (`BookingEndpoints.cs:52`):
+- **Chống dò quét mã vé công khai** tại [Booking.Api/Program.cs](../../../src/services/booking/BusTicketPlatform.Booking.Api/Program.cs#L26-L34) và gắn vào endpoint `POST /api/v1/tickets/lookup` (`BookingEndpoints.cs:52`):
 
 ```csharp
-// workspace/src/services/booking/BusTicketPlatform.Booking.Api/Program.cs:26-34
+// src/services/booking/BusTicketPlatform.Booking.Api/Program.cs:26-34
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -422,7 +422,7 @@ builder.Services.AddRateLimiter(options =>
 });
 ```
 
-- **Chống spam biểu mẫu hỗ trợ / đăng ký đối tác** tại [Notification.Api/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/notification/BusTicketPlatform.Notification.Api/Program.cs#L20-L35) (`PermitLimit = 30` mỗi phút trên chính sách `"customer-requests"`, gắn cho `/api/v1/customer-requests/support` và `/partner`).
+- **Chống spam biểu mẫu hỗ trợ / đăng ký đối tác** tại [Notification.Api/Program.cs](../../../src/services/notification/BusTicketPlatform.Notification.Api/Program.cs#L20-L35) (`PermitLimit = 30` mỗi phút trên chính sách `"customer-requests"`, gắn cho `/api/v1/customer-requests/support` và `/partner`).
 - Bên dưới CLR, `FixedWindowRateLimiter` sử dụng bộ đếm nguyên tử (`Interlocked` / spin-lock cực ngắn) và `Timer` nội bộ để cấp phát thẻ bài (`RateLimitLease`) trong vài chục nano-giây mà không cần chạm xuống cơ sở dữ liệu.
 
 #### B. Họ hàm mật mã One-Shot Static trong `System.Security.Cryptography`
@@ -432,14 +432,13 @@ Thay vì viết kiểu cũ `using var sha = SHA256.Create(); sha.ComputeHash(...
 | API tĩnh được gọi | Vị trí file & dòng code chính xác | Chức năng kỹ thuật cụ thể |
 | :--- | :--- | :--- |
 | `HMACSHA256.HashData(key, source, destination)` | `TicketLookupToken.cs:15, 22, 34` & `TicketQr.cs:43` | Dẫn xuất khóa con (`"blue-ticket-lookup-v1"u8`) và ký mã xác thực thông điệp 256-bit cho Token tra cứu vé không trạng thái & chuỗi mã QR vé `BT1.<ticketId>.<MAC>` |
-| `HMACSHA512.HashData(key, data)` | `VnPayCheckout.cs:78` | Ký chuỗi tham số query đã sắp xếp theo bảng chữ cái ASCII (`StringComparer.Ordinal`) tạo chữ ký `vnp_SecureHash` 512-bit (128 ký tự hex) chuẩn cổng VNPAY 2.1.0 |
 | `SHA256.HashData(...)` | `PlatformHttp.cs:71`, `BookingService.cs:791`, `IntegrationEventConsumerHost.cs:80`, `SePayPaymentStore.cs:46` | Băm body HTTP cho `Idempotency-Key` (`request_hash`), băm `HoldToken` trước khi lưu DB (chống lộ token nếu lộ bảng `seat_holds`), băm gói tin RabbitMQ cho `inbox_messages`, và giới hạn độ dài mã biên lai SePay |
 | `RandomNumberGenerator.GetBytes(32)` | `BookingService.cs:125`, `JwtTokenService.cs:55`, `Argon2PasswordHasher.cs:12` | Sinh chuỗi entropy mật mã 256-bit cho `SeatHold` token, `RefreshToken` và 128-bit Salt cho `Argon2id` |
-| `CryptographicOperations.FixedTimeEquals(a, b)` | `TicketLookupToken.cs:35`, `TicketQr.cs:39`, `VnPayCheckout.cs:90`, `Argon2PasswordHasher.cs:28` | Được đánh dấu `[MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]` bên trong BCL để trình biên dịch RyuJIT không bao giờ tối ưu hóa thành vòng lặp thoát sớm, triệt tiêu 100% Timing Side-Channel Attack |
+| `CryptographicOperations.FixedTimeEquals(a, b)` | `TicketLookupToken.cs:35`, `TicketQr.cs:39`, `Argon2PasswordHasher.cs:28` | Được đánh dấu `[MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]` bên trong BCL để trình biên dịch RyuJIT không bao giờ tối ưu hóa thành vòng lặp thoát sớm, triệt tiêu 100% Timing Side-Channel Attack |
 
 #### C. `System.Net.Mail.SmtpClient` kết hợp Hộp thư chụp nội bộ (`CapturingChallengeNotifier`)
 
-Trong [ChallengeNotifier.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/ChallengeNotifier.cs#L44-L90), lớp `ChallengeNotifier` giải quyết bài toán gửi mã OTP xác minh email / đặt lại mật khẩu ở cả 2 chế độ:
+Trong [ChallengeNotifier.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/ChallengeNotifier.cs#L44-L90), lớp `ChallengeNotifier` giải quyết bài toán gửi mã OTP xác minh email / đặt lại mật khẩu ở cả 2 chế độ:
 1. Nếu `CaptureChallenges = true`, lưu bản ghi `ChallengeNotice` vào 2 bảng băm đồng thời `ConcurrentDictionary<string, ChallengeNotice>` và `ConcurrentDictionary<Guid, ChallengeNotice>` để Integration Test có thể đọc mã OTP tức thì mà không cần dựng SMTP server giả.
 2. Nếu `SmtpOptions.Host` được cấu hình (ví dụ container `axllent/mailpit:v1.27` cổng `1025` trong `docker-compose.yml`), khởi tạo `MailMessage` và gọi `await client.SendMailAsync(message, cancellationToken)` qua TCP socket bất đồng bộ, bọc trong khối `try/catch` ghi `LogWarning` để sự cố mạng SMTP bên ngoài không làm rollback thay đổi trạng thái nghiệp vụ trong DB.
 
@@ -452,7 +451,7 @@ Dự án thiết lập hàng rào kiểm định tự động ở 3 cấp độ:
 #### 1. `NetArchTest.Rules 1.3.2` — Cổng kiểm soát phụ thuộc tầng Clean Architecture
 
 ```csharp
-// workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs:19-33
+// src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs:19-33
 [Theory]
 [MemberData(nameof(Services))]
 public void Domain_does_not_reference_host_stack(Type domainMarker, string service)
@@ -476,13 +475,13 @@ Bên dưới `Types.InAssembly(...)`, `NetArchTest` dùng thư viện `Mono.Ceci
 
 #### 2. `YamlDotNet 16.3.0` & `JsonSchema.Net 7.3.4` — Kiểm định AST cho OpenAPI 3.1, AsyncAPI 3.1 & Event Envelope
 
-- Tại [ContractGateTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/contracts/BusTicketPlatform.ContractTests/ContractGateTests.cs#L37-L83), `YamlDotNet` nạp toàn bộ đặc tả `platform-mvp.openapi.yaml` và `platform-mvp.asyncapi.yaml` lên cây đối tượng `YamlStream` -> `YamlMappingNode`, duyệt từng đường dẫn HTTP (`get`, `post`, `put`, `patch`, `delete`) để cưỡng chế 100% endpoint phải khai báo `responses.default.$ref == "#/components/responses/Error"`, đồng thời đảm bảo AsyncAPI có đúng 20 thao tác `send` hợp lệ.
-- Tại [MessageSchemaTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/contracts/BusTicketPlatform.ContractTests/MessageSchemaTests.cs#L9-L46) và `MessagingSmokeTests.cs:157-163`, `JsonSchema.FromFile(".../platform-message.schema.json")` kết hợp `schema.Evaluate(node, new EvaluationOptions { OutputFormat = OutputFormat.List })` kiểm tra từng gói tin xuất ra từ `RabbitMqSmokeBus` phải khớp tuyệt đối với lược đồ JSON Schema chuẩn.
+- Tại [ContractGateTests.cs](../../../src/tests/contracts/BusTicketPlatform.ContractTests/ContractGateTests.cs#L37-L83), `YamlDotNet` nạp toàn bộ đặc tả `platform-mvp.openapi.yaml` và `platform-mvp.asyncapi.yaml` lên cây đối tượng `YamlStream` -> `YamlMappingNode`, duyệt từng đường dẫn HTTP (`get`, `post`, `put`, `patch`, `delete`) để cưỡng chế 100% endpoint phải khai báo `responses.default.$ref == "#/components/responses/Error"`, đồng thời đảm bảo AsyncAPI có đúng 20 thao tác `send` hợp lệ.
+- Tại [MessageSchemaTests.cs](../../../src/tests/contracts/BusTicketPlatform.ContractTests/MessageSchemaTests.cs#L9-L46) và `MessagingSmokeTests.cs:157-163`, `JsonSchema.FromFile(".../platform-message.schema.json")` kết hợp `schema.Evaluate(node, new EvaluationOptions { OutputFormat = OutputFormat.List })` kiểm tra từng gói tin xuất ra từ `RabbitMqSmokeBus` phải khớp tuyệt đối với lược đồ JSON Schema chuẩn.
 
 #### 3. `Testcontainers 4.6.0` + `Microsoft.AspNetCore.Mvc.Testing 10.0.0` — Kiểm thử tích hợp không Mock DB/Broker
 
 ```csharp
-// workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/BookingFlowTests.cs:20-41
+// src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/BookingFlowTests.cs:20-41
 public sealed class BookingPostgresFixture : IAsyncLifetime
 {
     public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder()
@@ -516,24 +515,24 @@ Sự phối hợp giữa hai thư viện này giải quyết triệt để ngh�
 
 #### 1. `React 19.3.1` + `Vite 8.3.4` + `React Router 8.4.0` (Chế độ SPA Đa Cổng)
 
-Trong [react-router.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/react-router.config.ts#L3-L11) và [vite.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/vite.config.ts#L6-L72), ứng dụng cấu hình `ssr: false` để biên dịch thành Single-Page Application tĩnh gọn nhẹ, có thể đóng gói vào container `nginxinc/nginx-unprivileged:1.27-alpine` (`src/infra/docker/web.Dockerfile`). Biến môi trường lúc build `BLUE_APP_TARGET` được tiêm qua `define` của Vite thành hằng số tĩnh `import.meta.env.VITE_APP_TARGET`, cho phép Rollup/Rolldown của Vite 8 thực hiện *Dead-Code Elimination (Tree-Shaking)* tách riêng thư mục build cho `customer`, `operator` và `admin`, đồng thời `optimizeDeps.include` gom trước (pre-bundle) các icon `@phosphor-icons/react` và thư viện lõi để triệt tiêu hiện tượng thác nước request (request waterfall) khi chuyển trang lần đầu.
+Trong [react-router.config.ts](../../../src/apps/web/react-router.config.ts#L3-L11) và [vite.config.ts](../../../src/apps/web/vite.config.ts#L6-L72), ứng dụng cấu hình `ssr: false` để biên dịch thành Single-Page Application tĩnh gọn nhẹ, có thể đóng gói vào container `nginxinc/nginx-unprivileged:1.27-alpine` (`src/infra/docker/web.Dockerfile`). Biến môi trường lúc build `BLUE_APP_TARGET` được tiêm qua `define` của Vite thành hằng số tĩnh `import.meta.env.VITE_APP_TARGET`, cho phép Rollup/Rolldown của Vite 8 thực hiện *Dead-Code Elimination (Tree-Shaking)* tách riêng thư mục build cho `customer`, `operator` và `admin`, đồng thời `optimizeDeps.include` gom trước (pre-bundle) các icon `@phosphor-icons/react` và thư viện lõi để triệt tiêu hiện tượng thác nước request (request waterfall) khi chuyển trang lần đầu.
 
 #### 2. Phân tách trạng thái: `@tanstack/react-query 5.104.4` vs `zustand 5.0.15` + `zod 4.6.7`
 
-- **Trạng thái máy chủ (`@tanstack/react-query`)**: Cấu hình tại [AppProviders.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/AppProviders.tsx#L41-L58) với `queries: { retry: 1, staleTime: 30_000 }` và `mutations: { retry: 0 }` (tắt tự động retry cho `POST/PUT/DELETE` ở tầng React Query để tránh bắn trùng thao tác ghi khi chưa kiểm soát khóa Idempotency).
-- **Trạng thái nháp phía trình duyệt có kiểm duyệt lược đồ (`zustand` + `zod`)**: Tại [bookingDraftStore.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/features/booking/store/bookingDraftStore.ts#L39-L80), `zustand/middleware` (`persist`) lưu phiên chọn ghế nháp xuống Web Storage (`blue-booking-draft`). Điểm cực kỳ chặt chẽ về mặt kỹ thuật là khi nạp lại dữ liệu từ `localStorage`/`sessionStorage` (vốn có thể bị sửa tay hoặc lệch phiên bản code sau khi deploy), hàm `readPersistedDraft` dùng **`Zod 4.6.7`** (`persistedDraftSchema.safeParse(value)` kèm `z.iso.datetime({ offset: true })`) để thẩm định cấu trúc và kiểm tra hạn `Date.parse(parsed.data.draft.expiresAt) > Date.now()` trước khi cho phép hydrate vào store! Tương tự, [auth.schema.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/features/auth/schemas/auth.schema.ts#L24-L45) dùng `.strict()` của Zod 4 chặn mọi trường JSON lạ lọt vào form đăng nhập/đăng ký.
+- **Trạng thái máy chủ (`@tanstack/react-query`)**: Cấu hình tại [AppProviders.tsx](../../../src/apps/web/src/app/AppProviders.tsx#L41-L58) với `queries: { retry: 1, staleTime: 30_000 }` và `mutations: { retry: 0 }` (tắt tự động retry cho `POST/PUT/DELETE` ở tầng React Query để tránh bắn trùng thao tác ghi khi chưa kiểm soát khóa Idempotency).
+- **Trạng thái nháp phía trình duyệt có kiểm duyệt lược đồ (`zustand` + `zod`)**: Tại [bookingDraftStore.ts](../../../src/apps/web/src/features/booking/store/bookingDraftStore.ts#L39-L80), `zustand/middleware` (`persist`) lưu phiên chọn ghế nháp xuống Web Storage (`blue-booking-draft`). Điểm cực kỳ chặt chẽ về mặt kỹ thuật là khi nạp lại dữ liệu từ `localStorage`/`sessionStorage` (vốn có thể bị sửa tay hoặc lệch phiên bản code sau khi deploy), hàm `readPersistedDraft` dùng **`Zod 4.6.7`** (`persistedDraftSchema.safeParse(value)` kèm `z.iso.datetime({ offset: true })`) để thẩm định cấu trúc và kiểm tra hạn `Date.parse(parsed.data.draft.expiresAt) > Date.now()` trước khi cho phép hydrate vào store! Tương tự, [auth.schema.ts](../../../src/apps/web/src/features/auth/schemas/auth.schema.ts#L24-L45) dùng `.strict()` của Zod 4 chặn mọi trường JSON lạ lọt vào form đăng nhập/đăng ký.
 
 #### 3. Giả lập mạng bằng Service Worker (`msw 3.0.3`) & Kiểm thử trợ năng E2E (`@playwright/test 1.64.1` + `@axe-core/playwright 4.14.0`)
 
-- Khi `VITE_API_MODE=mock`, [enableMocking.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/src/app/enableMocking.ts#L2-L7) nạp động (`await import("@/mocks/browser")`) — đảm bảo toàn bộ mã nguồn mock **không bao giờ bị đóng gói vào bundle production** khi `isMockApi == false` — và khởi chạy Service Worker chặn request ngay dưới tầng `window.fetch`.
-- Trong kiểm thử E2E tại [accessibility.spec.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/tests/e2e/accessibility.spec.ts#L13-L31), Playwright điều khiển nhân trình duyệt thật qua giao thức CDP, chờ `page.waitForLoadState("networkidle")`, sau đó `new AxeBuilder({ page }).analyze()` bơm bộ quy tắc WCAG vào DOM trực tiếp và làm gãy bài test ngay nếu phát hiện bất kỳ vi phạm nào mang mức độ `critical` hoặc `serious`, đồng thời đính kèm báo cáo JSON chi tiết vào `testInfo.attach(...)`.
+- Khi `VITE_API_MODE=mock`, [enableMocking.ts](../../../src/apps/web/src/app/enableMocking.ts#L2-L7) nạp động (`await import("@/mocks/browser")`) — đảm bảo toàn bộ mã nguồn mock **không bao giờ bị đóng gói vào bundle production** khi `isMockApi == false` — và khởi chạy Service Worker chặn request ngay dưới tầng `window.fetch`.
+- Trong kiểm thử E2E tại [accessibility.spec.ts](../../../src/apps/web/tests/e2e/accessibility.spec.ts#L13-L31), Playwright điều khiển nhân trình duyệt thật qua giao thức CDP, chờ `page.waitForLoadState("networkidle")`, sau đó `new AxeBuilder({ page }).analyze()` bơm bộ quy tắc WCAG vào DOM trực tiếp và làm gãy bài test ngay nếu phát hiện bất kỳ vi phạm nào mang mức độ `critical` hoặc `serious`, đồng thời đính kèm báo cáo JSON chi tiết vào `testInfo.attach(...)`.
 
 #### 4. Bảo mật lưu trữ phiên di động với `expo-secure-store ~57.0.4`
 
-Trên ứng dụng di động React Native (`0.86.3` / Expo SDK `57`), thay vì lưu Access/Refresh Token ở dạng văn bản thuần trong `AsyncStorage` (dễ bị trích xuất qua bản sao lưu ADB hoặc thiết bị root), file [mobile/src/session.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/session.ts#L10-L42) xây dựng bộ lưu trữ hai tầng:
+Trên ứng dụng di động React Native (`0.86.3` / Expo SDK `57`), thay vì lưu Access/Refresh Token ở dạng văn bản thuần trong `AsyncStorage` (dễ bị trích xuất qua bản sao lưu ADB hoặc thiết bị root), file [mobile/src/session.ts](../../../src/apps/mobile/src/session.ts#L10-L42) xây dựng bộ lưu trữ hai tầng:
 
 ```typescript
-// workspace/src/apps/mobile/src/session.ts:20-30, 44-50
+// src/apps/mobile/src/session.ts:20-30, 44-50
 export const secureSession: SessionStore = {
   read: () => cached,
   write: (session) => {

@@ -80,7 +80,7 @@ Mũi tên phụ thuộc lúc biên dịch đã bị **lật ngược 180 độ**
 Năm 2005, Alistair Cockburn gọi mô hình này là **Ports & Adapters** (hay **Hexagonal Architecture**), và đến năm 2012 Uncle Bob tổng hợp lại thành tên gọi phổ biến nhất hiện nay: **Clean Architecture**. Dù tên gọi khác nhau, bản chất kỹ thuật trong dự án **BLUE Bus Ticket Platform** là một:
 
 - **Ports (Các cổng giao tiếp — chính là các C# `interface` nằm ở tầng `Application`)**:
-  Mở file `workspace/src/services/identity/BusTicketPlatform.Identity.Application/Ports.cs`, bạn sẽ thấy tác giả dự án đặt tên file đúng nghĩa đen là **`Ports.cs`**! Đó là các cổng mà tầng Nghiệp vụ mở ra để nói chuyện với thế giới bên ngoài:
+  Mở file `src/services/identity/BusTicketPlatform.Identity.Application/Ports.cs`, bạn sẽ thấy tác giả dự án đặt tên file đúng nghĩa đen là **`Ports.cs`**! Đó là các cổng mà tầng Nghiệp vụ mở ra để nói chuyện với thế giới bên ngoài:
   - `IPasswordHasher`: Cổng băm và kiểm tra mật khẩu.
   - `ITokenService`: Cổng phát hành cặp Access Token (JWT) và Refresh Token.
   - `IChallengeNotifier`: Cổng gửi mã OTP xác thực email / đặt lại mật khẩu.
@@ -94,7 +94,7 @@ Năm 2005, Alistair Cockburn gọi mô hình này là **Ports & Adapters** (hay 
 
 ## 3. Giải phẫu chi tiết 4 tầng trong từng Microservice của dự án BLUE
 
-Mở Solution `workspace/BusTicketPlatform.sln`, bạn sẽ thấy cả **6 microservices** (`Identity`, `Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều được đúc theo cùng một khuôn mẫu 4 project C# nhất quán tuyệt đối:
+Mở Solution `BusTicketPlatform.sln`, bạn sẽ thấy cả **6 microservices** (`Identity`, `Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều được đúc theo cùng một khuôn mẫu 4 project C# nhất quán tuyệt đối:
 
 ```text
 src/services/<ten-service>/
@@ -116,7 +116,7 @@ Hãy mổ xẻ từng tầng một bằng chính những dòng code đang chạy
 ### 3.1. Tầng 1 — `*.Domain`: Lõi tinh khiết & Sự thật trung thực về "Pragmatic Domain" của dự án
 
 #### a) Cấu hình `.csproj` hoàn toàn "trần trụi" (Zero External Dependencies)
-Hãy xem file `workspace/src/services/identity/BusTicketPlatform.Identity.Domain/BusTicketPlatform.Identity.Domain.csproj`:
+Hãy xem file `src/services/identity/BusTicketPlatform.Identity.Domain/BusTicketPlatform.Identity.Domain.csproj`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -208,7 +208,7 @@ public static partial class IdentityNormalizer
 
 #### c) Góc nhìn Kiến trúc Trung thực: Tại sao `Booking.Domain`, `Payment.Domain`, `Notification.Domain`, `Reporting.Domain` chỉ có `AssemblyMarker.cs`?
 
-Nếu bạn mở thư mục `workspace/src/services/notification/BusTicketPlatform.Notification.Domain/` (hoặc `Booking.Domain`, `Payment.Domain`, `Reporting.Domain`), bạn sẽ thấy chỉ có duy nhất một file `AssemblyMarker.cs`:
+Nếu bạn mở thư mục `src/services/notification/BusTicketPlatform.Notification.Domain/` (hoặc `Booking.Domain`, `Payment.Domain`, `Reporting.Domain`), bạn sẽ thấy chỉ có duy nhất một file `AssemblyMarker.cs`:
 
 ```csharp
 namespace BusTicketPlatform.Notification.Domain;
@@ -235,7 +235,7 @@ Dự án BLUE áp dụng triết lý **Pragmatic Clean Architecture kết hợp 
 ### 3.2. Tầng 2 — `*.Application`: Bộ não điều phối Ca sử dụng (Use Cases), DTOs & Ports
 
 #### a) Cấu hình `.csproj` của tầng `Application`
-Xem file `workspace/src/services/booking/BusTicketPlatform.Booking.Application/BusTicketPlatform.Booking.Application.csproj`:
+Xem file `src/services/booking/BusTicketPlatform.Booking.Application/BusTicketPlatform.Booking.Application.csproj`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -345,7 +345,7 @@ Lấy `Booking.Application` và `Identity.Application` làm đại diện, tần
 Nếu tầng `Application` là bộ não ra quyết định trên giấy tờ, thì tầng `Infrastructure` là đôi tay thực thi mọi công việc nặng nhọc với cơ sở dữ liệu PostgreSQL, hàng đợi RabbitMQ, thuật toán mã hóa Argon2id, ký số JWT và kiểm tra sức khỏe hạ tầng.
 
 #### a) Cấu hình `.csproj` của `Booking.Infrastructure` — Bí quyết nhúng SQL Migration (`EmbeddedResource`)
-Hãy xem file `workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/BusTicketPlatform.Booking.Infrastructure.csproj`:
+Hãy xem file `src/services/booking/BusTicketPlatform.Booking.Infrastructure/BusTicketPlatform.Booking.Infrastructure.csproj`:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -443,7 +443,7 @@ Một thắc mắc kinh điển của người mới học Clean Architecture l�
 
 Người làm nhiệm vụ nối dây đó được gọi là **Composition Root (Gốc lắp ghép)**, và nó nằm ở điểm khởi đầu của ứng dụng: **`Program.cs` trong tầng `*.Api`**!
 
-Xem file `workspace/src/services/booking/BusTicketPlatform.Booking.Api/BusTicketPlatform.Booking.Api.csproj`:
+Xem file `src/services/booking/BusTicketPlatform.Booking.Api/BusTicketPlatform.Booking.Api.csproj`:
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
@@ -543,11 +543,11 @@ sequenceDiagram
 
 Trong hầu hết các dự án sinh viên hoặc doanh nghiệp thiếu kiểm soát, Clean Architecture chỉ đẹp trong tuần đầu tiên. Đến gần ngày deadline, một thành viên vội vàng gõ lệnh `dotnet add reference` nối thẳng từ `Booking` sang `Transport` để gọi ké Repository, hoặc lén cài `Npgsql` thẳng vào `Application` cho tiện. Chỉ sau vài lần phá rào, kiến trúc 4 tầng biến thành một khối Monolith rối rắm (*Distributed Big Ball of Mud*).
 
-Dự án **BLUE Bus Ticket Platform** chặn đứng nguy cơ đó bằng project **`workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/`**. Mỗi khi chạy `dotnet test`, hai bộ "cảnh sát kiến trúc" sẽ tự động thanh tra toàn bộ Bytecode Assembly lẫn mã XML của mọi file `.csproj`!
+Dự án **BLUE Bus Ticket Platform** chặn đứng nguy cơ đó bằng project **`src/tests/architecture/BusTicketPlatform.ArchitectureTests/`**. Mỗi khi chạy `dotnet test`, hai bộ "cảnh sát kiến trúc" sẽ tự động thanh tra toàn bộ Bytecode Assembly lẫn mã XML của mọi file `.csproj`!
 
 ### 5.1. Cảnh sát số 1: `LayerDependencyTests.cs` — Thanh tra sự phụ thuộc giữa các Tầng bằng `NetArchTest.Rules`
 
-Hãy đọc trọn vẹn mã nguồn thực tế của file `workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs`:
+Hãy đọc trọn vẹn mã nguồn thực tế của file `src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs`:
 
 ```csharp
 using NetArchTest.Rules;
@@ -673,7 +673,7 @@ Bạn cũng đã thấy vai trò thực tiễn của class rỗng `public static
 
 `NetArchTest.Rules` kiểm tra ở mức **IL Bytecode** (những kiểu thực sự được gọi trong code C#). Nhưng nếu một lập trình viên thêm `<ProjectReference>` sai trái vào `.csproj` mà chưa kịp gọi class nào, hoặc tự ý hạ phiên bản `.NET` xuống `net8.0`, hoặc ghim cứng số phiên bản thư viện NuGet lẻ tẻ thì sao?
 
-Đó là lý do dự án có thêm file `workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/ProjectReferenceTests.cs` sử dụng `System.Xml.Linq.XDocument` để đọc thẳng cấu trúc XML của toàn bộ các file `.csproj` trên ổ đĩa:
+Đó là lý do dự án có thêm file `src/tests/architecture/BusTicketPlatform.ArchitectureTests/ProjectReferenceTests.cs` sử dụng `System.Xml.Linq.XDocument` để đọc thẳng cấu trúc XML của toàn bộ các file `.csproj` trên ổ đĩa:
 
 ```csharp
 using System.Xml.Linq;

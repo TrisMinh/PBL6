@@ -3,7 +3,7 @@
 ## 1. Restore/build sạch
 
 ```powershell
-Set-Location workspace
+# Chạy từ thư mục gốc
 dotnet restore
 dotnet build
 npm install

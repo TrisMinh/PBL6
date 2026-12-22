@@ -2,7 +2,7 @@
 
 User authorizes autonomous implementation, no further questions. Scope is Customer, Operator and Admin web, not native Customer/Driver apps. Travel v3 is visual authority. Existing original FE/BE branches remain untouched; use codex/fe-be-integration with prior removal of legacy backoffice preserved.
 
-User explicitly clarified desktop only. Desktop web is the implementation and acceptance scope. Existing narrow-browser checks are regression checks only and do not add mobile-app deliverables. Do not change workspace/src/apps/mobile.
+User explicitly clarified desktop only. Desktop web is the implementation and acceptance scope. Existing narrow-browser checks are regression checks only and do not add mobile-app deliverables. Do not change src/apps/mobile.
 
 Architecture: independently runnable and buildable web entry projects in customer-web, operator-web and admin-web. They reuse the existing BLUE implementation and design primitives rather than fork three copies. Each has a separate route manifest, root landing, login and origin/session storage. Customer has no operator/admin routes. Staff sites have no customer booking routes. Keep canonical /operator/* and /admin/* deep links within their respective sites. Shared source may remain in web as the maintained frontend package, never a combined deployed application.
 

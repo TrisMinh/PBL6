@@ -36,7 +36,7 @@ Trong thập niên 1990–2000, chuẩn **XA / Two-Phase Commit (2PC)** đặt r
 - **Pha 1 (Prepare / Voting Phase)**: Coordinator hỏi từng DB: *"Các anh đã khóa chặt các dòng dữ liệu liên quan và sẵn sàng Commit chưa?"*. Cả `payment_db` và `booking_db` phải **ngậm chặt khóa dòng (Exclusive Row Lock)** trên đĩa và trả lời `YES`.
 - **Pha 2 (Commit / Abort Phase)**: Chỉ khi 100% các bên đều hô `YES`, Coordinator mới phát lệnh `COMMIT` cho tất cả. Nếu chỉ 1 bên hô `NO` hoặc hết giờ chờ (Timeout), Coordinator phát lệnh `ROLLBACK` toàn cục.
 
-Trên lý thuyết nghe rất đẹp, nhưng trong thực tế hệ thống đặt vé trực tuyến lưu lượng cao, [ADR-007](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L60-L67) loại bỏ thẳng thừng 2PC vì **4 tử huyệt không thể khắc phục**:
+Trên lý thuyết nghe rất đẹp, nhưng trong thực tế hệ thống đặt vé trực tuyến lưu lượng cao, [ADR-007](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L60-L67) loại bỏ thẳng thừng 2PC vì **4 tử huyệt không thể khắc phục**:
 
 1. **Khóa tài nguyên liên mạng gây tê liệt hiệu năng (Cross-Network Lock Contention)**:
    Trong suốt thời gian gói tin mạng bay qua lại ở Pha 1 và Pha 2, dòng ghế trên bảng `trip_seats` và dòng đơn hàng trên bảng `bookings` bị khóa cứng không ai đọc/ghi được. Độ trễ mạng tăng từ `0.2ms` lên `50ms` sẽ làm thông lượng (Throughput) của Database sụt giảm hàng chục lần!
@@ -64,7 +64,7 @@ Trong một luồng Saga chuẩn, các bước luôn được chia làm **3 lo�
 2. **Pivot Transaction (Bước Bản lề — Điểm không quay đầu)**: Bước quyết định Saga thành công hay chuyển sang nhánh bù trừ! Trong luồng mua vé trả trước, **`BookingRepository.ApplyPaidAsync`** (kiểm tra ghế + đổi đơn sang `PAID` + xuất vé QR) chính là **Pivot Transaction**:
    - Nếu bước này trả về `false` -> Chuyển sang nhánh bù trừ hoàn tiền!
    - Một khi bước này đã `COMMIT` thành công -> Khách đã chính thức sở hữu vé hợp lệ!
-3. **Retriable Transactions (Các bước chỉ tiến về phía trước sau Bản lề)**: Các bước diễn ra *sau* Pivot như `Notification` gửi thông báo vé hoặc `Reporting` cộng doanh thu. Nếu `Notification` lỗi tạm thời, hệ thống **TUYỆT ĐỐI KHÔNG hủy vé hay hoàn tiền của khách**, mà chỉ thử lại/xử lý lại tin nhắn thông báo cho tới khi thành công ([04-saga-compensation.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/detailed-design/03-05-error-concurrency-recovery/04-saga-compensation.md#L11-L12))!
+3. **Retriable Transactions (Các bước chỉ tiến về phía trước sau Bản lề)**: Các bước diễn ra *sau* Pivot như `Notification` gửi thông báo vé hoặc `Reporting` cộng doanh thu. Nếu `Notification` lỗi tạm thời, hệ thống **TUYỆT ĐỐI KHÔNG hủy vé hay hoàn tiền của khách**, mà chỉ thử lại/xử lý lại tin nhắn thông báo cho tới khi thành công ([04-saga-compensation.md](../../detailed-design/03-05-error-concurrency-recovery/04-saga-compensation.md#L11-L12))!
 
 ---
 
@@ -142,13 +142,13 @@ sequenceDiagram
 
 ### 2.2. Giải phẫu Code C# Thực Thi Từng Mắt Xích Của Saga Mở Bán Chuyến
 
-1. **Bước 1 — Chốt Snapshot bất biến & Giữ `sellable = false` tại `TransportService.PublishTripAsync`** ([TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L748-L799)):
+1. **Bước 1 — Chốt Snapshot bất biến & Giữ `sellable = false` tại `TransportService.PublishTripAsync`** ([TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L748-L799)):
    - Khi chuyến xe đang ở `DRAFT` (`Sellable = false`), hàm `PublishTripAsync` chụp ảnh tĩnh toàn bộ lộ trình (`RouteSnapshot`), sơ đồ ghế xe tại thời điểm xuất bản (`BusSnapshot`), giá vé cơ sở và chính sách `allowPayLater` của nhà xe (`FareSnapshot`), đổi `Status = TripStatuses.Scheduled` nhưng **giữ nguyên `Sellable = false`**, kích hoạt phân công tài xế (`active = true` kèm kiểm tra chống trùng lịch xe/tài xế bằng PostgreSQL Exclusion Constraint `23P01`), rồi gọi `events.TripPublishedAsync(published, correlationId, cancellationToken)`.
 
 2. **Bước 2 — Dựng kho ghế lũy đẳng tại `BookingEventHandlers` -> `BookingService` -> `BookingRepository.ImportTripAsync`**:
-   - [BookingEventHandlers.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingEventHandlers.cs#L9-L21) hứng tin nhắn từ `booking.trip-events.q` và gọi `ImportPublishedTripAsync`.
+   - [BookingEventHandlers.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingEventHandlers.cs#L9-L21) hứng tin nhắn từ `booking.trip-events.q` và gọi `ImportPublishedTripAsync`.
    - `BookingService.ParseSeats` bóc tách mảng `seats` từ `BusSnapshot` JSON và áp giá `baseFare` từ `FarePolicySnapshot`, chuyển cờ `active ? "AVAILABLE" : "DISABLED"` cho từng ghế.
-   - [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L10-L73) mở `NpgsqlTransaction`:
+   - [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L10-L73) mở `NpgsqlTransaction`:
      - Upsert `trip_snapshots` với khóa chống sự kiện đến trễ: `source_trip_version = GREATEST(trip_snapshots.source_trip_version, EXCLUDED.source_trip_version)`.
      - Chèn từng ghế với khóa chống nhân đôi ghế khi retry: `INSERT INTO trip_seats ... ON CONFLICT (trip_id, source_seat_id_external) DO NOTHING;`.
    - Ngay sau khi `Commit`, dòng 61 của `BookingService.cs` phát sự kiện hồi báo:
@@ -158,7 +158,7 @@ sequenceDiagram
 
 3. **Bước 3 — Mở khóa bán công khai tại `TransportEventHandlers.HandleInventoryReadyAsync`**:
    - Tin nhắn `TripInventoryReady` đi theo routing key `booking.trip-inventory.ready.v1` vào hàng đợi `transport.inventory-events.q`.
-   - [TransportEventHandlers.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/TransportEventHandlers.cs#L9-L22) gọi `MarkInventoryReadyAsync(tripId)`, thực thi câu lệnh SQL có điều kiện bảo vệ trạng thái tại [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L783-L793):
+   - [TransportEventHandlers.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/TransportEventHandlers.cs#L9-L22) gọi `MarkInventoryReadyAsync(tripId)`, thực thi câu lệnh SQL có điều kiện bảo vệ trạng thái tại [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L783-L793):
      ```sql
      UPDATE trips SET sellable = @sellable, updated_at = NOW()
      WHERE id = @id AND status IN ('SCHEDULED','BOARDING');
@@ -173,7 +173,7 @@ sequenceDiagram
 
 > [!NOTE]
 > **Nhánh đi tắt dành cho `PAY_LATER` (Thanh toán sau khi lên xe)**:
-> Trong [BookingService.CreateBookingAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L291-L335), nếu nhà xe cho phép trả sau (`trip.AllowPayLater == true`) và khách chọn `paymentChannel == "PAY_LATER"`, đơn đặt chỗ được tạo ngay ở trạng thái **`CONFIRMED`**, phát sự kiện `BookingCreated`, và gọi thẳng `await store.ApplyPaidAsync(created.Id, [], cancellationToken, correlationId)` ngay tại dòng 332 để **phát hành luôn vé điện tử QR (`TicketIssued`) tại chỗ** mà không cần đi vòng qua `Payment Service` (sàn cũng không thu hoa hồng trên đơn nhà xe tự thu tiền mặt!).
+> Trong [BookingService.CreateBookingAsync](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L291-L335), nếu nhà xe cho phép trả sau (`trip.AllowPayLater == true`) và khách chọn `paymentChannel == "PAY_LATER"`, đơn đặt chỗ được tạo ngay ở trạng thái **`CONFIRMED`**, phát sự kiện `BookingCreated`, và gọi thẳng `await store.ApplyPaidAsync(created.Id, [], cancellationToken, correlationId)` ngay tại dòng 332 để **phát hành luôn vé điện tử QR (`TicketIssued`) tại chỗ** mà không cần đi vòng qua `Payment Service` (sàn cũng không thu hoa hồng trên đơn nhà xe tự thu tiền mặt!).
 > Toàn bộ luồng Saga đa bước dưới đây áp dụng cho kênh chủ lực **`PREPAID` (Thanh toán trực tuyến trả trước qua SePay VietQR)**.
 
 ### 3.1. Sơ Đồ Trình Tự Toàn Cảnh Saga Đặt Vé — Thanh Toán — Bù Trừ
@@ -242,7 +242,7 @@ sequenceDiagram
 Vì `Payment Service` không được phép đọc chéo sang `booking_db` (**ADR-005**), làm sao khi khách gọi `POST /api/v1/bookings/{bookingId}/payments`, `Payment Service` biết đơn hàng đó thuộc về ai, tổng tiền bao nhiêu, có phải `PREPAID` không và hết hạn lúc mấy giờ?
 - Nhờ sự kiện `BookingCreated` (`booking.booking.created.v1`) được bind thẳng vào `payment.refund-requests.q`! `PaymentEventHandlers.HandleBookingCreatedAsync` gọi `IngestBookingCreatedAsync` lưu bản tóm tắt vào bảng cục bộ `booking_quotes` của `payment_db`.
 - **Nhưng nhỡ khách hàng thao tác cực nhanh trên giao diện (Frontend vừa nhận `201 Created` từ `Booking` liền gọi ngay `POST .../payments` sau 50ms, trong khi `OutboxRelay` của `Booking` mất tới 2 giây mới đẩy `BookingCreated` sang `Payment`) thì sao?**
-  Nếu `Payment Service` kiểm tra `GetQuoteAsync` thấy `null` mà trả ngay lỗi `404 Not Found`, khách hàng sẽ bị văng lỗi vô lý! Hãy xem giải pháp cực kỳ tinh tế tại [PaymentService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs#L465-L479):
+  Nếu `Payment Service` kiểm tra `GetQuoteAsync` thấy `null` mà trả ngay lỗi `404 Not Found`, khách hàng sẽ bị văng lỗi vô lý! Hãy xem giải pháp cực kỳ tinh tế tại [PaymentService.cs](../../../src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs#L465-L479):
 
 ```csharp
 private async Task<BookingQuote?> WaitForQuoteAsync(Guid bookingId, CancellationToken cancellationToken)
@@ -265,7 +265,7 @@ private async Task<BookingQuote?> WaitForQuoteAsync(Guid bookingId, Cancellation
 Hàm `WaitForQuoteAsync` kiên nhẫn chờ tối đa `15 lần x 200ms = 3 giây` (lớn hơn chu kỳ 2 giây của `OutboxDispatchHostedService`). Ngay khoảnh khắc tin nhắn `BookingCreated` vừa cập bến `payment_db`, vòng lặp thoát ra ngay lập tức và tạo phiên thanh toán mượt mà cho người dùng!
 
 #### Mắt xích 2: Chốt Thanh toán, Chia Hoa Hồng Sàn & Khóa Chống Đua Nhau tại `SePayPaymentStore`
-Khi SePay bắn IPN `ORDER_PAID` tới `/integrations/payments/sepay/ipn`, hàm `ApplySePayAsync` ([SePayPaymentStore.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L12-L99)) thực hiện chuỗi bảo vệ cấp độ ngân hàng:
+Khi SePay bắn IPN `ORDER_PAID` tới `/integrations/payments/sepay/ipn`, hàm `ApplySePayAsync` ([SePayPaymentStore.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L12-L99)) thực hiện chuỗi bảo vệ cấp độ ngân hàng:
 1. Khóa tư vấn cấp giao dịch `SELECT pg_advisory_xact_lock(hashtext(@txn))` và `pg_advisory_xact_lock(hashtext(@booking))` để tuần tự hóa tuyệt đối nếu SePay bắn 2 request IPN song song cách nhau 1ms.
 2. Kiểm tra một mã giao dịch ngân hàng `TransactionId` không bao giờ được dùng để gạch nợ cho hai hóa đơn khác nhau (dòng 38–43).
 3. Chèn biên lai `webhook_receipts ... ON CONFLICT (provider, external_event_id) DO NOTHING`: nếu bằng `0` (IPN trùng lặp) thì trả `200 OK` thoát ngay.
@@ -276,7 +276,7 @@ Khi SePay bắn IPN `ORDER_PAID` tới `/integrations/payments/sepay/ipn`, hàm 
 5. Ghi nguyên tử sự kiện `PaymentSucceeded` vào `outbox_messages` trong cùng `tx`.
 
 #### Mắt xích 3: Bước Bản Lề (Pivot Transaction) với 4 Chốt Canh Gác SQL trong `BookingRepository.ApplyPaidAsync`
-Khi `BookingEventHandlers.HandlePaymentAsync` nhận được `PaymentSucceeded`, trước tiên `BookingService.ApplyPaymentSucceededAsync` kiểm tra khớp tuyệt đối số tiền và loại tiền tệ (`message.Amount != booking.Total || message.Currency != booking.Currency`). Sau đó, câu lệnh SQL trái tim tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L564-L579) thực thi:
+Khi `BookingEventHandlers.HandlePaymentAsync` nhận được `PaymentSucceeded`, trước tiên `BookingService.ApplyPaymentSucceededAsync` kiểm tra khớp tuyệt đối số tiền và loại tiền tệ (`message.Amount != booking.Total || message.Currency != booking.Currency`). Sau đó, câu lệnh SQL trái tim tại [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L564-L579) thực thi:
 
 ```sql
 UPDATE bookings
@@ -309,7 +309,7 @@ Trong đời thực tại Việt Nam, tình huống đau đầu nhất của m�
 **Tuyệt đối không được cấp trùng ghế (Double-Booking), cũng tuyệt đối không được "ỉm" mất 500.000đ của khách!** Hệ thống giải quyết bài toán này bằng **Phòng tuyến Bù trừ Kép 2 Tầng**:
 
 #### Tầng Chặn Bù Trừ Số 1: Chặn ngay tại cửa ngõ `Payment Service` (`LATE_PROVIDER_SUCCESS`)
-- **Trường hợp SePay** ([SePayPaymentStore.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L62-L85)):
+- **Trường hợp SePay** ([SePayPaymentStore.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L62-L85)):
   Ngay khi nhận IPN `ORDER_PAID`, hệ thống tính biến kiểm tra:
   ```csharp
   var late = alreadyCaptured || payment.ExpiresAt <= DateTimeOffset.UtcNow || payment.Status is "CANCELLED" or "FAILED";
@@ -320,15 +320,12 @@ Trong đời thực tại Việt Nam, tình huống đau đầu nhất của m�
   - Gọi ngay trong cùng Transaction hàm `QueueRefund(connection, tx, payment, "LATE-" + payment.Id.ToString("N"), payment.Amount, "LATE_PROVIDER_SUCCESS", Guid.Empty, cancellationToken)` để tự động mở yêu cầu hoàn trả 100% số tiền với mã lý do `LATE_PROVIDER_SUCCESS`!
   - *(Đặc biệt hơn nữa ở dòng 106–119)*: Nếu có hiện tượng cực hiếm là ngân hàng báo `TRANSACTION_VOID` *sau* khi vé đã phát hành, hoặc khách chuyển khoản đúp 2 lần trên cùng một payment (`ADDITIONAL_CAPTURE`), code tự động mở một hồ sơ đối soát khẩn cấp vào bảng `reconciliation_cases` với mức cảnh báo `severity = 'HIGH'` để kế toán xử lý, tuyệt đối không âm thầm hủy vé của khách đang ngồi trên xe!
 
-- **Nhánh VNPay tương thích, tắt mặc định** ([PaymentService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs#L279-L287)):
-  Nếu `DateTimeOffset.UtcNow >= payment.ExpiresAt || payment.Status is "CANCELLED" or "FAILED"`, hệ thống lập tức khởi tạo `RefundRecord` với mã lý do `"LATE_PROVIDER_SUCCESS"`, thực thi `TryApplyRefundAsync` chuyển thẳng trạng thái sang `REFUNDED`, đảo ngược hoa hồng sàn trong `booking_settlements` về `0` và phát sự kiện `RefundSucceeded`!
-
 #### Tầng Chặn Bù Trừ Số 2: Chặn tại `Booking Service` khi tin nhắn bay qua mạng đúng ranh giới hết hạn (`PAYMENT_AFTER_BOOKING_CLOSED`)
 Giả sử một trường hợp biên tinh vi hơn (Boundary Race Condition):
 - Webhook tới `Payment Service` lúc `10:09:59.500` -> Lúc này `now < 10:10:00.000` (vẫn còn hạn `0.5 giây`!), nên Tầng Chặn 1 cho qua hợp lệ và phát sự kiện `PaymentSucceeded` vào Outbox!
 - Mất `1.8 giây` để `OutboxRelay` quét và đẩy qua RabbitMQ. Khi `BookingEventHandlers.HandlePaymentAsync` nhận được tin nhắn thì đồng hồ đã điểm **`10:10:01.300`** (quá hạn `1.3 giây`!).
 
-Hãy xem đoạn code bù trừ kinh điển tại [BookingService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L481-L504):
+Hãy xem đoạn code bù trừ kinh điển tại [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L481-L504):
 
 ```csharp
 public async Task<Result> ApplyPaymentSucceededAsync(PaymentSucceededMessage message, Guid correlationId, CancellationToken cancellationToken)
@@ -399,32 +396,23 @@ sequenceDiagram
     RMQ->>PAY: Giao RefundRequested tới payment.refund-requests.q (explicitRefund = true)
     PAY->>PAY: HandleRefundRequestAsync gọi ApplyRefundRequestedAsync
 
-    alt Nhánh VNPay tương thích khi bật riêng
-        PAY->>PAY: TryApplyRefundAsync Tx: Khóa FOR UPDATE payment, kiểm tra tổng hoàn không vượt số tiền gốc
-        PAY->>PAY: INSERT refunds (SUCCEEDED) + UPDATE payments (REFUNDED hoặc PARTIALLY_REFUNDED)
-        PAY->>PAY: Tính lại hoa hồng sàn trên phần tiền giữ lại (remaining * commissionRate) trong booking_settlements!
-        PAY->>PAY: Phát Outbox RefundSucceeded
-        PAY-.->RMQ: Đẩy payment.refund.succeeded.v1 sang reporting.integration-events.q
-        RMQ->>REP: ReportingEventHandlers gọi ApplyRefundAsync cộng refunded_amount và trừ lùi net_revenue!
-    else Cổng SePay VietQR (Xếp hàng hoàn tiền chuyển khoản ngân hàng thực tế)
         PAY->>PAY: QueueSePayRefundAsync Tx: Khóa FOR UPDATE payment, kiểm tra trần tiền hoàn
         PAY->>PAY: INSERT refunds (status = REQUESTED, refund_reference = EVENT-{eventId}) + UPDATE payments = REFUND_PENDING
         Note over PAY: Hiển thị trên trang Quản trị Tài chính (/admin/refunds và /operator/refunds) để Kế toán chuyển khoản hoàn tiền!
-    end
 ```
 
 ---
 
 ### 4.2. Nguyên Tắc Thiết Kế Bất Biến Khi Hủy Vé: "Thu Hồi Vé & Nhả Ghế Trước — Hoàn Tiền Sau"
 
-Hãy nhìn vào [BookingRepository.CancelAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L697-L745) và tài liệu đặc tả [04-saga-compensation.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/detailed-design/03-05-error-concurrency-recovery/04-saga-compensation.md#L16-L22):
+Hãy nhìn vào [BookingRepository.CancelAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L697-L745) và tài liệu đặc tả [04-saga-compensation.md](../../detailed-design/03-05-error-concurrency-recovery/04-saga-compensation.md#L16-L22):
 - Ngay khi khách bấm xác nhận hủy hợp lệ (trước giờ xe chạy tối thiểu 2 tiếng, `PreviewId` còn hạn 5 phút và khớp `RowVersion`), `BookingRepository.CancelAsync` lập tức chuyển `tickets.status = 'CANCELLED'`, trả ghế `trip_seats.status = 'AVAILABLE'` để hành khách khác mua được ngay, và đặt `bookings.status = 'REFUND_PENDING'`.
 - **Nếu sau đó cổng thanh toán hoàn tiền bị chậm hoặc gặp lỗi tạm thời, hệ thống CÓ KHÔI PHỤC LẠI VÉ (`ISSUED`) CHO KHÁCH KHÔNG? TUYỆT ĐỐI KHÔNG!**
   Tại sao? Vì chiếc ghế `1A` vừa nhả ra đã có thể được bán ngay cho hành khách mới sau đó 3 giây rồi! Nếu thấy hoàn tiền lỗi mà tự ý bật lại vé cũ của khách trước, trên chuyến xe sẽ có 2 người cầm 2 vé hợp lệ ngồi chung 1 ghế! Thay vào đó, vé đã hủy giữ nguyên trạng thái `CANCELLED`, còn nghĩa vụ tài chính nằm ở trạng thái `REFUND_PENDING` để hệ thống/kế toán xử lý hoàn tiền đến cùng cho khách!
 
 ### 4.3. So Sánh Hủy Đơn Cá Nhân vs Nhà Xe Hủy Chuyến Hàng Loạt (`TripCancelled`)
 
-Khi nhà xe gặp sự cố bất khả kháng (xe hỏng, bão lũ tắc đường) và gọi `TransportService.CancelTripAsync`, sự kiện `TripCancelled` (`transport.trip.cancelled.v1`) bay sang `BookingEventHandlers.HandleTripAsync` và kích hoạt giao dịch lô trong [BookingRepository.ApplyTripStatusAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L110-L156):
+Khi nhà xe gặp sự cố bất khả kháng (xe hỏng, bão lũ tắc đường) và gọi `TransportService.CancelTripAsync`, sự kiện `TripCancelled` (`transport.trip.cancelled.v1`) bay sang `BookingEventHandlers.HandleTripAsync` và kích hoạt giao dịch lô trong [BookingRepository.ApplyTripStatusAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L110-L156):
 
 ```sql
 UPDATE bookings
@@ -449,7 +437,7 @@ Sự đối lập về quy tắc tài chính rất rõ ràng:
 
 ### 4.4. Hoàn tiền SePay và nhánh tương thích cũ
 
-Một chi tiết cực kỳ đắt giá trong [PaymentEventHandlers.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/PaymentEventHandlers.cs#L86-L88) là cách Consumer phân biệt hai sự kiện cùng chảy vào `payment.refund-requests.q`:
+Một chi tiết cực kỳ đắt giá trong [PaymentEventHandlers.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/PaymentEventHandlers.cs#L86-L88) là cách Consumer phân biệt hai sự kiện cùng chảy vào `payment.refund-requests.q`:
 
 ```csharp
 return services.GetRequiredService<PaymentService>()
@@ -464,12 +452,12 @@ return services.GetRequiredService<PaymentService>()
         explicitRefund: message.EventType == "RefundRequested");
 ```
 
-Tại sao phải truyền cờ `explicitRefund: message.EventType == "RefundRequested"` và truyền `"EVENT-" + message.EventId.ToString("N")`? Hãy nhìn vào bên trong `PaymentService.ApplyRefundRequestedAsync` ([PaymentService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs#L405-L452)):
+Tại sao phải truyền cờ `explicitRefund: message.EventType == "RefundRequested"` và truyền `"EVENT-" + message.EventId.ToString("N")`? Hãy nhìn vào bên trong `PaymentService.ApplyRefundRequestedAsync` ([PaymentService.cs](../../../src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs#L405-L452)):
 
 #### 1. Đối với cổng SePay VietQR (`payment.Provider == "SEPAY"`):
 - Khi khách hủy vé, `BookingService.CancelAsync` phát đồng thời **cả 2 sự kiện**: `BookingCancelled` (với `amount` không nằm ở root mà là `refundedAmount = 0` trong `BookingFactPayload`) VÀ `RefundRequested` (mang chính xác số tiền cần hoàn `amount = preview.Refund`).
 - Nhờ dòng kiểm tra `if (!explicitRefund) return;` (dòng 425), `SePay` **bỏ qua hoàn toàn sự kiện thông báo `BookingCancelled`** (nếu không bỏ qua, `amount == 0` sẽ bị hiểu nhầm là hoàn 100% `payment.Amount`, làm mất khoản phí hủy vé!) và **chỉ thực thi khi nhận đúng lệnh `RefundRequested` tường minh**!
-- Hơn thế nữa, bản chất của **SePay** ngoài đời thực là cổng đọc biến động số dư chuyển khoản ngân hàng qua mã QR (NAPAS 247) — SePay không giữ ví tiền trung gian và không có API tự động trích tiền ngược từ tài khoản ngân hàng doanh nghiệp trả về khách! Vì vậy, code xử lý **trung thực 100% với nghiệp vụ ngân hàng thực tế** qua câu lệnh CTE chống vượt trần trong [SePayPaymentStore.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L148-L157):
+- Hơn thế nữa, bản chất của **SePay** ngoài đời thực là cổng đọc biến động số dư chuyển khoản ngân hàng qua mã QR (NAPAS 247) — SePay không giữ ví tiền trung gian và không có API tự động trích tiền ngược từ tài khoản ngân hàng doanh nghiệp trả về khách! Vì vậy, code xử lý **trung thực 100% với nghiệp vụ ngân hàng thực tế** qua câu lệnh CTE chống vượt trần trong [SePayPaymentStore.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L148-L157):
   ```sql
   WITH inserted AS (
     INSERT INTO refunds (id, payment_id, booking_id_external, requested_by_external, refund_reference, amount, currency,
@@ -484,20 +472,6 @@ Tại sao phải truyền cờ `explicitRefund: message.EventType == "RefundRequ
   ```
   - Bản ghi hoàn tiền được xếp hàng an toàn ở trạng thái **`REQUESTED`** với mã tham chiếu lũy đẳng `EVENT-<EventId>`.
   - Công thức `amount <= payment.amount - SUM(refunds)` ngay trong mệnh đề `WHERE` đảm bảo **dù có bắn 10 lệnh hoàn tiền song song cũng không bao giờ tổng tiền hoàn vượt quá số tiền gốc khách đã đóng dù chỉ 1 đồng!**
-
-#### 2. Đối với nhánh VNPay tương thích khi bật riêng (`payment.Provider == "VNPAY_SANDBOX"`):
-Trong môi trường mô phỏng tự động, `PaymentRepository.TryApplyRefundAsync` ([PaymentRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/PaymentRepository.cs#L197-L280)) thực hiện trọn gói trong 1 `NpgsqlTransaction`:
-1. Khóa dòng `SELECT ... FROM payments WHERE id = @id FOR UPDATE;`.
-2. Tính số tiền giữ lại sau khi hoàn: `var remaining = payment.Amount - refunded - refund.Amount;`.
-   - Nếu `remaining == 0` (hoàn 100%, ví dụ tiền về trễ): `payments.status = 'REFUNDED'`.
-   - Nếu `remaining > 0` (khách tự hủy chịu phí phạt 10%/20%/30%): `payments.status = 'PARTIALLY_REFUNDED'`.
-3. **Đảo ngược & Tính lại Hoa hồng sàn công bằng trong `booking_settlements`** (dòng 264–276):
-   ```csharp
-   var commission = (long)decimal.Round(remaining * commissionRate, 0, MidpointRounding.AwayFromZero);
-   // UPDATE booking_settlements SET gross_amount = @remaining, commission_amount = @commission, operator_net = @remaining - @commission ...
-   ```
-   - *Ví dụ minh họa thực tế*: Đơn vé `300.000đ` (`commissionRate = 10%`), lúc mới thu tiền sàn hưởng `30.000đ`, nhà xe hưởng `270.000đ`. Khi khách hủy trước 10 tiếng (phí phạt 20% = `60.000đ`, hoàn cho khách `240.000đ`), số tiền thực giữ lại là `remaining = 60.000đ`. Câu lệnh trên tự động cập nhật lại hoa hồng sàn xuống đúng `10% x 60.000đ = 6.000đ` và phần bồi thường hủy vé thuộc về nhà xe là `54.000đ`! Nếu hoàn 100% (`remaining = 0`), hoa hồng sàn tự động về `0đ`!
-4. Sau khi `Commit`, `Payment` phát sự kiện `RefundSucceeded` (`payment.refund.succeeded.v1`) sang `Reporting Service`, nơi `ReportingRepository.ApplyRefundAsync` cộng dồn `refunded_amount` và trừ lùi `net_revenue` trên bảng báo cáo doanh thu!
 
 ---
 
@@ -519,6 +493,6 @@ Trong môi trường mô phỏng tự động, `PaymentRepository.TryApplyRefund
 ## Tổng Kết Chương 06
 
 Qua trọn bộ 3 bài chuyên sâu của **Chương 06**, bạn đã nắm trọn từ lý thuyết nền tảng đến từng dòng code thực thi của trái tim bất đồng bộ trong **BLUE Bus Ticket Platform**:
-1. **[Bài 01](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/cam-nang-thuyet-trinh-toan-dien/06-rabbitmq-outbox-inbox-va-saga/01-ly-thuyet-event-driven-va-topology-rabbitmq.md)**: Giải quyết bệnh phụ thuộc thời gian & sập dây chuyền của HTTP bằng **RabbitMQ 4.1 (`bus-ticket` vhost, 4 Topic Exchanges, 8 Durable Queues, 21 kênh định tuyến và phong bì chuẩn `EventMessage`)**.
-2. **[Bài 02](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/cam-nang-thuyet-trinh-toan-dien/06-rabbitmq-outbox-inbox-va-saga/02-bai-toan-dual-write-va-transactional-outbox-inbox.md)**: Xóa bỏ bài toán Ghi Kép (Dual-Write) bằng công thức vàng **Transactional Outbox (`OutboxRelay`) + Durable Queue (`RabbitMqSmokeBus`) + Idempotent Inbox (`InboxDeduper` + `IntegrationEventConsumerHost`) = Effectively-Once Processing**.
-3. **[Bài 03](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/cam-nang-thuyet-trinh-toan-dien/06-rabbitmq-outbox-inbox-va-saga/03-3-luong-saga-choreography-va-co-che-bu-tru.md)**: Điều phối nhịp nhàng 6 cơ sở dữ liệu độc lập không cần 2PC bằng **3 Luồng Saga Choreography** và cơ chế **Giao dịch Bù trừ 2 Tầng** bảo vệ từng chiếc ghế và từng đồng tiền của hành khách!
+1. **[Bài 01](01-ly-thuyet-event-driven-va-topology-rabbitmq.md)**: Giải quyết bệnh phụ thuộc thời gian & sập dây chuyền của HTTP bằng **RabbitMQ 4.1 (`bus-ticket` vhost, 4 Topic Exchanges, 8 Durable Queues, 21 kênh định tuyến và phong bì chuẩn `EventMessage`)**.
+2. **[Bài 02](02-bai-toan-dual-write-va-transactional-outbox-inbox.md)**: Xóa bỏ bài toán Ghi Kép (Dual-Write) bằng công thức vàng **Transactional Outbox (`OutboxRelay`) + Durable Queue (`RabbitMqSmokeBus`) + Idempotent Inbox (`InboxDeduper` + `IntegrationEventConsumerHost`) = Effectively-Once Processing**.
+3. **[Bài 03](03-3-luong-saga-choreography-va-co-che-bu-tru.md)**: Điều phối nhịp nhàng 6 cơ sở dữ liệu độc lập không cần 2PC bằng **3 Luồng Saga Choreography** và cơ chế **Giao dịch Bù trừ 2 Tầng** bảo vệ từng chiếc ghế và từng đồng tiền của hành khách!

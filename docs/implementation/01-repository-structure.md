@@ -1,58 +1,46 @@
 # Cấu trúc repository và dependency rule
 
-## Monorepo mục tiêu
+## Cấu trúc hiện tại
 
 ```text
 PBL6/
-├── .gitignore
-├── README.md
+├── Setup-PBL6.ps1
+├── BusTicketPlatform.sln
+├── Directory.Build.props
+├── Directory.Packages.props
+├── global.json
+├── package.json
+├── package-lock.json
+├── redocly.yaml
+├── analytics/power-bi/
 ├── docs/
-│   ├── srs/
-│   │   ├── v1/
-│   │   ├── v2/
-│   │   └── word/
-│   ├── system-design/
+│   ├── contracts/
+│   ├── database/
 │   ├── detailed-design/
 │   ├── implementation/
-│   ├── diagrams/
-│   ├── contracts/
-│   └── database/
-├── task-tracking/
-│   ├── people/
-│   ├── board/
-│   ├── registers/
-│   └── templates/
-└── workspace/
-    ├── BusTicketPlatform.sln
-    ├── global.json
-    ├── Directory.Build.props
-    ├── Directory.Packages.props
-    ├── package.json
-    ├── package-lock.json
-    ├── tsconfig.base.json
-    ├── redocly.yaml
-    └── src/
-        ├── apps/
-        │   ├── customer-web/
-        │   ├── backoffice-web/
-        │   └── mobile/
-        ├── gateway/
-        ├── services/
-        │   ├── identity/
-        │   ├── transport/
-        │   ├── booking/
-        │   ├── payment/
-        │   ├── notification/
-        │   └── reporting/
-        ├── building-blocks/
-        ├── infra/
-        └── tests/
+│   ├── notes/
+│   ├── srs/
+│   ├── system-design/
+│   ├── task-tracking/
+│   └── web/
+├── outputs/
+├── postman/
+├── scripts/
+└── src/
+    ├── apps/              # web, mobile và các lệnh khởi chạy từng cổng
+    ├── building-blocks/
+    ├── data-backup/
+    ├── gateway/
+    ├── infra/
+    ├── packages/
+    ├── services/
+    └── tests/
 ```
 
 ## Cấu trúc một service
 
 ```text
-workspace/src/services/<service>/
+src/services/<service>/
 ├── BusTicketPlatform.<Service>.Api/
 ├── BusTicketPlatform.<Service>.Application/
 ├── BusTicketPlatform.<Service>.Domain/
@@ -60,7 +48,7 @@ workspace/src/services/<service>/
 ├── BusTicketPlatform.<Service>.Worker/
 └── README.md
 
-workspace/src/tests/services/<service>/
+src/tests/<service>/
 ├── BusTicketPlatform.<Service>.UnitTests/
 ├── BusTicketPlatform.<Service>.IntegrationTests/
 └── BusTicketPlatform.<Service>.ContractTests/
@@ -81,8 +69,8 @@ Worker project chỉ tạo khi service có outbox publisher, consumer hoặc sch
 ## Build và ownership
 
 - Mỗi service/app có thể restore, build, test và tạo image độc lập.
-- `workspace/package.json` dùng npm workspaces cho `workspace/src/apps/*` và package UI/contract client; chỉ commit một `workspace/package-lock.json`, không trộn npm/pnpm/yarn.
-- `workspace/global.json` pin .NET 10 SDK feature band mà nhóm/CI thống nhất và cho phép roll-forward patch an toàn; mọi `.csproj` bắt buộc target `net10.0`. Không trộn Target Framework giữa các service, Gateway, Worker và test project.
+- Các lệnh npm tại gốc dùng `package.json` và `package-lock.json`. Riêng `src/apps/web/` dùng pnpm và `pnpm-lock.yaml` để build cùng phiên bản với Docker.
+- `global.json` pin .NET 10 SDK feature band mà nhóm/CI thống nhất và cho phép roll-forward patch an toàn; mọi `.csproj` bắt buộc target `net10.0`. Không trộn Target Framework giữa các service, Gateway, Worker và test project.
 - Migration/credential/database history thuộc đúng service.
 - `docs/contracts` và `docs/database` là baseline có thể kiểm định; EF Core migration chạy thật vẫn thuộc `Infrastructure` của từng service.
 - Pull request đổi contract phải chạy producer/consumer compatibility test.

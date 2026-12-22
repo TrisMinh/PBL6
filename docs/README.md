@@ -1,6 +1,13 @@
 # Tài liệu thiết kế và triển khai PBL6
 
-Thư mục `docs/` chứa SRS cùng toàn bộ tài liệu kỹ thuật phục vụ thiết kế, triển khai và kiểm thử. Việc phân công, roadmap và bảng công việc được tách riêng tại [`task-tracking/`](../task-tracking/README.md).
+Thư mục `docs/` chứa SRS cùng toàn bộ tài liệu kỹ thuật phục vụ thiết kế, triển khai và kiểm thử. Việc phân công, roadmap và bảng công việc được tách riêng tại [`docs/task-tracking/`](task-tracking/README.md).
+
+## Bắt đầu phát triển
+
+- [Chạy dự án và kiểm thử](development.md)
+- [Tìm hiểu cấu trúc mã nguồn](project-structure.md)
+- [Kiến trúc web](web/technical/ARCHITECTURE.md) và [hướng dẫn sử dụng](web/user/USER_GUIDE.md)
+- [Ghi chú nhóm](notes/)
 
 ## Bộ tài liệu hiện hành
 
@@ -10,7 +17,7 @@ Thư mục `docs/` chứa SRS cùng toàn bộ tài liệu kỹ thuật phục v
 - [Power BI Analytics](./detailed-design/03-08-power-bi-analytics/README.md): kết quả kiểm tra hiện trạng và thiết kế tích hợp Power BI Embedded trên Reporting read model.
 - [Diagram](./diagrams/README.md): sơ đồ tổng hợp, các sơ đồ chuyên biệt và đặc tả đầu vào để vẽ.
 - [Implementation Baseline](./implementation/README.md): quyết định công nghệ, cấu trúc repository, thứ tự triển khai và Definition of Ready/Done.
-- [Task Tracking](../task-tracking/README.md): ownership nhóm 4 người, roadmap, backlog, Kanban Markdown và tracking tiến độ.
+- [Task Tracking](task-tracking/README.md): ownership nhóm 4 người, roadmap, backlog, Kanban Markdown và tracking tiến độ.
 - [Báo cáo readiness](./implementation/06-document-readiness-report.md): kết luận có thể bắt đầu code, evidence đã kiểm tra và các điều kiện toolchain còn thiếu.
 - [Executable Contracts](./contracts/README.md): OpenAPI, AsyncAPI và JSON Schema active của MVP.
 - [Database Migration Baseline](./database/README.md): schema PostgreSQL nghiệp vụ cho sáu service.

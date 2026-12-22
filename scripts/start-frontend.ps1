@@ -2,7 +2,7 @@ param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 # Start the original portal interfaces with the persistent application services.
-$composeArgs = @('compose', '--env-file', '.env', '-f', 'workspace/src/infra/docker-compose.yml', '-f', 'workspace/src/infra/docker-compose.apps.yml', '-f', 'workspace/src/infra/docker-compose.sepay-local.yml', 'up', '-d', '--wait')
+$composeArgs = @('compose', '--env-file', '.env', '-f', 'src/infra/docker-compose.yml', '-f', 'src/infra/docker-compose.apps.yml', '-f', 'src/infra/docker-compose.sepay-local.yml', 'up', '-d', '--wait')
 if (-not $NoBuild) { $composeArgs += '--build' }
 $composeArgs += @('customer-web', 'operator-web', 'admin-web', 'mailpit')
 & docker @composeArgs

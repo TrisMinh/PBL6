@@ -21,10 +21,10 @@
 
 ### 1.2. Cây thư mục đầy đủ của 4 Project con
 
-Mã nguồn của Identity Service đặt tại `workspace/src/services/identity/` và tuân thủ chặt chẽ kiến trúc phân tầng **Clean / Hexagonal Architecture** gồm 4 project `.csproj`:
+Mã nguồn của Identity Service đặt tại `src/services/identity/` và tuân thủ chặt chẽ kiến trúc phân tầng **Clean / Hexagonal Architecture** gồm 4 project `.csproj`:
 
 ```text
-workspace/src/services/identity/
+src/services/identity/
 ├── BusTicketPlatform.Identity.Api/                     # Tầng Giao vận HTTP (Minimal APIs, JWT Middleware, Idempotency)
 │   ├── Program.cs                                      # Khởi tạo DI, cấu hình JwtBearer + OnTokenValidated check ver/status
 │   ├── IdentityEndpoints.cs                            # Nhóm API cốt lõi: /auth/*, /users/me, /admin/users/*, /admin/organizations/*
@@ -76,10 +76,10 @@ workspace/src/services/identity/
 
 ## 2. Thiết Kế Cơ Sở Dữ Liệu & Sơ Đồ ERD (`identity` DB)
 
-Khi khởi động, [SqlBaselineMigrator.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/SqlBaselineMigrator.cs#L17-L33) thực thi tuần tự:
+Khi khởi động, [SqlBaselineMigrator.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/SqlBaselineMigrator.cs#L17-L33) thực thi tuần tự:
 1. Tạo bảng theo dõi `schema_migrations`.
-2. Áp dụng [000_integration_tables.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/_shared/000_integration_tables.sql) tạo **4 bảng hạ tầng tích hợp** (`outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
-3. Áp dụng [001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/identity/001_initial.sql) tạo **9 bảng miền định danh cốt lõi** kèm dữ liệu mồi (10 vai trò, 37 quyền hạn).
+2. Áp dụng [000_integration_tables.sql](../../database/_shared/000_integration_tables.sql) tạo **4 bảng hạ tầng tích hợp** (`outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
+3. Áp dụng [001_initial.sql](../../database/identity/001_initial.sql) tạo **9 bảng miền định danh cốt lõi** kèm dữ liệu mồi (10 vai trò, 37 quyền hạn).
 4. Thực thi lệnh bổ sung tạo bảng thứ **10** của miền nghiệp vụ là `customer_preferences`.
 
 ### 2.1. Sơ đồ Thực thể — Liên kết (Mermaid ERD) của 10 bảng nghiệp vụ
@@ -358,18 +358,18 @@ sequenceDiagram
 
 #### Các chi tiết kỹ thuật đắt giá trong mã nguồn:
 1. **Xử lý thông minh khi khách bấm Đăng ký lại (`Idempotent UX Retry`)**:
-   Tại [AuthService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L52-L63), nếu người dùng từng đăng ký nửa chừng rồi tắt trình duyệt (tài khoản đang `PENDING_VERIFICATION`), khi họ nhập lại đúng cặp `email` + `phone` đó, hệ thống **không báo lỗi `409 Conflict` gây bực bội**, mà tự động thu hồi mã OTP cũ và phát hành mã OTP mới thông qua `IssueChallengeAsync`. Ngược lại, nếu trùng email/SĐT với tài khoản đã `ACTIVE` hoặc lệch thông tin, hệ thống ghi `security_audits ("REGISTER_REJECTED", "DENIED", "IDENTITY_IN_USE")` và trả lỗi `409 IDENTITY_ALREADY_USED`.
+   Tại [AuthService.cs](../../../src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L52-L63), nếu người dùng từng đăng ký nửa chừng rồi tắt trình duyệt (tài khoản đang `PENDING_VERIFICATION`), khi họ nhập lại đúng cặp `email` + `phone` đó, hệ thống **không báo lỗi `409 Conflict` gây bực bội**, mà tự động thu hồi mã OTP cũ và phát hành mã OTP mới thông qua `IssueChallengeAsync`. Ngược lại, nếu trùng email/SĐT với tài khoản đã `ACTIVE` hoặc lệch thông tin, hệ thống ghi `security_audits ("REGISTER_REJECTED", "DENIED", "IDENTITY_IN_USE")` và trả lỗi `409 IDENTITY_ALREADY_USED`.
 2. **Định dạng chuỗi băm Argon2id tự mô tả**:
-   Tại [Argon2PasswordHasher.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs#L10-L39), mật khẩu được băm bằng `Konscious.Security.Cryptography.Argon2id` với `Salt` ngẫu nhiên 16 bytes, `MemorySize = 8192` (8 MB RAM/lần băm), `Iterations = 1`, `DegreeOfParallelism = 1` và đóng gói thành chuỗi chuẩn 6 phần tử phân cách bởi dấu `\$`:
+   Tại [Argon2PasswordHasher.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs#L10-L39), mật khẩu được băm bằng `Konscious.Security.Cryptography.Argon2id` với `Salt` ngẫu nhiên 16 bytes, `MemorySize = 8192` (8 MB RAM/lần băm), `Iterations = 1`, `DegreeOfParallelism = 1` và đóng gói thành chuỗi chuẩn 6 phần tử phân cách bởi dấu `\$`:
    `argon2id$m=8192$t=1$p=1$<Base64Salt>$<Base64Hash32Bytes>`. Khi xác thực (`Verify`), hàm giải mã `salt` để dẫn xuất lại khóa và dùng `CryptographicOperations.FixedTimeEquals(expected, actual)` để triệt tiêu hoàn toàn nguy cơ tấn công đo thời gian phản hồi (*Timing Side-Channel Attack*).
 3. **Cơ chế Outbox tách rời giao dịch gửi thông điệp**:
-   Khi tạo user mới, [RegistrationEvents.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/RegistrationEvents.cs#L9-L28) tạo gói tin `EventMessage(EventType: "UserRegistered", Producer: "identity-service")` và gọi [OutboxPublisher.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/OutboxPublisher.cs#L9-L57) chèn trực tiếp vào bảng `outbox_messages`. Tiến trình nền `OutboxDispatchHostedService` (sử dụng `OutboxRelay` của `BuildingBlocks.Messaging`) sẽ quét tối đa 20 dòng `published_at IS NULL` mỗi nhịp để đẩy lên RabbitMQ theo routing key `OutboxRouting.KeyFor("UserRegistered")`. Nếu RabbitMQ tạm ngắt kết nối, `attempt_count` tăng lên và lưu `last_error_code`, đảm bảo không bao giờ mất sự kiện.
+   Khi tạo user mới, [RegistrationEvents.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/RegistrationEvents.cs#L9-L28) tạo gói tin `EventMessage(EventType: "UserRegistered", Producer: "identity-service")` và gọi [OutboxPublisher.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/OutboxPublisher.cs#L9-L57) chèn trực tiếp vào bảng `outbox_messages`. Tiến trình nền `OutboxDispatchHostedService` (sử dụng `OutboxRelay` của `BuildingBlocks.Messaging`) sẽ quét tối đa 20 dòng `published_at IS NULL` mỗi nhịp để đẩy lên RabbitMQ theo routing key `OutboxRouting.KeyFor("UserRegistered")`. Nếu RabbitMQ tạm ngắt kết nối, `attempt_count` tăng lên và lưu `last_error_code`, đảm bảo không bao giờ mất sự kiện.
 4. **Cơ chế kép của `ChallengeNotifier` (Vừa gửi SMTP thật, vừa hỗ trợ kiểm thử tự động 0ms)**:
-   Tại [ChallengeNotifier.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/ChallengeNotifier.cs#L44-L90):
+   Tại [ChallengeNotifier.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/ChallengeNotifier.cs#L44-L90):
    - Bước 1: Nếu `CaptureChallenges = true` (mặc định bật ở môi trường Dev/Test), mã OTP được lưu vào `ConcurrentDictionary` của `CapturingChallengeNotifier` (`IChallengeMailbox`) để các bài Integration Test đọc trực tiếp mã OTP trong bộ nhớ mà không cần mở kết nối POP3/HTTP sang mail server.
    - Bước 2: Nếu `Smtp:Host` được cấu hình (trong Docker Compose trỏ tới container **Mailpit** ở cổng `1025`), `SmtpClient` gửi email chứa cả mã OTP 6 số lẫn đường dẫn bấm trực tiếp `{FrontendBaseUrl}/verify-email?challengeId=...&email=...` (hoặc `/reset-password`). Đặc biệt, khối `try / catch` ở dòng 86 chỉ ghi `LogWarning` nếu SMTP gặp sự cố tạm thời chứ không làm sập giao dịch DB, cho phép người dùng bấm `resend-verification` ngay sau đó.
 5. **Một hàm `VerifyAsync` phục vụ 2 kịch bản nghiệp vụ**:
-   Tại [AuthService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L87-L118), dòng 102–104 kiểm tra cực gọn:
+   Tại [AuthService.cs](../../../src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L87-L118), dòng 102–104 kiểm tra cực gọn:
    ```csharp
    var email = user.Status == UserStatuses.Active
        ? challenge.TargetNormalized.ToLowerInvariant()
@@ -383,14 +383,14 @@ sequenceDiagram
 ### 4.2. Luồng Đăng nhập, Khóa Tạm Thời & Kiểm Chứng Phiên Tức Thời (`LoginAsync` & `OnTokenValidated`)
 
 1. **Đăng nhập đa định danh (`Email` hoặc `Phone`)**:
-   [IdentityRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Persistence/IdentityRepository.cs#L18-L27) kiểm tra xem chuỗi `identifier` có chứa ký tự `'@'` hay không: nếu có thì chuẩn hóa chữ hoa tìm theo `normalized_email`, ngược lại tìm theo `normalized_phone`.
+   [IdentityRepository.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/Persistence/IdentityRepository.cs#L18-L27) kiểm tra xem chuỗi `identifier` có chứa ký tự `'@'` hay không: nếu có thì chuẩn hóa chữ hoa tìm theo `normalized_email`, ngược lại tìm theo `normalized_phone`.
 2. **Tự động mở khóa khi hết thời gian phạt (`Auto-Unlock`) & Đếm lỗi khóa 15 phút**:
-   Trong [AuthService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L157-L178):
+   Trong [AuthService.cs](../../../src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L157-L178):
    - Nếu `Status == LOCKED` và `LockoutUntil` là `null` (khóa vô thời hạn) hoặc vẫn lớn hơn `clock.UtcNow` -> từ chối ngay với mã `423 Locked` (`ACCOUNT_LOCKED`).
    - Nếu `LockoutUntil <= clock.UtcNow` -> tự động phục hồi bộ nhớ `Status = ACTIVE, FailedLoginCount = 0, LockoutUntil = null` trước khi kiểm tra mật khẩu.
    - Nếu sai mật khẩu (hoặc tài khoản đang `PENDING_VERIFICATION` / `DISABLED`), biến `failures = user.FailedLoginCount + 1`. Khi `failures >= 5` (`LockoutThreshold`), tài khoản bị chuyển sang `LOCKED` trong đúng `15 phút` (`LockoutMinutes`).
 3. **Cấu trúc Claims bên trong JWT Access Token (`JwtTokenService.cs`)**:
-   Khi đăng nhập hoặc xác thực OTP thành công, [JwtTokenService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs#L23-L57) tổng hợp cả vai trò cấp sàn (`GetRoleCodesAsync`) lẫn toàn bộ vai trò của các nhà xe đang `ACTIVE` (`TokenRolesAsync` & `TokenOrgAsync`), rồi ký `HMAC-SHA256` tạo JWT sống 900 giây (15 phút) chứa các claims:
+   Khi đăng nhập hoặc xác thực OTP thành công, [JwtTokenService.cs](../../../src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/JwtTokenService.cs#L23-L57) tổng hợp cả vai trò cấp sàn (`GetRoleCodesAsync`) lẫn toàn bộ vai trò của các nhà xe đang `ACTIVE` (`TokenRolesAsync` & `TokenOrgAsync`), rồi ký `HMAC-SHA256` tạo JWT sống 900 giây (15 phút) chứa các claims:
    - `sub`: `user.Id` (UUID người dùng)
    - `jti`: `Guid.CreateVersion7()` (định danh duy nhất của từng JWT)
    - `sid`: `sessionId` (khớp khóa chính bảng `refresh_sessions`)
@@ -398,7 +398,7 @@ sequenceDiagram
    - `org`: `organizationId` (nếu nhân sự thuộc một nhà xe đang `ACTIVE`)
    - `http://schemas.microsoft.com/ws/2008/06/identity/claims/role`: danh sách mã vai trò (`CUSTOMER`, `OPERATOR_ADMIN`, `DRIVER`, v.v.)
 4. **Chốt chặn `OnTokenValidated` chống dùng Access Token đã bị tước quyền**:
-   Điểm yếu kinh điển của JWT thông thường là khi Admin khóa tài khoản hoặc hạ quyền nhân viên, Access Token cũ vẫn còn hạn thêm tối đa 15 phút. Tại [Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L46-L66), Identity Service khắc phục triệt để bằng hook `JwtBearerEvents.OnTokenValidated`:
+   Điểm yếu kinh điển của JWT thông thường là khi Admin khóa tài khoản hoặc hạ quyền nhân viên, Access Token cũ vẫn còn hạn thêm tối đa 15 phút. Tại [Program.cs](../../../src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L46-L66), Identity Service khắc phục triệt để bằng hook `JwtBearerEvents.OnTokenValidated`:
    - Đọc `sub` (`userId`) và `ver` (`tokenVersion`) từ JWT.
    - Truy vấn nhanh `repository.FindByIdAsync(userId)` và kiểm tra:
      `user is null || user.Status != UserStatuses.Active || user.AuthorizationVersion != tokenVersion`
@@ -424,7 +424,7 @@ flowchart TD
     J --> K["Tra 200 OK SessionResponse"]
 ```
 
-Tại [AuthService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L186-L234), cơ chế **Refresh Token Reuse Detection** theo chuẩn OAuth 2.0 Security Best Current Practice hoạt động cực kỳ chặt chẽ:
+Tại [AuthService.cs](../../../src/services/identity/BusTicketPlatform.Identity.Application/AuthService.cs#L186-L234), cơ chế **Refresh Token Reuse Detection** theo chuẩn OAuth 2.0 Security Best Current Practice hoạt động cực kỳ chặt chẽ:
 - Mỗi lần gọi `/refresh` hợp lệ, phiên cũ không bị xóa khỏi DB mà được đánh dấu `revoked_at = NOW(), revoke_reason = 'ROTATED', replaced_by_session_id = <newId>`, đồng thời phiên mới kế thừa nguyên vẹn `family_id` của phiên gốc.
 - Giả sử kẻ tấn công đánh cắp được Refresh Token `RT_1`:
   - Nếu kẻ gian dùng `RT_1` trước để lấy `RT_2`, đến khi trình duyệt thật của nạn nhân tự động mang `RT_1` đi làm mới -> hệ thống thấy `RT_1.RevokedAt != null`!
@@ -438,7 +438,7 @@ Tại [AuthService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6
    - Mọi lệnh `PATCH /api/v1/users/me` bắt buộc truyền `expectedVersion`. Nếu `user.RowVersion != command.ExpectedVersion`, service trả ngay `409 VERSION_CONFLICT`.
    - Khi người dùng vừa đổi `FullName`/`Phone` vừa nhập `Email` mới: `ProfileService` lưu ngay `FullName` và `Phone` mới (tăng `RowVersion`), nhưng **chưa sửa cột `email` trong bảng `users`**. Thay vào đó, nó gọi `auth.IssueEmailChangeAsync(...)` gửi OTP tới hộp thư mới và trả mã `202 Accepted` để giao diện bật khung nhập OTP xác nhận chủ sở hữu email mới.
 2. **Chặn đứng tấn công SVG Stored XSS trong `CustomerPreferencesEndpoints.cs`**:
-   Nhiều hệ thống cho phép upload ảnh đại diện dạng Data URI (`data:image/...`) dễ bị kẻ tấn công chèn `data:image/svg+xml;base64,...` chứa mã độc `<script>` thực thi trong trình duyệt. Tại [CustomerPreferencesEndpoints.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Api/CustomerPreferencesEndpoints.cs#L30-L32), endpoint kiểm tra nghiêm ngặt:
+   Nhiều hệ thống cho phép upload ảnh đại diện dạng Data URI (`data:image/...`) dễ bị kẻ tấn công chèn `data:image/svg+xml;base64,...` chứa mã độc `<script>` thực thi trong trình duyệt. Tại [CustomerPreferencesEndpoints.cs](../../../src/services/identity/BusTicketPlatform.Identity.Api/CustomerPreferencesEndpoints.cs#L30-L32), endpoint kiểm tra nghiêm ngặt:
    - Độ dài chuỗi `Avatar <= 200_000` ký tự (~150 KB ảnh nén).
    - Bắt buộc khớp biểu thức chính quy: `^data:image/webp;base64,[A-Za-z0-9+/=]+$`. Mọi định dạng SVG, HTML hay chuỗi Base64 chứa ký tự lạ đều bị từ chối với `400 VALIDATION_ERROR`.
 3. **Chốt chặn chống "tự khóa hệ thống" (Anti-Lockout Guardrails) ở cả cấp Sàn và cấp Nhà xe**:

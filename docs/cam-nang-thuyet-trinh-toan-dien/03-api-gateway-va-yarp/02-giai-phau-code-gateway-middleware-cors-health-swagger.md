@@ -3,20 +3,20 @@
 > **Thuộc bộ tài liệu:** Cẩm nang thuyết trình toàn diện — Dự án **BLUE Bus Ticket Platform (PBL6)**
 > **Chủ đề:** Giải phẫu chi tiết từng dòng mã nguồn `BusTicketPlatform.Gateway`, cơ chế CORS Preflight, định tuyến xuyên môi trường (Vite vs Docker Compose), bọc lỗi Upstream và đối chiếu Thiết kế – Thực thi
 > **Mã nguồn tham chiếu cốt lõi:**
-> - [Program.cs (Gateway)](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs)
-> - [HostingExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs)
-> - [CorrelationMiddleware.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Correlation/CorrelationMiddleware.cs)
-> - [ErrorEnvelopeMiddleware.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs)
-> - [OpenApiExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/OpenApiExtensions.cs)
-> - [GatewayHealthAndErrorTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs)
-> - [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml)
-> - [nginx.conf (apps/web)](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docker/nginx.conf) & [vite.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/vite.config.ts)
+> - [Program.cs (Gateway)](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs)
+> - [HostingExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs)
+> - [CorrelationMiddleware.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Correlation/CorrelationMiddleware.cs)
+> - [ErrorEnvelopeMiddleware.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs)
+> - [OpenApiExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/OpenApiExtensions.cs)
+> - [GatewayHealthAndErrorTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs)
+> - [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml)
+> - [nginx.conf (apps/web)](../../../src/apps/web/docker/nginx.conf) & [vite.config.ts](../../../src/apps/web/vite.config.ts)
 
 ---
 
 ## Chương 1: Giải Phẫu Từng Khối Lệnh Từ Dòng 1 Đến Dòng 173 Của `Gateway/Program.cs`
 
-Toàn bộ trái tim điều phối của dự án `BusTicketPlatform.Gateway` gói gọn trong đúng **173 dòng lệnh** tại tệp [Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs#L1-L173). Trong kiến trúc ASP.NET Core Minimal Hosting của `.NET 10`, tệp này được chia thành hai nửa rõ rệt ngăn cách bởi dòng 69 (`var app = builder.Build();`):
+Toàn bộ trái tim điều phối của dự án `BusTicketPlatform.Gateway` gói gọn trong đúng **173 dòng lệnh** tại tệp [Program.cs](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs#L1-L173). Trong kiến trúc ASP.NET Core Minimal Hosting của `.NET 10`, tệp này được chia thành hai nửa rõ rệt ngăn cách bởi dòng 69 (`var app = builder.Build();`):
 
 - **Nửa trên (Dòng 1 – 68): Pha Đăng Ký Dịch Vụ (Dependency Injection & Configuration Phase)** — Chuẩn bị công cụ vào thùng chứa `IServiceCollection`.
 - **Nửa dưới (Dòng 69 – 173): Pha Lắp Ráp Đường Ống HTTP (Middleware & Endpoint Pipeline Phase)** — Quy định thứ tự các trạm gác mà mọi gói tin HTTP phải đi qua.
@@ -42,10 +42,10 @@ builder.Services.AddBuildingBlocks();
 
 - **Dòng 5 (`WebApplication.CreateBuilder(args)`):** Khởi tạo Kestrel Web Server cùng hệ thống cấu hình phân lớp (`IConfiguration`) theo đúng thứ tự ghi đè từ thấp lên cao của `.NET`:
   1. `appsettings.json` (cấu hình nền tảng chứa danh sách `Cors:Origins`, 58 `Routes` và 6 `Clusters` mặc định trỏ về `localhost:5081..5086`).
-  2. `appsettings.{ASPNETCORE_ENVIRONMENT}.json` (ví dụ [appsettings.Development.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.Development.json) nâng mức log `Default` lên `Debug` khi chạy qua cấu hình `http://localhost:5080` trong [launchSettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Properties/launchSettings.json#L8-L11)).
+  2. `appsettings.{ASPNETCORE_ENVIRONMENT}.json` (ví dụ [appsettings.Development.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.Development.json) nâng mức log `Default` lên `Debug` khi chạy qua cấu hình `http://localhost:5080` trong [launchSettings.json](../../../src/gateway/BusTicketPlatform.Gateway/Properties/launchSettings.json#L8-L11)).
   3. **Environment Variables (Biến môi trường hệ điều hành / Docker Compose)** — lớp quyền lực dùng để ghi đè địa chỉ Cluster trong container mà ta sẽ mổ xẻ ở Chương 3!
   4. Tham số dòng lệnh `args`.
-- **Dòng 10 (`builder.Services.AddBuildingBlocks()`):** Mở tệp [HostingExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs#L10-L15), ta thấy hàm mở rộng này đăng ký 2 Singleton nền tảng cho toàn nền tảng:
+- **Dòng 10 (`builder.Services.AddBuildingBlocks()`):** Mở tệp [HostingExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs#L10-L15), ta thấy hàm mở rộng này đăng ký 2 Singleton nền tảng cho toàn nền tảng:
   ```csharp
   services.AddSingleton<IClock, SystemClock>();
   services.AddSingleton<IIdGenerator, UuidV7IdGenerator>();
@@ -129,7 +129,7 @@ builder.Services.AddCors(options =>
 });
 ```
 
-- Đọc mảng `"Cors:Origins"` từ [appsettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/appsettings.json#L10-L17) gồm 4 nguồn phát triển cục bộ: `http://localhost:5173`, `http://localhost:5174`, `http://127.0.0.1:5173`, `http://127.0.0.1:5174` (lưu ý `localhost` và `127.0.0.1` đối với trình duyệt là **2 Origin khác hẳn nhau** về mặt chuỗi ký tự, nên khai báo cả hai giúp lập trình viên gõ cách nào trên thanh địa chỉ cũng không bị lỗi CORS!).
+- Đọc mảng `"Cors:Origins"` từ [appsettings.json](../../../src/gateway/BusTicketPlatform.Gateway/appsettings.json#L10-L17) gồm 4 nguồn phát triển cục bộ: `http://localhost:5173`, `http://localhost:5174`, `http://127.0.0.1:5173`, `http://127.0.0.1:5174` (lưu ý `localhost` và `127.0.0.1` đối với trình duyệt là **2 Origin khác hẳn nhau** về mặt chuỗi ký tự, nên khai báo cả hai giúp lập trình viên gõ cách nào trên thanh địa chỉ cũng không bị lỗi CORS!).
 - Nếu cấu hình mảng rỗng hoặc chứa ký tự đại diện `"*"`, chính sách chuyển sang `AllowAnyOrigin()`; ngược lại khóa chặt danh sách trắng bằng `WithOrigins(origins)` để bảo vệ người dùng khỏi các trang web độc hại giả mạo yêu cầu chéo miền.
 
 ---
@@ -172,11 +172,11 @@ sequenceDiagram
    - Nếu là gói tin thăm dò Preflight `OPTIONS`, `CorsMiddleware` chặn đứng và trả kết quả `204 No Content` ngay tại cửa mà không tốn công đi sâu vào pipeline hay gọi xuống Microservice.
    - Quan trọng hơn: Khi đặt `UseCors` ở ngoài cùng bọc lấy `UseBuildingBlocks()`, ngay cả khi xảy ra lỗi `404 Not Found` hoặc lỗi sập dịch vụ `503 Service Unavailable` do `ErrorEnvelopeMiddleware` tạo ra ở bên trong, phản hồi lỗi quay ra ngoài vẫn đi ngang qua `CorsMiddleware` để được đóng dấu `Access-Control-Allow-Origin`! Nếu bạn đặt `UseCors` phía sau bộ bắt lỗi, khi server bị lỗi `500/503`, response trả về sẽ **mất sạch CORS Header**, khiến trình duyệt che giấu luôn nội dung JSON lỗi và báo nhầm trên Console thành *"CORS Error"* gây hoang mang cực độ lúc debug!
 2. **`app.UseBuildingBlocks()` đứng THỨ HAI (Dòng 79):**
-   Bên trong [HostingExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs#L20-L25), thứ tự hai middleware con cũng được tính toán chặt chẽ:
+   Bên trong [HostingExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/HostingExtensions.cs#L20-L25), thứ tự hai middleware con cũng được tính toán chặt chẽ:
    - `CorrelationMiddleware` chạy **trước** để giải quyết mã `X-Correlation-Id` (giữ nguyên mã Client gửi lên nếu là `Guid` hợp lệ khác `Guid.Empty`, hoặc sinh mới `idGenerator.NewUuidV7()`), cất vào `context.Items["CorrelationId"]` và cài callback `context.Response.OnStarting(...)` để đảm bảo mọi phản hồi đều mang header `X-Correlation-Id`.
    - `ErrorEnvelopeMiddleware` chạy **ngay sau** `CorrelationMiddleware`, nhờ đó khi bắt được lỗi từ YARP hay từ ngoại lệ chưa xử lý, nó gọi `context.GetCorrelationId()` là lấy được ngay mã vết vừa tạo để nhúng vào thân JSON `error.correlationId`!
 3. **`app.MapPlatformHealth()` (Dòng 84):**
-   Mở [HealthEndpointExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Health/HealthEndpointExtensions.cs#L11-L48), phương thức này ánh xạ 4 đường dẫn kiểm tra sức khỏe chuẩn Cloud-Native: `/live`, `/ready`, `/startup` và `/health`, tất cả đều trả về JSON gọn sạch `{"status":"healthy"}` (được Docker Compose dùng trong lệnh `curl -fsS http://127.0.0.1:8080/live` mỗi 10 giây!).
+   Mở [HealthEndpointExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Health/HealthEndpointExtensions.cs#L11-L48), phương thức này ánh xạ 4 đường dẫn kiểm tra sức khỏe chuẩn Cloud-Native: `/live`, `/ready`, `/startup` và `/health`, tất cả đều trả về JSON gọn sạch `{"status":"healthy"}` (được Docker Compose dùng trong lệnh `curl -fsS http://127.0.0.1:8080/live` mỗi 10 giây!).
 
 ---
 
@@ -263,7 +263,7 @@ sequenceDiagram
     BR-->>JS: Trả đối tượng Response và mở khóa cho JS đọc header X-Correlation-Id
 ```
 
-Chính hành vi chuẩn xác từng chi tiết này đã được khóa chặt bằng bài kiểm thử tự động trong [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L17-L31):
+Chính hành vi chuẩn xác từng chi tiết này đã được khóa chặt bằng bài kiểm thử tự động trong [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs#L17-L31):
 
 ```csharp
 [Fact]
@@ -309,11 +309,11 @@ Câu trả lời thú vị là: **Giao diện React không hề phải đổi co
 ### 3.1. Môi Trường 1: Local Development (`Vite Dev Server` / Trực Tiếp `:5080` -> `localhost:5081..5086`)
 
 Khi lập trình trên máy cá nhân, bạn khởi động các tiến trình `.NET` trực tiếp trên máy chủ Windows/macOS/Linux:
-- `BusTicketPlatform.Gateway` lắng nghe tại `http://localhost:5080` (theo [launchSettings.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Properties/launchSettings.json#L8)).
+- `BusTicketPlatform.Gateway` lắng nghe tại `http://localhost:5080` (theo [launchSettings.json](../../../src/gateway/BusTicketPlatform.Gateway/Properties/launchSettings.json#L8)).
 - 6 Microservices lần lượt lắng nghe tại `http://localhost:5081` (`Identity`) đến `http://localhost:5086` (`Reporting`).
 - Ứng dụng Web React chạy trên **Vite Dev Server** tại `http://localhost:5173`.
 
-Hãy mở tệp cấu hình [vite.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/vite.config.ts#L17-L36) để xem cơ chế điều hướng cực thông minh lúc phát triển:
+Hãy mở tệp cấu hình [vite.config.ts](../../../src/apps/web/vite.config.ts#L17-L36) để xem cơ chế điều hướng cực thông minh lúc phát triển:
 
 ```typescript
 server: {
@@ -365,13 +365,13 @@ Trên môi trường Local Dev có **2 cách gói tin đi tới Gateway**:
 
 ### 3.2. Môi Trường 2: Docker Compose Full-Stack (`Browser -> Nginx :8080 -> gateway:8080 -> booking:8080`)
 
-Khi chạy toàn bộ nền tảng bằng Docker Compose theo hướng dẫn trong [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml#L3-L4):
+Khi chạy toàn bộ nền tảng bằng Docker Compose theo hướng dẫn trong [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml#L3-L4):
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build --wait
 ```
 Thế giới mạng bên trong hoàn toàn thay đổi! Hãy nhớ một chân lý căn bản của Docker: **Bên trong một container, `localhost` (`127.0.0.1`) chính là bản thân container đó, KHÔNG PHẢI máy tính thật (Host) của bạn và càng KHÔNG PHẢI các container hàng xóm!**
 
-Ngoài ra, hãy nhìn vào cấu hình chung `x-api` ở dòng 18–19 của [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml#L17-L20):
+Ngoài ra, hãy nhìn vào cấu hình chung `x-api` ở dòng 18–19 của [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml#L17-L20):
 ```yaml
 ASPNETCORE_ENVIRONMENT: Production
 ASPNETCORE_URLS: http://+:8080
@@ -399,7 +399,7 @@ sequenceDiagram
 ```
 
 #### Soi kỹ cấu hình Nginx làm cầu nối trước YARP Gateway
-Trong tệp [apps/web/docker/nginx.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/docker/nginx.conf#L20-L52) (được đóng gói vào image `customer-web` khi chạy chế độ thật, cùng cấu hình tương đương tại [infra/docker/nginx-web.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker/nginx-web.conf#L13-L37)), Nginx được cấu hình cực kỳ chuẩn mực:
+Trong tệp [apps/web/docker/nginx.conf](../../../src/apps/web/docker/nginx.conf#L20-L52) (được đóng gói vào image `customer-web` khi chạy chế độ thật, cùng cấu hình tương đương tại [infra/docker/nginx-web.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/src/infra/docker/nginx-web.conf#L13-L37)), Nginx được cấu hình cực kỳ chuẩn mực:
 
 ```nginx
 location /api/ {
@@ -437,7 +437,7 @@ Hãy nhìn vào tệp `appsettings.json` nằm cứng bên trong image Docker c�
 ```
 Nếu giữ nguyên giá trị `"http://localhost:5083/"`, khi container `gateway` chạy trong Docker, nó sẽ tự gọi vào cổng `5083` của chính nó và nhận ngay lỗi `Connection Refused`! Vậy làm sao nhóm đổi cả 6 địa chỉ này sang tên DNS nội bộ của Docker (`http://identity:8080/`, `http://booking:8080/`...) mà **không cần sửa file `appsettings.json` cũng không cần build 2 Docker image khác nhau**?
 
-Câu trả lời nằm ở dòng 158–166 của [docker-compose.apps.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.apps.yml#L158-L166):
+Câu trả lời nằm ở dòng 158–166 của [docker-compose.apps.yml](../../../src/infra/docker-compose.apps.yml#L158-L166):
 
 ```yaml
 environment:
@@ -467,7 +467,7 @@ Một trong những điểm tinh tế nhất của `BusTicketPlatform.Gateway` n
 
 Hãy đặt câu hỏi kỹ thuật sâu: **Khi `Identity Service` bị sập nguồn (không thể kết nối TCP), YARP ném Exception ra ngoài hay YARP làm gì? Và tại sao phản hồi cuối cùng lại mang mã `503 Service Unavailable` với `"code": "UPSTREAM_UNAVAILABLE"`?**
 
-Hãy theo dõi từng dòng code thực thi trong [ErrorEnvelopeMiddleware.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs#L21-L73) và [ErrorMapper.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorMapper.cs#L10-L23):
+Hãy theo dõi từng dòng code thực thi trong [ErrorEnvelopeMiddleware.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs#L21-L73) và [ErrorMapper.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorMapper.cs#L10-L23):
 
 ```csharp
 // Trích ErrorEnvelopeMiddleware.cs (dòng 23-33)
@@ -503,7 +503,7 @@ public static AppError FromStatus(int statusCode, Guid correlationId)
 ```
 
 **Diễn biến vi mô qua 4 bước khi Upstream bị sập:**
-1. `HttpForwarder` của YARP cố mở kết nối TCP tới `Identity Service` (trong bài test [GatewayHealthAndErrorTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L17-L21) được cố tình ghi đè vào cổng chết `http://127.0.0.1:1/`).
+1. `HttpForwarder` của YARP cố mở kết nối TCP tới `Identity Service` (trong bài test [GatewayHealthAndErrorTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L17-L21) được cố tình ghi đè vào cổng chết `http://127.0.0.1:1/`).
 2. Socket hệ điều hành từ chối kết nối (`SocketException` bên trong `HttpRequestException`). **Điểm mấu chốt:** YARP tự bắt lỗi kết nối này bên trong `HttpForwarder` (ghi log cảnh báo mức hệ thống của YARP), **KHÔNG ném Exception văng ra khối `catch`**, mà chỉ đặt `context.Response.StatusCode = 502` (`Bad Gateway` — hoặc `504 Gateway Timeout` nếu hết thời gian chờ) rồi kết thúc hàm mà **chưa ghi bất kỳ byte nào vào Response Body** (`HasStarted == false`, `ContentLength == null`, `ContentType == null`).
 3. Luồng điều khiển lùi ra dòng 27 của `ErrorEnvelopeMiddleware`:
    - `!context.Response.HasStarted` -> `true`!
@@ -512,7 +512,7 @@ public static AppError FromStatus(int statusCode, Guid correlationId)
    *(Ngược lại, nếu `Identity Service` đang sống và tự trả lỗi nghiệp vụ `401 INVALID_CREDENTIALS` đã có sẵn JSON body `application/json`, thì `IsEmptyJsonResponse` trả về `false` -> Middleware tại Gateway **tôn trọng tuyệt đối và giữ nguyên 100% thông báo lỗi nghiệp vụ của Microservice**, không hề ghi đè!)*
 4. Với phản hồi `502` rỗng của YARP, `ErrorMapper.FromStatus(502, correlationId)` khớp nhánh `502 or 503 or 504`, quy hoạch toàn bộ các mã lỗi hạ tầng kết nối (`502 Bad Gateway`, `503 Service Unavailable`, `504 Gateway Timeout`) về một trạng thái chuẩn duy nhất **`503 Service Unavailable`** với mã lỗi `"UPSTREAM_UNAVAILABLE"` và thông điệp an toàn `"A required dependency is unavailable."`, tuyệt đối không rò rỉ tên lớp Exception, địa chỉ IP nội bộ `127.0.0.1:1` hay Stack Trace ra ngoài Internet!
 
-Hãy xem bài kiểm thử chứng minh toàn bộ chuỗi logic này trong [GatewayHealthAndErrorTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L64-L77):
+Hãy xem bài kiểm thử chứng minh toàn bộ chuỗi logic này trong [GatewayHealthAndErrorTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayHealthAndErrorTests.cs#L64-L77):
 
 ```csharp
 [Fact]
@@ -541,7 +541,7 @@ Dự án cung cấp song song **2 công cụ tài liệu OpenAPI** ngay trên c�
 
 ### 5.1. Cổng Giao Diện Tập Trung `/swagger` Và Vai Trò Của `UsePlatformSwaggerCors()`
 
-Trong [Gateway/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/gateway/BusTicketPlatform.Gateway/Program.cs#L99-L124), Gateway chỉ cài gói giao diện `Swashbuckle.AspNetCore.SwaggerUI` (không cần cài bộ sinh schema nặng nề vì bản thân Gateway không có Controller nghiệp vụ):
+Trong [Gateway/Program.cs](../../../src/gateway/BusTicketPlatform.Gateway/Program.cs#L99-L124), Gateway chỉ cài gói giao diện `Swashbuckle.AspNetCore.SwaggerUI` (không cần cài bộ sinh schema nặng nề vì bản thân Gateway không có Controller nghiệp vụ):
 
 ```csharp
 app.UseSwaggerUI(options =>
@@ -560,7 +560,7 @@ app.UseSwaggerUI(options =>
 2. Khi bạn chọn `"Booking API"` trên thanh thả xuống, **chính trình duyệt của bạn** (chứ không phải máy chủ Gateway!) sẽ dùng `fetch()` gọi sang **`http://localhost:5083/openapi/v1.json`** để tải cấu trúc API, và khi bạn bấm nút **"Try it out -> Execute"**, trình duyệt cũng bắn request từ `:5080` sang `:5083`!
 3. Vì `:5080 ≠ :5083`, trình duyệt lập tức chặn lại kiểm tra CORS! Nếu `Booking Service (:5083)` không mở cửa cho Origin `http://localhost:5080`, màn hình Swagger UI tại Gateway sẽ báo lỗi đỏ rực `Failed to fetch openapi/v1.json`!
 
-Đó chính là lý do ra đời của tệp [OpenApiExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/OpenApiExtensions.cs#L9-L40) trong `BuildingBlocks.AspNetCore`, được gọi đồng loạt ở cả **6 Microservices** (`AddPlatformOpenApi()` + `AddPlatformSwaggerCors()` + `UsePlatformSwaggerCors()` + `MapPlatformOpenApi()`):
+Đó chính là lý do ra đời của tệp [OpenApiExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/OpenApiExtensions.cs#L9-L40) trong `BuildingBlocks.AspNetCore`, được gọi đồng loạt ở cả **6 Microservices** (`AddPlatformOpenApi()` + `AddPlatformSwaggerCors()` + `UsePlatformSwaggerCors()` + `MapPlatformOpenApi()`):
 
 ```csharp
 public static IServiceCollection AddPlatformSwaggerCors(this IServiceCollection services)
@@ -610,10 +610,10 @@ Khi đọc tài liệu kiến trúc [ADR-002](file:///C:/Users/minht/.gemini/ant
 
 Nhưng khi đối chiếu thẳng thắn vào 173 dòng code của `BusTicketPlatform.Gateway/Program.cs`, ta thấy **Gateway hiện KHÔNG gọi `AddPlatformJwt()` (`UseAuthentication`/`UseAuthorization`) và cũng KHÔNG gọi `AddRateLimiter()`**, mà toàn bộ việc đó đang được thực thi tại từng Microservice phía sau! Cụ thể trong mã nguồn thực tế:
 - **Về Xác thực JWT:**
-  - 5 Microservices (`Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều gọi `builder.Services.AddPlatformJwt(builder.Configuration);` (trong [PlatformJwtExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs#L11-L39)) để tự xác thực chữ ký khóa đối xứng `SigningKey`, `Issuer = "busticket-identity"`, `Audience = "busticket"`, hạn dùng với `ClockSkew = 30s` và tự kiểm tra phân quyền theo vai trò/tổ chức (`organizationId`).
-  - Đặc biệt, riêng **`Identity Service`** ([Identity.Api/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L44-L67)) cài đặt sự kiện `OnTokenValidated` truy vấn thẳng bảng User trong DB để đối chiếu `user.Status == Active` và **`user.AuthorizationVersion == tokenVersion`** (giúp thu hồi hiệu lực JWT ngay lập tức khi tài khoản bị khóa hoặc đổi quyền!).
+  - 5 Microservices (`Transport`, `Booking`, `Payment`, `Notification`, `Reporting`) đều gọi `builder.Services.AddPlatformJwt(builder.Configuration);` (trong [PlatformJwtExtensions.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Auth/PlatformJwtExtensions.cs#L11-L39)) để tự xác thực chữ ký khóa đối xứng `SigningKey`, `Issuer = "busticket-identity"`, `Audience = "busticket"`, hạn dùng với `ClockSkew = 30s` và tự kiểm tra phân quyền theo vai trò/tổ chức (`organizationId`).
+  - Đặc biệt, riêng **`Identity Service`** ([Identity.Api/Program.cs](../../../src/services/identity/BusTicketPlatform.Identity.Api/Program.cs#L44-L67)) cài đặt sự kiện `OnTokenValidated` truy vấn thẳng bảng User trong DB để đối chiếu `user.Status == Active` và **`user.AuthorizationVersion == tokenVersion`** (giúp thu hồi hiệu lực JWT ngay lập tức khi tài khoản bị khóa hoặc đổi quyền!).
 - **Về Rate Limiting:**
-  - Trong **`Booking Service`** ([Booking.Api/Program.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Api/Program.cs#L26-L34) & `BookingEndpoints.cs`), nhóm cài `FixedWindowLimiter("ticket-lookup")` giới hạn **40 requests / 1 phút** (trả mã `429`) trên endpoint tra cứu vé công khai `POST /api/v1/tickets/lookup` (chống kẻ xấu vét cạn mã vé + số điện thoại của khách).
+  - Trong **`Booking Service`** ([Booking.Api/Program.cs](../../../src/services/booking/BusTicketPlatform.Booking.Api/Program.cs#L26-L34) & `BookingEndpoints.cs`), nhóm cài `FixedWindowLimiter("ticket-lookup")` giới hạn **40 requests / 1 phút** (trả mã `429`) trên endpoint tra cứu vé công khai `POST /api/v1/tickets/lookup` (chống kẻ xấu vét cạn mã vé + số điện thoại của khách).
   - Trong **`Notification Service`** (`Notification.Api/Program.cs`), nhóm cài `FixedWindowLimiter("customer-requests")` bảo vệ 2 form gửi yêu cầu hỗ trợ/đối tác công khai `POST /api/v1/customer-requests/support` và `/partner` (chống spam hộp thư).
 
 ### Đánh Giá Kiến Trúc Công Tâm: Tại Sao Nhóm Chọn Cách Này Ở MVP Và Sự Đánh Đổi Là Gì?

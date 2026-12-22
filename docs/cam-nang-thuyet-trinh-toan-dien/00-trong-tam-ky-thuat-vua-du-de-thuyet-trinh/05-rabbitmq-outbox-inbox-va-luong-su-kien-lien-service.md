@@ -6,7 +6,7 @@
 
 ## 1. Cấu Trúc Topology RabbitMQ Trong Dự Án (`definitions.json`)
 
-Khi container `rabbitmq:4.1-management-alpine` khởi động, nó nạp sẵn cấu hình từ `workspace/src/infra/rabbitmq/definitions.json` trên không gian ảo (`vhost`) tên là **`bus-ticket`**:
+Khi container `rabbitmq:4.1-management-alpine` khởi động, nó nạp sẵn cấu hình từ `src/infra/rabbitmq/definitions.json` trên không gian ảo (`vhost`) tên là **`bus-ticket`**:
 
 ```mermaid
 flowchart LR

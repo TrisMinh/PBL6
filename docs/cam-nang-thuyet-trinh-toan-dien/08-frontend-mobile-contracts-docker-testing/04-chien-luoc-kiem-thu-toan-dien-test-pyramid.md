@@ -1,6 +1,6 @@
 # Bài 04: Chiến Lược Kiểm Thử Toàn Diện (6-Layer Testing Pyramid) — Từ NetArchTest, Testcontainers Đến Playwright & Axe-Core
 
-> **Mục tiêu bài học:** Bài viết này giúp bạn thấu hiểu tại sao một hệ thống đặt vé phân tán không thể chỉ dựa vào việc *"mở Postman bấm thử bằng tay"*, đồng thời dẫn bạn đi xuyên suốt **6 tầng kiểm thử tự động thực tế** đang bảo vệ dự án **BLUE Bus Ticket Platform (PBL6)**. Kể cả khi bạn chưa từng nghe tới `NetArchTest`, `YamlDotNet AST`, `Testcontainers`, hay `@axe-core/playwright`, bạn sẽ đọc hiểu tường tận từng bài test thực tế trong `workspace/src/tests/` và `workspace/src/apps/web/tests/`.
+> **Mục tiêu bài học:** Bài viết này giúp bạn thấu hiểu tại sao một hệ thống đặt vé phân tán không thể chỉ dựa vào việc *"mở Postman bấm thử bằng tay"*, đồng thời dẫn bạn đi xuyên suốt **6 tầng kiểm thử tự động thực tế** đang bảo vệ dự án **BLUE Bus Ticket Platform (PBL6)**. Kể cả khi bạn chưa từng nghe tới `NetArchTest`, `YamlDotNet AST`, `Testcontainers`, hay `@axe-core/playwright`, bạn sẽ đọc hiểu tường tận từng bài test thực tế trong `src/tests/` và `src/apps/web/tests/`.
 
 ---
 
@@ -39,7 +39,7 @@ flowchart TB
 | **2. Architecture Tests** | `NetArchTest.Rules` + `System.Xml.Linq` | `< 1 giây` | Vi phạm Clean Architecture 4 tầng, nối chéo giữa 6 services, sai phiên bản `.NET`, sai quản lý gói tập trung. |
 | **3. Contract & SQL Gates** | `YamlDotNet` + `JsonSchema.Net` | `< 2 giây` | Trùng `operationId`, thiếu `ErrorEnvelope`, lệch schema 20 sự kiện RabbitMQ, khóa ngoại chéo giữa các DB. |
 | **4. Real-Infra Integration** | `WebApplicationFactory` + `Testcontainers` | Vài giây / cụm (Docker thật) | Tranh chấp giữ ghế, xoay vòng JWT `SESSION_REUSE_DETECTED`, Outbox/Inbox/DLQ, bù trừ hoàn tiền SePay IPN. |
-| **5. API Regression Suites** | `Postman CLI` (`outputs/pbl6-round2/`, `workspace/postman/`) | 1–3 phút toàn sàn | Kiểm chứng hộp đen từ ngoài cổng YARP Gateway `:5080`, quét 68 điểm cuối bảo mật OWASP. |
+| **5. API Regression Suites** | `Postman CLI` (`outputs/pbl6-round2/`, `postman/`) | 1–3 phút toàn sàn | Kiểm chứng hộp đen từ ngoài cổng YARP Gateway `:5080`, quét 68 điểm cuối bảo mật OWASP. |
 | **6. E2E, Visual & A11y** | `Playwright` + `@axe-core/playwright` | Vài phút trên đa trình duyệt | Đứt gãy hành trình người dùng trên 3 cổng độc lập, tràn màn hình `360px`–`1920px`, vi phạm WCAG nghiêm trọng. |
 
 ---
@@ -48,11 +48,11 @@ flowchart TB
 
 Trong kiến trúc 6 Microservices, thư viện nền `BusTicketPlatform.BuildingBlocks` là "xương sống" được mọi dịch vụ dùng chung. Nếu xương sống có lỗi (ví dụ rò rỉ mật khẩu ra log hay đánh rơi mã truy vết `CorrelationId`), cả 6 dịch vụ sẽ nhiễm lỗi đồng loạt!
 
-Bộ kiểm thử tại `workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/` bảo vệ từng viên gạch nền móng với thời gian chạy chỉ vài chục mili-giây:
+Bộ kiểm thử tại `src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/` bảo vệ từng viên gạch nền móng với thời gian chạy chỉ vài chục mili-giây:
 
 ### 2.1. Bảo vệ mẫu thiết kế `Result<T>` & Chống rò rỉ thông tin nhạy cảm qua `ErrorMapper`
 
-Xem [ResultTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ResultTests.cs) và [ErrorMapperTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ErrorMapperTests.cs):
+Xem [ResultTests.cs](../../../src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ResultTests.cs) và [ErrorMapperTests.cs](../../../src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ErrorMapperTests.cs):
 
 ```csharp
 [Fact]
@@ -71,7 +71,7 @@ Bài test nhỏ gọn này khóa chặt một quy tắc bảo mật sống còn 
 
 ### 2.2. Kiểm chứng Che giấu Dữ liệu Nhạy cảm (`LogRedaction`) & Định danh `UUIDv7` (`CorrelationMiddleware`)
 
-Xem [LogRedactionTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/LogRedactionTests.cs) và [CorrelationMiddlewareTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/CorrelationMiddlewareTests.cs):
+Xem [LogRedactionTests.cs](../../../src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/LogRedactionTests.cs) và [CorrelationMiddlewareTests.cs](../../../src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/CorrelationMiddlewareTests.cs):
 
 ```csharp
 [Fact]
@@ -107,7 +107,7 @@ Thông thường, quy tắc kiến trúc (như *"Tầng Domain không được b
 
 ---
 
-### 3.2. Canh gác 4 Tầng Clean Architecture trên cả 6 Services ([LayerDependencyTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs))
+### 3.2. Canh gác 4 Tầng Clean Architecture trên cả 6 Services ([LayerDependencyTests.cs](../../../src/tests/architecture/BusTicketPlatform.ArchitectureTests/LayerDependencyTests.cs))
 
 Hãy xem cách thư viện `NetArchTest.Rules` quét đồng loạt cả 6 Microservices thông qua `[Theory]`:
 
@@ -148,7 +148,7 @@ Bộ luật thép trong `LayerDependencyTests.cs` khóa cứng chiều mũi tên
 
 ---
 
-### 3.3. Cấm Tham Chiếu Chéo Giữa Các Services & Khóa Kỷ Luật `.csproj` ([ProjectReferenceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/architecture/BusTicketPlatform.ArchitectureTests/ProjectReferenceTests.cs))
+### 3.3. Cấm Tham Chiếu Chéo Giữa Các Services & Khóa Kỷ Luật `.csproj` ([ProjectReferenceTests.cs](../../../src/tests/architecture/BusTicketPlatform.ArchitectureTests/ProjectReferenceTests.cs))
 
 Hãy đọc 3 bài kiểm tra cực kỳ sắc sảo dùng `XDocument` đọc thẳng mã nguồn mọi tệp `.csproj` trong `ProjectReferenceTests.cs`:
 
@@ -171,7 +171,7 @@ Hãy đọc 3 bài kiểm tra cực kỳ sắc sảo dùng `XDocument` đọc th
 
 ## 4. Tầng 3 — Executable Contract & SQL Gate Tests (`BusTicketPlatform.ContractTests`)
 
-Nếu Tầng 2 canh gác kiến trúc code C#, thì Tầng 3 canh gác các tệp đặc tả hợp đồng (`docs/contracts/`) và kịch bản cơ sở dữ liệu (`docs/database/`). Hãy mổ xẻ [ContractGateTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/contracts/BusTicketPlatform.ContractTests/ContractGateTests.cs) và [MessageSchemaTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/contracts/BusTicketPlatform.ContractTests/MessageSchemaTests.cs):
+Nếu Tầng 2 canh gác kiến trúc code C#, thì Tầng 3 canh gác các tệp đặc tả hợp đồng (`docs/contracts/`) và kịch bản cơ sở dữ liệu (`docs/database/`). Hãy mổ xẻ [ContractGateTests.cs](../../../src/tests/contracts/BusTicketPlatform.ContractTests/ContractGateTests.cs) và [MessageSchemaTests.cs](../../../src/tests/contracts/BusTicketPlatform.ContractTests/MessageSchemaTests.cs):
 
 ### 4.1. Phân Tích Cây Cú Pháp (AST) Của OpenAPI 3.1 & AsyncAPI 3.1
 
@@ -241,7 +241,7 @@ Bộ quét này bảo vệ 3 ranh giới vàng của cơ sở dữ liệu phân 
 Khi viết Integration Test trong .NET, nhiều dự án sinh viên chọn giải pháp dễ dãi là thay PostgreSQL bằng `EF Core InMemoryDatabase` hoặc viết `Mock<IBookingRepository>`. Cách làm đó chứa đựng một lỗ hổng chí mạng: **Bộ nhớ giả lập trên RAM KHÔNG HỀ hiểu SQL thật của PostgreSQL!**
 - `InMemoryDatabase` không kiểm tra khóa ngoại, không biết câu lệnh khóa dòng chống tranh chấp `SELECT ... FOR UPDATE`, không hiểu kiểu `jsonb`, không biết Unique Constraint chống giữ trùng 1 ghế của 2 người, và càng không biết cơ chế định tuyến Dead-Letter Exchange của RabbitMQ! Test báo xanh 100% trên máy lập trình viên nhưng vừa chạy với PostgreSQL thật đã nổ lỗi SQL Syntax hoặc Race Condition!
 
-Để kiểm thử trung thực 100% như môi trường Production, toàn bộ 8 dự án `*.IntegrationTests` trong `workspace/src/tests/` sử dụng cặp đôi công nghệ chuẩn công nghiệp hiện đại nhất của hệ sinh thái .NET:
+Để kiểm thử trung thực 100% như môi trường Production, toàn bộ 8 dự án `*.IntegrationTests` trong `src/tests/` sử dụng cặp đôi công nghệ chuẩn công nghiệp hiện đại nhất của hệ sinh thái .NET:
 1. **`Testcontainers` (`Testcontainers.PostgreSql` & `Testcontainers.RabbitMq`):** Ngay khi bạn gõ lệnh `dotnet test`, mã C# tự động gọi Docker Engine khởi chạy một container **`postgres:17-alpine`** và **`rabbitmq:4.1-management-alpine` thật 100%** trên các cổng ngẫu nhiên không đụng độ, tự động chạy `SqlBaselineMigrator` nạp đúng các tệp `.sql` thực tế, và tự động xóa sạch container (`DisposeAsync`) ngay khi bài test kết thúc!
 2. **`WebApplicationFactory<Program>` (`Microsoft.AspNetCore.Mvc.Testing`):** Khởi chạy toàn bộ ống dẫn HTTP thật của dịch vụ ASP.NET Core (Routing, JWT Authentication Middleware, Authorization Policies, Correlation Middleware, JSON Serialization, Minimal APIs) ngay trong bộ nhớ và trỏ chuỗi kết nối thẳng vào container PostgreSQL vừa bật!
 
@@ -268,7 +268,7 @@ sequenceDiagram
 ### 5.2. Giải Phẫu Các Bài Kiểm Thử Nghiệp Vụ & Bảo Mật Cốt Tử
 
 #### A. Chống Tranh Chấp Đổi Ghế & Lách Luật Gia Hạn (`SeatHoldReplacementTests.cs`)
-Trong [SeatHoldReplacementTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/SeatHoldReplacementTests.cs), bài test `Replacement_is_atomic_owned_and_does_not_extend_the_original_deadline` dựng 2 khách hàng (`owner` giữ ghế 0, `other` giữ ghế 2) và chứng minh liên hoàn **4 bất biến nghiệp vụ**:
+Trong [SeatHoldReplacementTests.cs](../../../src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests/SeatHoldReplacementTests.cs), bài test `Replacement_is_atomic_owned_and_does_not_extend_the_original_deadline` dựng 2 khách hàng (`owner` giữ ghế 0, `other` giữ ghế 2) và chứng minh liên hoàn **4 bất biến nghiệp vụ**:
 1. **Bảo vệ quyền sở hữu (`404 Not Found`):** Khi khách `other` cố tình lấy `holdToken` của `owner` để gọi `PUT /api/v1/seat-holds/{token}`, hệ thống từ chối bằng `404` (ẩn luôn sự tồn tại của mã giữ chỗ đối với người lạ — chuẩn chống lỗi OWASP BOLA!).
 2. **Tính nguyên tử khi xung đột ghế (`409 Conflict` + Rollback an toàn):** Khi `owner` yêu cầu đổi sang giữ cặp `[ghế 0, ghế 2]` (trong đó ghế 2 đang thuộc về `other`), hệ thống trả `409 Conflict`, **VÀ ghế 0 cũ của `owner` vẫn còn nguyên vẹn không bị mất** (`Assert.Single(unchanged)`).
 3. **Đổi ghế hợp lệ thành công (`200 OK`):** Khi `owner` đổi sang `[ghế 0, ghế 1]` đang trống, cả 2 ghế được cập nhật đồng bộ.
@@ -277,7 +277,7 @@ Trong [SeatHoldReplacementTests.cs](file:///C:/Users/minht/.gemini/antigravity/w
 ---
 
 #### B. Kiểm Chứng Đầy Đủ Xoay Vòng Refresh Token & Thu Hồi Cả Họ Phiên (`AuthFlowTests.cs`)
-Trong [AuthFlowTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/AuthFlowTests.cs) (dòng 51–77), bài test chứng minh chính xác lý do tại sao ở Bài 01 chúng ta phải viết Single-Flight Refresh ở Frontend:
+Trong [AuthFlowTests.cs](../../../src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/AuthFlowTests.cs) (dòng 51–77), bài test chứng minh chính xác lý do tại sao ở Bài 01 chúng ta phải viết Single-Flight Refresh ở Frontend:
 
 ```csharp
 var rotated = await IdentityTestData.SendAsync(
@@ -304,7 +304,7 @@ Hãy nhìn 3 bước kiểm định: (1) Xoay vòng lần đầu sinh ra `nextRe
 ---
 
 #### C. Kiểm Thử Độ Bền Thông Điệp: Outbox Retry, Inbox Dedupe, DLQ & RabbitMQ Restart (`MessagingSmokeTests.cs`)
-Hãy xem [MessagingSmokeTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs) — nơi hệ thống tra tấn hạ tầng RabbitMQ thật bằng **3 kịch bản sự cố khắc nghiệt**:
+Hãy xem [MessagingSmokeTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs) — nơi hệ thống tra tấn hạ tầng RabbitMQ thật bằng **3 kịch bản sự cố khắc nghiệt**:
 1. **`Publish_consume_dedupes_and_poison_goes_to_dlq`:**
    - Gửi sự kiện `UserRegistered`, kiểm tra khớp `platform-message.schema.json`, băm `SHA256` nội dung và gọi `inbox.TryAcceptAsync(...)` -> Lần 1 trả về `true` (chấp nhận xử lý).
    - Phát lặp lại y hệt gói tin đó lần 2 (mô phỏng mạng gửi đúp At-Least-Once Delivery) -> `inbox.TryAcceptAsync(...)` trả về **`false`** (chặn đứng xử lý trùng lặp ở tầng Inbox PostgreSQL!).
@@ -315,7 +315,7 @@ Hãy xem [MessagingSmokeTests.cs](file:///C:/Users/minht/.gemini/antigravity/wor
 ---
 
 #### D. Đỉnh Cao Kiểm Thử Liên Dịch Vụ & Giao Dịch Bù Trừ Saga (`SePayBookingFlowTests.cs`)
-Bài test [SePayBookingFlowTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests/SePayBookingFlowTests.cs) khởi chạy đồng thời cả **`Booking.Api`** lẫn **`Payment.Api`** trên 2 database tách biệt của PostgreSQL và chạy ma trận `[Theory]` 4 tổ hợp `(bookingExpiresBeforeEvent: false/true, withCoupon: false/true)`:
+Bài test [SePayBookingFlowTests.cs](../../../src/tests/payment/BusTicketPlatform.Payment.Api.IntegrationTests/SePayBookingFlowTests.cs) khởi chạy đồng thời cả **`Booking.Api`** lẫn **`Payment.Api`** trên 2 database tách biệt của PostgreSQL và chạy ma trận `[Theory]` 4 tổ hợp `(bookingExpiresBeforeEvent: false/true, withCoupon: false/true)`:
 
 1. **Kịch bản Chuẩn (Khách thanh toán đúng hạn, có hoặc không áp mã giảm giá `BLUE20` giảm 20% tối đa 50.000đ):**
    - Xuất bản chuyến xe 2 ghế `A01, A02` (giá gốc `300.000đ`, áp mã `BLUE20` còn `250.000đ`) -> Giữ ghế -> Tạo đơn `PREPAID` -> Chuyển sự kiện `BookingCreated` từ bảng `outbox_messages` sang `Payment`.
@@ -339,7 +339,7 @@ Bên cạnh bộ kiểm thử C# tích hợp theo dịch vụ, dự án còn duy
 Theo hồ sơ lưu trữ tại [outputs/pbl6-round2/README.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/outputs/pbl6-round2/README.md) và [round2-summary.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/outputs/pbl6-round2/round2-summary.json):
 - Chiến dịch kiểm thử tự động **PBL6 API Postman Round 2** đã thực thi liên hoàn **72 bộ kịch bản (Collections)** với tổng cộng **421 mệnh đề kiểm định (Assertions)** phủ khắp mọi ngóc ngách nghiệp vụ: xác thực & hết hạn token, giữ ghế cạnh tranh (`ConcurrentHold`), không cho chiếm giữ chỗ ngoại lai (`ForeignHold`), thanh toán trả sau lũy đẳng (`PayLaterIdempotency`), cách ly đa nhà xe (`CrossTenant`), xung đột lịch tài xế (`DriverScheduleConflict`), chống tiêm mã & giới hạn tốc độ (`SecurityRateInjection`).
 - Tỷ lệ vượt qua tăng vọt từ mốc nền **Round 1 (`78.76%` — `330/419` assertions)** lên **Round 2 (`85.51%` — `360/421` assertions)**, đồng thời chỉ ra chính xác các điểm lệch hợp đồng và bảo mật còn tồn đọng để nhóm thực hiện đợt **Kiểm toán OWASP API ngày 16/11** và chuyển hóa toàn bộ các kịch bản phức tạp vào bộ C# `Testcontainers` ổn định tuyệt đối.
-- Hiện tại, thư mục [workspace/postman/README.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/postman/README.md) giữ lại **3 bộ Postman tinh nhuệ chuyên dụng**:
+- Hiện tại, thư mục [postman/README.md](../../../postman/README.md) giữ lại **3 bộ Postman tinh nhuệ chuyên dụng**:
   1. `BLUE_OWASP_Protected_Endpoints.postman_collection.json`: Bắn **68 phép thử truy cập thiếu xác thực** xuyên qua Gateway để đảm bảo không một API nội bộ hay quản trị nào bị bỏ quên `[Authorize]`.
   2. `BLUE_Coupons.postman_collection.json`: Kiểm chứng báo giá khuyến mãi trực tiếp.
   3. `BLUE_SePay.postman_collection.json`: Kịch bản kiểm thử hộp đen cho Checkout & IPN SePay trên môi trường DB tách biệt.
@@ -348,17 +348,17 @@ Theo hồ sơ lưu trữ tại [outputs/pbl6-round2/README.md](file:///C:/Users/
 
 ## 7. Tầng 6 — Frontend Unit, Multi-Viewport Visual & E2E Accessibility Tests (`Vitest` + `Playwright` + `Axe-Core`)
 
-Không chỉ Backend được bọc thép, tầng Frontend Web trong `workspace/src/apps/web/` sở hữu một lưới kiểm thử tự động đồ sộ bậc nhất cho một dự án quy mô lớn:
+Không chỉ Backend được bọc thép, tầng Frontend Web trong `src/apps/web/` sở hữu một lưới kiểm thử tự động đồ sộ bậc nhất cho một dự án quy mô lớn:
 
 ### 7.1. `195` Tệp Kiểm Thử Vitest (`1.466+` Tests) & Cổng Kiểm Tra Bản Build Tĩnh (`verify-static-build.mjs`)
-- Ngay trong `workspace/src/apps/web/src/`, có tới **195 file `*.test.ts` / `*.test.tsx` (hơn 1.466 bài kiểm thử đơn vị và tích hợp component)** chạy trên `Vitest 5` + `@testing-library/react` + `@testing-library/user-event`! Mọi thành phần từ `client.test.ts`, `enableMocking.test.ts`, `portalRoutes.test.ts`, `AdminRoute.test.tsx`, `BookingSessionRoute.live.test.tsx` đến từng nguyên tử `Seat.test.tsx`, `formatCurrencyVnd.test.ts` đều được kiểm tra hành vi người dùng thật.
-- Ngay trong lệnh `pnpm verify:build` ([verify-static-build.mjs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/scripts/verify-static-build.mjs)), sau khi biên dịch xong gói tĩnh, một máy chủ HTTP Node.js tự động bật lên cùng trình duyệt Chromium không đầu (Headless Chromium) để mở thử các đường dẫn sâu (`/trips`, `/booking/invalid-session/seats`, `/admin/bookings`, `/explore/lam-dong`), đảm bảo cả tài liệu prerender `index.html` lẫn `__spa-fallback.html` đều trả về `200 OK` và điều hướng chuẩn xác không bao giờ dính lỗi `404` máy chủ tĩnh!
+- Ngay trong `src/apps/web/src/`, có tới **195 file `*.test.ts` / `*.test.tsx` (hơn 1.466 bài kiểm thử đơn vị và tích hợp component)** chạy trên `Vitest 5` + `@testing-library/react` + `@testing-library/user-event`! Mọi thành phần từ `client.test.ts`, `enableMocking.test.ts`, `portalRoutes.test.ts`, `AdminRoute.test.tsx`, `BookingSessionRoute.live.test.tsx` đến từng nguyên tử `Seat.test.tsx`, `formatCurrencyVnd.test.ts` đều được kiểm tra hành vi người dùng thật.
+- Ngay trong lệnh `pnpm verify:build` ([verify-static-build.mjs](../../../src/apps/web/scripts/verify-static-build.mjs)), sau khi biên dịch xong gói tĩnh, một máy chủ HTTP Node.js tự động bật lên cùng trình duyệt Chromium không đầu (Headless Chromium) để mở thử các đường dẫn sâu (`/trips`, `/booking/invalid-session/seats`, `/admin/bookings`, `/explore/lam-dong`), đảm bảo cả tài liệu prerender `index.html` lẫn `__spa-fallback.html` đều trả về `200 OK` và điều hướng chuẩn xác không bao giờ dính lỗi `404` máy chủ tĩnh!
 
 ---
 
 ### 7.2. Ma Trận 5 Kích Thước Màn Hình & Kiểm Thử Cách Ly 3 Cổng Độc Lập (`Playwright`)
 
-Hãy nhìn vào cấu hình [playwright.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/playwright.config.ts) và [playwright.portals.config.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/playwright.portals.config.ts):
+Hãy nhìn vào cấu hình [playwright.config.ts](../../../src/apps/web/playwright.config.ts) và [playwright.portals.config.ts](../../../src/apps/web/playwright.portals.config.ts):
 1. **Kiểm thử đáp ứng 5 điểm gãy (Responsive Multi-Viewport Matrix):** Bộ E2E chính chạy tự động trên 5 khung nhìn chuẩn từ điện thoại nhỏ nhất đến màn hình Full HD: **`w360` (`360x800`)**, **`w768` (`768x1024` — Tablet dọc)**, **`w1024` (`1024x768` — Laptop nhỏ)**, **`w1440` (`1440x900` — Desktop chuẩn)**, và **`w1920` (`1920x1080`)**, kèm bộ chụp ảnh đối chiếu điểm ảnh (`visual.spec.ts-snapshots` ở cả `w360` và `w1440`).
 2. **Kiểm thử 3 Cổng Độc Lập Cùng Lúc (`playwright.portals.config.ts` & `separate-portals.spec.ts`):**
    ```ts
@@ -378,7 +378,7 @@ Hãy nhìn vào cấu hình [playwright.config.ts](file:///C:/Users/minht/.gemin
 
 ### 7.3. Kiểm Thử Trợ Năng Chuẩn Quốc Tế WCAG & Điều Hướng Bàn Phím (`@axe-core/playwright`)
 
-Điểm thể hiện đẳng cấp kỹ thuật hoàn thiện cao nhất của Frontend nằm ở [tests/e2e/accessibility.spec.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/web/tests/e2e/accessibility.spec.ts):
+Điểm thể hiện đẳng cấp kỹ thuật hoàn thiện cao nhất của Frontend nằm ở [tests/e2e/accessibility.spec.ts](../../../src/apps/web/tests/e2e/accessibility.spec.ts):
 
 ```ts
 const BLOCKING_IMPACTS = new Set(["critical", "serious"]);
@@ -426,7 +426,7 @@ Một tình huống rất dễ gây lỗi ngầm trong hệ thống API Gateway 
 
 Nếu cấu hình thứ tự ưu tiên (`Order`) trong `appsettings.json` của YARP bị sai lệch một con số, mẫu đường dẫn bao trùm `/api/v1/trips/{**catch-all}` của `Transport` sẽ "nuốt chửng" luôn yêu cầu lấy ghế của `Booking`, gây lỗi `404` trên toàn sàn!
 
-Hãy xem cách [GatewayClientSurfaceTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs) khóa chặt bề mặt định tuyến này bằng 3 bài test tự động:
+Hãy xem cách [GatewayClientSurfaceTests.cs](../../../src/tests/gateway/BusTicketPlatform.Gateway.IntegrationTests/GatewayClientSurfaceTests.cs) khóa chặt bề mặt định tuyến này bằng 3 bài test tự động:
 
 ```csharp
 [Fact]
@@ -456,7 +456,7 @@ public void Seat_and_manifest_routes_beat_transport_catchall()
 2. **`Seat_and_manifest_routes_beat_transport_catchall`:** Khẳng định chính xác thứ tự `Order` giúp các đường dẫn chuyên biệt `/seats` và `/manifest` luôn thắng đường dẫn tổng quát để đi về đúng cụm `booking`.
 3. **`Cors_preflight_allows_browser_clients`:** Gửi gói tin `OPTIONS /api/v1/auth/login` giả lập trình duyệt ở `Origin: http://localhost:5173` hỏi thăm trước (CORS Preflight) kèm bộ tứ header sống còn `authorization, content-type, idempotency-key, x-correlation-id` và kiểm chứng Gateway cho phép đầy đủ (`204 NoContent`)!
 
-Đồng thời tại tầng miền `Identity`, [PasswordPolicyTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/PasswordPolicyTests.cs) kiểm định chặt chẽ chính sách mật khẩu (`>= 10` ký tự, bắt buộc có cả chữ cái lẫn chữ số) và bộ chuẩn hóa định dạng điện thoại quốc tế E.164 (`+84901234567` hợp lệ, số nội địa chưa chuẩn hóa `0901234567` bị từ chối ở biên Domain) cùng chuẩn hóa email viết hoa `A@EXAMPLE.TEST` chống tạo trùng tài khoản hoa-thường!
+Đồng thời tại tầng miền `Identity`, [PasswordPolicyTests.cs](../../../src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests/PasswordPolicyTests.cs) kiểm định chặt chẽ chính sách mật khẩu (`>= 10` ký tự, bắt buộc có cả chữ cái lẫn chữ số) và bộ chuẩn hóa định dạng điện thoại quốc tế E.164 (`+84901234567` hợp lệ, số nội địa chưa chuẩn hóa `0901234567` bị từ chối ở biên Domain) cùng chuẩn hóa email viết hoa `A@EXAMPLE.TEST` chống tạo trùng tài khoản hoa-thường!
 
 ---
 
@@ -469,7 +469,7 @@ Khi chuẩn bị bảo vệ đồ án hoặc kiểm tra chất lượng trước
 # 1. KIỂM THỬ SIÊU TỐC KHÔNG CẦN DOCKER (< 5 GIÂY)
 # Bao gồm: Unit Tests + Architecture Tests (NetArchTest) + Contract & SQL Gates
 # =====================================================================
-cd workspace
+# Chạy từ thư mục gốc
 dotnet test src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests
 dotnet test src/tests/architecture/BusTicketPlatform.ArchitectureTests
 dotnet test src/tests/contracts/BusTicketPlatform.ContractTests
@@ -513,7 +513,7 @@ pnpm exec playwright test --config playwright.portals.config.ts
 # 4. KIỂM THỬ MA TRẬN BẢO MẬT HỘP ĐEN QUA GATEWAY VỚI POSTMAN CLI
 # =====================================================================
 cd ../../..
-postman collection run workspace/postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
+postman collection run postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
 ```
 
 > **Tổng kết Chương 08:** Nhìn lại trọn bộ 4 bài học trong thư mục này — từ **1 mã nguồn React 19 xuất bản 3 cổng SPA cô lập với Single-Flight Refresh**, **Ứng dụng di động Expo 57 bảo mật phần cứng Keychain/Keystore kèm Offline Ticket Cache**, **Hệ thống Hợp đồng Thực thi & 5 lớp Docker Compose Hardening kèm Diễn tập Khôi phục 6 DB**, cho tới **Kim tự tháp Kiểm thử 6 Tầng tự động hóa từ Kiến trúc, Hợp đồng, Testcontainers đến Trợ năng WCAG** — dự án **BLUE Bus Ticket Platform (PBL6)** không chỉ dừng lại ở mức "chạy được chức năng trên máy sinh viên", mà đã chạm tới chuẩn mực kỹ thuật hoàn chỉnh của một nền tảng phần mềm phân tán cấp doanh nghiệp (Production-Grade Distributed Platform).

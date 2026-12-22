@@ -16,7 +16,7 @@ Tài liệu này giữ lịch sử các quyết định công nghệ đã làm t
 
 Target Framework quyết định runtime/API surface của ứng dụng. SDK là bộ công cụ dùng để tạo và build project. Tại IBL-001, workstation dùng SDK `9.0.316` để xác minh template `net8.0`; IBL-007 thay baseline hiện hành bằng SDK `10.0.401` và Target Framework `net10.0`.
 
-Nhóm pin SDK feature band trong `workspace/global.json` để local/CI tái lập được build. Theo baseline hiện hành, mọi `.csproj` phải chứa:
+Nhóm pin SDK feature band trong `global.json` để local/CI tái lập được build. Theo baseline hiện hành, mọi `.csproj` phải chứa:
 
 ```xml
 <TargetFramework>net10.0</TargetFramework>

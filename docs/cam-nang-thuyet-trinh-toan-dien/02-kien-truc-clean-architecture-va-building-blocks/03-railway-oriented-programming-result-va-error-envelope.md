@@ -83,7 +83,7 @@ flowchart LR
 
 ### 2.1. Tệp `Result.cs` — Bí mật hiệu năng của `readonly record struct`
 
-Hãy đọc trọn vẹn 45 dòng code của `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Results/Result.cs`:
+Hãy đọc trọn vẹn 45 dòng code của `src/building-blocks/BusTicketPlatform.BuildingBlocks/Results/Result.cs`:
 
 ```csharp
 using BusTicketPlatform.BuildingBlocks.Errors;
@@ -146,7 +146,7 @@ Tại sao tác giả không viết `public class Result<T>` như các bài hư�
 4. **Tại sao tách riêng 2 kiểu `Result` (không generic) và `Result<T>` (có generic)?**:
    - Trong C#, `void` không thể truyền làm tham số kiểu `Result<void>`. Với các thao tác chỉ thực hiện hành động mà không cần trả dữ liệu (như `ReleaseHoldAsync`, `LogoutAsync`, `ApplyTripStatusAsync` trả về `204 No Content`), dự án dùng `Result` thuần gọn nhẹ. Với các thao tác có dữ liệu trả về (như `CreateHoldAsync` trả về `SeatHoldDto`), dự án dùng `Result<SeatHoldDto>`.
 5. **Khóa `private` Constructor + Guard Clause `ArgumentNullException.ThrowIfNull(error)`**:
-   - Không cho phép bên ngoài gọi bừa `new Result<int>(true, 0, someError)` (trạng thái mâu thuẫn vừa thành công vừa có lỗi!). Bắt buộc phải đi qua cổng `Result<T>.Success(value)` hoặc `Result<T>.Failure(error)` có kiểm tra `error` khác `null` (được kiểm chứng trực tiếp trong `workspace/src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ResultTests.cs`).
+   - Không cho phép bên ngoài gọi bừa `new Result<int>(true, 0, someError)` (trạng thái mâu thuẫn vừa thành công vừa có lỗi!). Bắt buộc phải đi qua cổng `Result<T>.Success(value)` hoặc `Result<T>.Failure(error)` có kiểm tra `error` khác `null` (được kiểm chứng trực tiếp trong `src/tests/building-blocks/BusTicketPlatform.BuildingBlocks.UnitTests/ResultTests.cs`).
 
 > [!NOTE]
 > **Lưu ý nhỏ cho lập trình viên C# về `default(Result)` của `struct`**:
@@ -156,7 +156,7 @@ Tại sao tác giả không viết `public class Result<T>` như các bài hư�
 
 ### 2.2. Tệp `AppError.cs` — Tại sao tự định nghĩa `StatusCodes` riêng mà không dùng của ASP.NET Core?
 
-Hãy xem tệp `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/AppError.cs`:
+Hãy xem tệp `src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/AppError.cs`:
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Errors;
@@ -208,7 +208,7 @@ Hãy để ý chi tiết kiến trúc tinh tế:
 
 Trong các hệ thống thiếu chuẩn hóa, Frontend/Mobile khổ sở vì mỗi API trả lỗi một kiểu: chỗ trả chuỗi tiếng Việt, chỗ trả chuỗi tiếng Anh, chỗ đổi câu chữ thông báo là giao diện vỡ tan tành vì trót viết `if (res.message.includes("ghế"))`.
 
-Dự án BLUE thiết lập một **Danh mục Mã lỗi Máy đọc ổn định (Machine-Readable Error Catalog)** trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorCodes.cs` gồm **đúng 33 hằng số chuẩn `SCREAMING_SNAKE_CASE`**. Frontend chỉ cần dựa vào `error.code` để hiển thị thông báo đa ngôn ngữ hoặc bật nút hành động phù hợp!
+Dự án BLUE thiết lập một **Danh mục Mã lỗi Máy đọc ổn định (Machine-Readable Error Catalog)** trong `src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorCodes.cs` gồm **đúng 33 hằng số chuẩn `SCREAMING_SNAKE_CASE`**. Frontend chỉ cần dựa vào `error.code` để hiển thị thông báo đa ngôn ngữ hoặc bật nút hành động phù hợp!
 
 Dưới đây là bảng giải phẫu trọn vẹn **cả 33 hằng số** trong `ErrorCodes.cs` đối chiếu với mã HTTP trong `PlatformErrors.cs` và `IdentityErrors.cs`:
 
@@ -281,7 +281,7 @@ Dưới đây là bảng giải phẫu trọn vẹn **cả 33 hằng số** tron
 Khi đã có `AppError` từ tầng `Application`, làm thế nào để chuyển nó thành một phong bì JSON thống nhất trên toàn hệ thống? Ba mảnh ghép nhỏ gọn sau đây đảm nhận việc đó:
 
 #### a) `ErrorEnvelope.cs` — Khuôn mẫu Phong bì Lỗi Chuẩn Toàn Nền tảng
-Trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Http/ErrorEnvelope.cs`:
+Trong `src/building-blocks/BusTicketPlatform.BuildingBlocks/Http/ErrorEnvelope.cs`:
 
 ```csharp
 using System.Text.Json.Serialization;
@@ -328,7 +328,7 @@ Hoặc khi lỗi kiểm tra đầu vào có chỉ định trường lỗi (`deta
 ```
 
 #### b) `PlatformHttp.ToHttp()` — Biến đổi `Result<T>` thành `IResult` chỉ trong 1 dòng lệnh
-Trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/PlatformHttp.cs`:
+Trong `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/PlatformHttp.cs`:
 
 ```csharp
 public static IResult ToHttp(this Result result, Guid correlationId, int successStatus = 204)
@@ -362,7 +362,7 @@ api.MapGet("/trips/{tripId:guid}/coupons", async (HttpContext context, BookingSe
 ```
 
 #### c) `ErrorMapper.cs` — Bộ dịch các ngoại lệ lạ & mã HTTP trần của Framework
-Trong `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorMapper.cs`:
+Trong `src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/ErrorMapper.cs`:
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Errors;
@@ -410,7 +410,7 @@ Câu trả lời là **Correlation ID (`X-Correlation-Id`)**!
 
 ### 3.2. Giải phẫu từng dòng code `CorrelationMiddleware.cs`
 
-Hãy đọc mã nguồn `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Correlation/CorrelationMiddleware.cs` (đi kèm hằng số `HeaderName = "X-Correlation-Id"` trong `CorrelationDefaults.cs` và nhãn OpenTelemetry `CorrelationTag = "correlation.id"` trong `TelemetryConventions.cs`):
+Hãy đọc mã nguồn `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Correlation/CorrelationMiddleware.cs` (đi kèm hằng số `HeaderName = "X-Correlation-Id"` trong `CorrelationDefaults.cs` và nhãn OpenTelemetry `CorrelationTag = "correlation.id"` trong `TelemetryConventions.cs`):
 
 ```csharp
 using BusTicketPlatform.BuildingBlocks.Correlation;
@@ -530,7 +530,7 @@ app.MapBookingEndpoints();   // Chạy cuối cùng (Nghiệp vụ)
 
 ### 4.2. Giải phẫu từng dòng code `ErrorEnvelopeMiddleware.cs`
 
-Hãy đọc trọn vẹn 74 dòng code của `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs`:
+Hãy đọc trọn vẹn 74 dòng code của `src/building-blocks/BusTicketPlatform.BuildingBlocks.AspNetCore/Http/ErrorEnvelopeMiddleware.cs`:
 
 ```csharp
 public sealed class ErrorEnvelopeMiddleware(

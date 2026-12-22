@@ -122,7 +122,7 @@ flowchart LR
 
 ## Chương 2: Giải Phẫu Từng Dòng `Argon2PasswordHasher.cs` & Đối Chiếu Thiết Kế
 
-Hãy mở trực tiếp file triển khai tại `workspace/src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs` (sử dụng thư viện mật mã `Konscious.Security.Cryptography`):
+Hãy mở trực tiếp file triển khai tại `src/services/identity/BusTicketPlatform.Identity.Infrastructure/Security/Argon2PasswordHasher.cs` (sử dụng thư viện mật mã `Konscious.Security.Cryptography`):
 
 ```csharp
 using System.Security.Cryptography;
@@ -253,7 +253,7 @@ Một thuật toán băm mật khẩu mạnh đến đâu cũng trở nên vô n
 
 ### 3.1. Giải phẫu `IdentityNormalizer.cs` và Ràng buộc Duy nhất trên PostgreSQL
 
-Mã nguồn tại `workspace/src/services/identity/BusTicketPlatform.Identity.Domain/IdentityNormalizer.cs`:
+Mã nguồn tại `src/services/identity/BusTicketPlatform.Identity.Domain/IdentityNormalizer.cs`:
 
 ```csharp
 using System.Text.RegularExpressions;
@@ -303,7 +303,7 @@ public static partial class IdentityNormalizer
 
 ### 3.2. Giải phẫu `PasswordPolicy.cs` — Tuân thủ triết lý NIST SP 800-63B
 
-Mã nguồn tại `workspace/src/services/identity/BusTicketPlatform.Identity.Domain/PasswordPolicy.cs`:
+Mã nguồn tại `src/services/identity/BusTicketPlatform.Identity.Domain/PasswordPolicy.cs`:
 
 ```csharp
 namespace BusTicketPlatform.Identity.Domain;

@@ -32,7 +32,7 @@ Hiểu được tác hại của Shared Database, nếu nhóm nhảy sang thái 
 
 ### 1.3. Giải pháp cân bằng hoàn hảo (ADR-005): 6 Logical Databases trên 1 PostgreSQL 17 Cluster
 
-Trong tài liệu kiến trúc [02-01-12-architecture-decisions.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (**ADR-005**) và [02-01-07-database-architecture.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-07-database-architecture.md), dự án lựa chọn kiến trúc **Logical Database-per-Service trên 1 PostgreSQL 17 Cluster**:
+Trong tài liệu kiến trúc [02-01-12-architecture-decisions.md](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md) (**ADR-005**) và [02-01-07-database-architecture.md](../../system-design/02-01-system-architecture/02-01-07-database-architecture.md), dự án lựa chọn kiến trúc **Logical Database-per-Service trên 1 PostgreSQL 17 Cluster**:
 
 ```mermaid
 flowchart TB
@@ -73,7 +73,7 @@ Nhờ đặc tính kiến trúc tuyệt vời này của PostgreSQL 17:
 1. **Kỷ luật Microservices được cưỡng chế 100% bởi Database Engine:** Không một thành viên nào trong nhóm có thể "ăn gian" viết `JOIN` chéo hoặc `FOREIGN KEY` chéo giữa các service, vì bản thân PostgreSQL không cho phép điều đó trên kết nối đơn.
 2. **Mỗi service có lịch sử Migration độc lập:** Mỗi database sở hữu bảng `schema_migrations` riêng và bộ bảng tích hợp (`outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`) hoàn toàn tách biệt.
 3. **Chi phí vận hành tối giản ở MVP (`docker-compose.production.yml` chỉ cần giới hạn 2 vCPU / 2GB RAM cho toàn cụm Postgres):** Chia sẻ chung một Buffer Pool và một bộ tiến trình WAL/Autovacuum.
-4. **Sẵn sàng tách Server vật lý trong 30 giây không sửa 1 dòng code (Zero-Code Scale-Out):** Khi lượng đặt vé tăng vọt vào dịp Tết Nguyên Đán và cần tách riêng `booking` hoặc `reporting` ra một máy chủ AWS RDS độc lập, đội ngũ DevOps chỉ việc `pg_dump` database `booking` sang server mới và đổi biến môi trường `ConnectionStrings__Booking` trong [docker-compose.production.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.production.yml#L99). Không một dòng code C# hay câu lệnh SQL nào phải chỉnh sửa!
+4. **Sẵn sàng tách Server vật lý trong 30 giây không sửa 1 dòng code (Zero-Code Scale-Out):** Khi lượng đặt vé tăng vọt vào dịp Tết Nguyên Đán và cần tách riêng `booking` hoặc `reporting` ra một máy chủ AWS RDS độc lập, đội ngũ DevOps chỉ việc `pg_dump` database `booking` sang server mới và đổi biến môi trường `ConnectionStrings__Booking` trong [docker-compose.production.yml](../../../src/infra/docker-compose.production.yml#L99). Không một dòng code C# hay câu lệnh SQL nào phải chỉnh sửa!
 
 #### Bảng tổng hợp 6 Logical Databases trong dự án BLUE
 
@@ -102,9 +102,9 @@ Hãy quan sát kỹ quy ước đặt tên cột trong các file schema SQL củ
   - Trong `transport`: `buses.organization_id uuid not null references organizations(id)`
   - Trong `booking`: `trip_seats.trip_id uuid not null references trip_snapshots(trip_id)`
 - Khi một cột lưu định danh của một thực thể (Aggregate Root) **thuộc quyền sở hữu của một Service khác**, cột đó luôn được gắn hậu tố **`_external`** và **chỉ lưu kiểu `uuid` trần, không có `REFERENCES`**:
-  - Trong [docs/database/booking/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/001_initial.sql): `organization_id_external`, `route_id_external`, `bus_id_external`, `customer_id_external`, `source_seat_id_external`, `pickup_stop_id_external`, `dropoff_stop_id_external`, `checked_in_by_external`.
-  - Trong [docs/database/payment/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/payment/001_initial.sql): `booking_id_external`, `customer_id_external`, `organization_id_external`, `requested_by_external`.
-  - Trong [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql): `driver_profiles.user_id_external` (trỏ sang `users.id` bên `identity`).
+  - Trong [docs/database/booking/001_initial.sql](../../database/booking/001_initial.sql): `organization_id_external`, `route_id_external`, `bus_id_external`, `customer_id_external`, `source_seat_id_external`, `pickup_stop_id_external`, `dropoff_stop_id_external`, `checked_in_by_external`.
+  - Trong [docs/database/payment/001_initial.sql](../../database/payment/001_initial.sql): `booking_id_external`, `customer_id_external`, `organization_id_external`, `requested_by_external`.
+  - Trong [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql): `driver_profiles.user_id_external` (trỏ sang `users.id` bên `identity`).
 
 Ý nghĩa của hậu tố `_external` cực kỳ sâu sắc: chỉ cần nhìn vào tên cột, bất kỳ kỹ sư nào đọc DB cũng hiểu ngay **"Đây là con trỏ định danh xuyên miền (Cross-Context ID), dữ liệu gốc nằm ở Service khác; tuyệt đối không được phép giả định có thể `JOIN` sang bảng gốc của nó!"**
 
@@ -125,7 +125,7 @@ Trong đời thực, một tờ vé xe hay một hóa đơn mua hàng là một 
 Hãy theo dõi hành trình thực tế của bản chụp JSONB này qua từng file mã nguồn:
 
 #### Bước 1: Đóng băng Snapshot tại `TransportService.PublishTripAsync` (khi mở bán chuyến)
-Tại [TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L771-L797), ngay thời khắc chuyến xe chuyển từ bản nháp (`DRAFT`) sang lịch chạy chính thức (`SCHEDULED`), hệ thống đọc cấu hình hiện tại của `bus`, `route`, `organization` và tuần tự hóa thành 3 chuỗi JSON bất biến:
+Tại [TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L771-L797), ngay thời khắc chuyến xe chuyển từ bản nháp (`DRAFT`) sang lịch chạy chính thức (`SCHEDULED`), hệ thống đọc cấu hình hiện tại của `bus`, `route`, `organization` và tuần tự hóa thành 3 chuỗi JSON bất biến:
 
 ```csharp
 // Trích từ TransportService.cs (dòng 771 - 797)
@@ -159,7 +159,7 @@ await events.TripPublishedAsync(published, correlationId, cancellationToken);
 Ba cột `route_snapshot jsonb`, `bus_snapshot jsonb`, và `fare_policy_snapshot jsonb` được ghi xuống bảng `trips` của DB `transport`, đồng thời được bắn đi qua RabbitMQ trong sự kiện tích hợp `TripPublished`.
 
 #### Bước 2: Sao chép sang kho ghế độc lập (`trip_snapshots` & `trip_seats`) tại DB `booking`
-Khi `Booking Service` nhận được sự kiện `TripPublished`, hàm [BookingRepository.ImportTripAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L10-L73) thực thi một Transaction nguyên tử để lưu bản sao cục bộ vào bảng `trip_snapshots` và bung từng ghế ra bảng `trip_seats`:
+Khi `Booking Service` nhận được sự kiện `TripPublished`, hàm [BookingRepository.ImportTripAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L10-L73) thực thi một Transaction nguyên tử để lưu bản sao cục bộ vào bảng `trip_snapshots` và bung từng ghế ra bảng `trip_seats`:
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 17 - 31 & 51 - 70)
@@ -205,8 +205,8 @@ sequenceDiagram
 ```
 
 #### Hãy nhìn vào 4 lợi ích vàng của thiết kế này:
-1. **Bảo toàn 100% lịch sử và hợp đồng vé:** Ngày mai nếu nhà xe vào `Transport` tăng giá tuyến, sửa danh sách trạm dừng của `routes`, hay sửa sơ đồ ghế của `buses` (thậm chí lưu ý thêm ở [TransportService.ReplaceSeatsAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L218) hệ thống còn chặn `BusHasActiveTripsAsync`), thì toàn bộ các chuyến đã xuất bản và các ghế trong `trip_seats` / `booking_items` bên DB `booking` **hoàn toàn miễn nhiễm**, giữ nguyên giá gốc (`price`), mã ghế (`seat_code`), và chính sách hủy vé (`policyVersion`) lúc xuất bản!
-2. **Đặt vé với độ trễ bằng 0 cuộc gọi mạng chéo (Zero Synchronous Cross-Service RPC):** Khi khách hàng chọn ghế và tạo Booking, `Booking Service` không cần gọi HTTP sang `Transport Service` để hỏi *"Chuyến xe này có cho phép trả sau (`allowPayLater`) không?"* hay *"Chính sách hủy vé phiên bản mấy?"*. Nó đọc trực tiếp từ cột JSONB ngay trong DB `booking` bằng toán tử `->>` của PostgreSQL tại [BookingRepository.GetTripAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L226-L231):
+1. **Bảo toàn 100% lịch sử và hợp đồng vé:** Ngày mai nếu nhà xe vào `Transport` tăng giá tuyến, sửa danh sách trạm dừng của `routes`, hay sửa sơ đồ ghế của `buses` (thậm chí lưu ý thêm ở [TransportService.ReplaceSeatsAsync](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L218) hệ thống còn chặn `BusHasActiveTripsAsync`), thì toàn bộ các chuyến đã xuất bản và các ghế trong `trip_seats` / `booking_items` bên DB `booking` **hoàn toàn miễn nhiễm**, giữ nguyên giá gốc (`price`), mã ghế (`seat_code`), và chính sách hủy vé (`policyVersion`) lúc xuất bản!
+2. **Đặt vé với độ trễ bằng 0 cuộc gọi mạng chéo (Zero Synchronous Cross-Service RPC):** Khi khách hàng chọn ghế và tạo Booking, `Booking Service` không cần gọi HTTP sang `Transport Service` để hỏi *"Chuyến xe này có cho phép trả sau (`allowPayLater`) không?"* hay *"Chính sách hủy vé phiên bản mấy?"*. Nó đọc trực tiếp từ cột JSONB ngay trong DB `booking` bằng toán tử `->>` của PostgreSQL tại [BookingRepository.GetTripAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L226-L231):
    ```sql
    SELECT trip_id, organization_id_external, origin_stop_id_external, destination_stop_id_external, departure_at,
           sellable, status, currency,
@@ -219,7 +219,7 @@ sequenceDiagram
 3. **Chống sự kiện lặp hoặc đến sai thứ tự (Idempotency & Versioning):**
    - Hàm `GREATEST(trip_snapshots.source_trip_version, EXCLUDED.source_trip_version)` đảm bảo tiến trình version không bao giờ bị lùi ngược nếu RabbitMQ gửi lại bản tin cũ.
    - Mệnh đề `ON CONFLICT (trip_id, source_seat_id_external) DO NOTHING` trên bảng `trip_seats` đảm bảo nếu sự kiện `TripPublished` bị gửi lại (at-least-once delivery), các ghế đang được khách giữ (`HELD`) hoặc đã đặt (`BOOKED`) tuyệt đối không bị ghi đè về `AVAILABLE`!
-4. **Sức mạnh truy vấn mảng JSONB với toán tử `@>`:** Ngoài Snapshot, kiểu `jsonb` còn được tận dụng ở cột `buses.amenities` (lưu danh sách tiện ích như `["wifi", "water", "blanket"]`). Trong [TransportRepository.SearchSellableAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L664), câu lệnh lọc chuyến xe chứa đủ mọi tiện ích khách yêu cầu chỉ gói gọn trong một dòng toán tử tập hợp con `@>` cực kỳ thanh thoát của PostgreSQL:
+4. **Sức mạnh truy vấn mảng JSONB với toán tử `@>`:** Ngoài Snapshot, kiểu `jsonb` còn được tận dụng ở cột `buses.amenities` (lưu danh sách tiện ích như `["wifi", "water", "blanket"]`). Trong [TransportRepository.SearchSellableAsync](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L664), câu lệnh lọc chuyến xe chứa đủ mọi tiện ích khách yêu cầu chỉ gói gọn trong một dòng toán tử tập hợp con `@>` cực kỳ thanh thoát của PostgreSQL:
    ```sql
    AND (@amenitiesJson::jsonb IS NULL OR b.amenities @> @amenitiesJson::jsonb)
    ```
@@ -241,7 +241,7 @@ Vì thanh ghi 64-bit hữu hạn phải cắt cụt chuỗi bit này, máy tính
 - Khi nhân giá vé, trừ khuyến mãi, hoặc tính phí hủy vé qua hàng nghìn giao dịch, sai số `0.0000001` tích lũy sẽ làm lệch 1 đồng.
 
 Trong cơ sở dữ liệu của **BLUE Bus Ticket Platform**, các bảng tài chính đều đặt ràng buộc đẳng thức kế toán nghiêm ngặt ở mức phần cứng lưu trữ:
-- Trong [docs/database/booking/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/001_initial.sql#L133-L141):
+- Trong [docs/database/booking/001_initial.sql](../../database/booking/001_initial.sql#L133-L141):
   ```sql
   constraint ck_bookings_total check (
     discount_amount <= subtotal_amount
@@ -253,7 +253,7 @@ Trong cơ sở dữ liệu của **BLUE Bus Ticket Platform**, các bảng tài 
     and coalesce(cancellation_fee, 0) + coalesce(refund_amount, 0) <= total_amount
   )
   ```
-- Trong [docs/database/payment/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/payment/001_initial.sql#L173):
+- Trong [docs/database/payment/001_initial.sql](../../database/payment/001_initial.sql#L173):
   ```sql
   constraint ck_settlement_split check (commission_amount + operator_net = gross_amount)
   ```
@@ -268,7 +268,7 @@ Chỉ cần sai số dấu chấm động làm lệch `0.01` đồng, PostgreSQL
    - Ví dụ `organizations.commission_rate numeric(5,4) not null default 0.1000` (tức 10,00% hoa hồng sàn) và `cancellation_previews.fee_rate numeric(7,6)`.
 3. **Thuật toán Cumulative Rounding (Làm tròn tích lũy) khi phân bổ khuyến mãi xuống từng ghế:**
    Giả sử khách đặt 3 ghế đồng giá `100.000đ` (`subtotal = 300.000đ`) và áp mã giảm giá cố định tối đa `cap = 50.000đ`. Nếu chia đều `50.000 / 3 = 16.666đ` cho mỗi ghế thì tổng giảm của 3 ghế chỉ là `49.998đ` — hụt mất `2đ` so với `discount_amount = 50.000đ` của đơn hàng!
-   Hãy xem cách [BookingService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L312-L320) giải quyết cực kỳ tinh tế bằng **Cumulative Rounding**:
+   Hãy xem cách [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs#L312-L320) giải quyết cực kỳ tinh tế bằng **Cumulative Rounding**:
    ```csharp
    // Trích từ BookingService.cs (dòng 312 - 320)
    // Cumulative rounding keeps every item discount nonnegative and preserves the exact order discount.
@@ -310,13 +310,13 @@ WHERE t.departure_at::date = '2026-11-20'
 Thì toàn bộ các chuyến xe chạy từ **`00:00` đến `06:59` sáng giờ Việt Nam ngày 20/11** sẽ biến mất khỏi kết quả tìm kiếm (vì ngày UTC của chúng vẫn là ngày `19/11`), còn các chuyến rạng sáng ngày `21/11` lại bị lọt nhầm vào ngày `20/11`!
 
 #### Giải pháp kết hợp Truy vấn múi giờ + Covering Partial Expression Index trong dự án
-1. Trong [TransportRepository.SearchSellableAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L651-L657), câu truy vấn chuyển đổi rõ ràng từ mốc UTC sang múi giờ chuẩn IANA `'Asia/Ho_Chi_Minh'` trước khi ép kiểu sang `::date` và `::time`:
+1. Trong [TransportRepository.SearchSellableAsync](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L651-L657), câu truy vấn chuyển đổi rõ ràng từ mốc UTC sang múi giờ chuẩn IANA `'Asia/Ho_Chi_Minh'` trước khi ép kiểu sang `::date` và `::time`:
    ```sql
    AND (@date IS NULL OR (t.departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = @date)
    AND (@timeFrom IS NULL OR (t.departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::time >= @timeFrom)
    AND (@timeTo IS NULL OR (t.departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::time <= @timeTo)
    ```
-2. Nhưng nếu bọc hàm `(departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date` quanh cột, một B-Tree index thông thường trên cột `departure_at` sẽ không thể tra cứu trực tiếp theo ngày giờ địa phương. Vì thế, trong [docs/database/transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L194-L197), dự án thiết kế một **Covering Partial Expression Index** cực kỳ đẳng cấp:
+2. Nhưng nếu bọc hàm `(departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date` quanh cột, một B-Tree index thông thường trên cột `departure_at` sẽ không thể tra cứu trực tiếp theo ngày giờ địa phương. Vì thế, trong [docs/database/transport/001_initial.sql](../../database/transport/001_initial.sql#L194-L197), dự án thiết kế một **Covering Partial Expression Index** cực kỳ đẳng cấp:
    ```sql
    create index ix_trips_public_search
      on trips (((departure_at at time zone 'Asia/Ho_Chi_Minh')::date), origin_stop_id, destination_stop_id, departure_at)
@@ -342,20 +342,20 @@ Giả sử nhà xe Phương Trang nhập nhầm thông tin chiếc xe biển s�
 **Giải pháp chuẩn mực của PostgreSQL trong dự án BLUE — Partial Unique Index:**
 PostgreSQL cho phép gắn mệnh đề `WHERE` trực tiếp vào `CREATE UNIQUE INDEX`. Hãy xem các ví dụ thực tế trong dự án:
 
-1. **Biển số xe chỉ cần duy nhất trong phạm vi các xe chưa bị xóa của nhà xe đó** ([transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L40-L42)):
+1. **Biển số xe chỉ cần duy nhất trong phạm vi các xe chưa bị xóa của nhà xe đó** ([transport/001_initial.sql](../../database/transport/001_initial.sql#L40-L42)):
    ```sql
    create unique index uq_buses_active_plate
      on buses (organization_id, normalized_plate_number)
      where deleted_at is null;
    ```
-   *(Lưu ý thêm: ở [TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L968-L969), biển số `"51B-999.99"` hay `"51b 99999"` đều được chuẩn hóa qua hàm `NormalizePlate` thành `"51B99999"` lưu vào `normalized_plate_number` để chặn lách luật bằng dấu gạch ngang/khoảng trắng!)*
-2. **Mã nhân viên, bằng lái và tài khoản tài xế đang hoạt động** ([transport/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L79-L87)):
+   *(Lưu ý thêm: ở [TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L968-L969), biển số `"51B-999.99"` hay `"51b 99999"` đều được chuẩn hóa qua hàm `NormalizePlate` thành `"51B99999"` lưu vào `normalized_plate_number` để chặn lách luật bằng dấu gạch ngang/khoảng trắng!)*
+2. **Mã nhân viên, bằng lái và tài khoản tài xế đang hoạt động** ([transport/001_initial.sql](../../database/transport/001_initial.sql#L79-L87)):
    ```sql
    create unique index uq_driver_profiles_license
      on driver_profiles (organization_id, license_number)
      where deleted_at is null;
    ```
-3. **Email và số điện thoại người dùng chưa xóa mềm** ([identity/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/identity/001_initial.sql#L23-L24)):
+3. **Email và số điện thoại người dùng chưa xóa mềm** ([identity/001_initial.sql](../../database/identity/001_initial.sql#L23-L24)):
    ```sql
    create unique index uq_users_email on users (normalized_email) where deleted_at is null;
    create unique index uq_users_phone on users (normalized_phone) where deleted_at is null;
@@ -382,13 +382,13 @@ Nhiều dự án .NET dùng `dotnet ef migrations add` để ORM tự sinh bản
 
 ### 4.2. Bộ 4 bảng tích hợp chuẩn hóa ở mọi Database (`_shared/000_integration_tables.sql`)
 
-Trước khi chạy bất kỳ bảng nghiệp vụ nào, cả 6 database (`identity`, `transport`, `booking`, `payment`, `notification`, `reporting`) đều được áp dụng chung khuôn mẫu [docs/database/_shared/000_integration_tables.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/_shared/000_integration_tables.sql):
+Trước khi chạy bất kỳ bảng nghiệp vụ nào, cả 6 database (`identity`, `transport`, `booking`, `payment`, `notification`, `reporting`) đều được áp dụng chung khuôn mẫu [docs/database/_shared/000_integration_tables.sql](../../database/_shared/000_integration_tables.sql):
 
 | Tên bảng | Vai trò kiến trúc trong mỗi Microservice | Ràng buộc / Chỉ mục nổi bật |
 | :--- | :--- | :--- |
 | **`outbox_messages`** | Lưu sự kiện tích hợp trong cùng một DB Transaction với dữ liệu nghiệp vụ (**Transactional Outbox Pattern - ADR-006**), đảm bảo không bao giờ xảy ra lỗi *"đã trừ tiền/xuất vé trong DB nhưng rớt mạng chưa kịp gửi tin lên RabbitMQ"*. | Partial Index `ix_outbox_pending` chỉ lọc `WHERE published_at IS NULL`. |
 | **`inbox_messages`** | Ghi nhận các `message_id` mà Consumer đã xử lý thành công để chống xử lý trùng lặp khi RabbitMQ gửi lại tin nhắn (**Idempotent Consumer**). | `UNIQUE (consumer_name, message_id)`. |
-| **`idempotency_records`** | Lưu dấu vân tay băm `request_hash` và kết quả phản hồi `response_snapshot jsonb` cho các HTTP POST/PUT quan trọng có gắn header `Idempotency-Key` (hiệu lực 24 giờ trong [IdempotencyStore.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/IdempotencyStore.cs)). | `UNIQUE (actor_scope, operation, target_reference, idempotency_key)` và trạng thái `PROCESSING` / `COMPLETED` / `FAILED_RETRYABLE`. |
+| **`idempotency_records`** | Lưu dấu vân tay băm `request_hash` và kết quả phản hồi `response_snapshot jsonb` cho các HTTP POST/PUT quan trọng có gắn header `Idempotency-Key` (hiệu lực 24 giờ trong [IdempotencyStore.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/IdempotencyStore.cs)). | `UNIQUE (actor_scope, operation, target_reference, idempotency_key)` và trạng thái `PROCESSING` / `COMPLETED` / `FAILED_RETRYABLE`. |
 | **`audit_logs`** | Nhật ký kiểm toán bất biến ghi lại ai (`actor_id_external`), làm hành động gì (`action`), trên đối tượng nào (`target_type`, `target_id`), kèm `correlation_id` xuyên suốt. | Index kép theo đối tượng và theo nhà xe (`organization_id_external, occurred_at DESC`). |
 
 ---
@@ -398,7 +398,7 @@ Trước khi chạy bất kỳ bảng nghiệp vụ nào, cả 6 database (`iden
 Khi khởi động cụm hạ tầng bằng `docker compose up -d --wait`, quá trình khởi tạo cơ sở dữ liệu diễn ra qua 2 bước an toàn tuyệt đối:
 
 #### Bước 1A: Tạo 6 Logical Databases bằng mẹo `\gexec` trong `00-create-databases.sql`
-Hãy nhìn vào file [workspace/src/infra/postgres/init/00-create-databases.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/postgres/init/00-create-databases.sql):
+Hãy nhìn vào file [src/infra/postgres/init/00-create-databases.sql](../../../src/infra/postgres/init/00-create-databases.sql):
 ```sql
 SELECT 'CREATE DATABASE identity'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'identity')\gexec
@@ -413,10 +413,10 @@ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'transport')\gexec
 > Do đó, dùng lệnh meta-command **`\gexec`** của trình khách `psql` là kỹ thuật chuẩn xác nhất của chuyên gia PostgreSQL: câu `SELECT` kiểm tra bảng hệ thống `pg_database`; nếu chưa có, nó trả về chuỗi văn bản `'CREATE DATABASE identity'`, và `\gexec` lập tức lấy chuỗi kết quả đó thực thi như một câu lệnh SQL độc lập ở cấp cao nhất!
 
 #### Bước 1B: Container chuyên trách `db-bootstrap` chạy `bootstrap.sh`
-Trong [docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml#L22-L42), service `db-bootstrap` đợi `postgres` vượt qua `pg_isready`, mount thư mục `docs/database` ở chế độ chỉ đọc (`:ro`) và chạy [workspace/src/infra/postgres/bootstrap.sh](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/postgres/bootstrap.sh):
+Trong [docker-compose.yml](../../../src/infra/docker-compose.yml#L22-L42), service `db-bootstrap` đợi `postgres` vượt qua `pg_isready`, mount thư mục `docs/database` ở chế độ chỉ đọc (`:ro`) và chạy [src/infra/postgres/bootstrap.sh](../../../src/infra/postgres/bootstrap.sh):
 
 ```sh
-# Trích từ workspace/src/infra/postgres/bootstrap.sh (dòng 4 - 36 & 62 - 64)
+# Trích từ src/infra/postgres/bootstrap.sh (dòng 4 - 36 & 62 - 64)
 case "${PGHOST:-}" in
   postgres|localhost|127.0.0.1) ;;
   *)
@@ -464,14 +464,14 @@ Những chi tiết kỹ thuật rất đáng giá trong `bootstrap.sh`:
 Câu hỏi đặt ra: *Nếu đã có `bootstrap.sh` trong Docker Compose rồi, tại sao trong mỗi project `.Infrastructure` của C# lại có thêm `SqlBaselineHostedService` và `SqlBaselineMigrator`?*
 
 Hãy xét 2 kịch bản thực tế không đi qua container `db-bootstrap`:
-1. **Chạy trực tiếp trên Windows không dùng Docker (`workspace/scripts/dev-local.ps1`):** Script PowerShell cài PostgreSQL 17 bản Windows native, chỉ chạy lệnh `CREATE DATABASE` rỗng rồi gọi `dotnet run` trực tiếp 6 API. Lúc này không hề có container `db-bootstrap` nào chạy `bootstrap.sh` cả!
+1. **Chạy trực tiếp trên Windows không dùng Docker (`scripts/dev-local.ps1`):** Script PowerShell cài PostgreSQL 17 bản Windows native, chỉ chạy lệnh `CREATE DATABASE` rỗng rồi gọi `dotnet run` trực tiếp 6 API. Lúc này không hề có container `db-bootstrap` nào chạy `bootstrap.sh` cả!
 2. **Chạy kiểm thử tích hợp tự động (`Testcontainers.PostgreSql` trong CI/CD):** Mỗi test suite khởi tạo một container PostgreSQL trắng tinh ngẫu nhiên trên cổng động rồi boot thẳng `WebApplicationFactory<Program>`. Bản thân ứng dụng C# phải tự biết dựng bảng cho chính nó!
 3. **Các bản vá tiến hóa Schema mới của từng Service:** Ví dụ `booking` có thêm `002_coupons.sql`, `transport` có thêm `002_operator_metadata.sql`, `payment` có thêm `002_sepay.sql` và `003_legacy_payment_organization.sql`.
 
 Hãy xem cách dự án nối trực tiếp chính file `.sql` trong thư mục `docs/database/` vào bên trong file thực thi `.dll` của C# mà **không cần copy-paste thành 2 bản SQL trùng lặp**:
 
 #### 1. Nhúng file SQL gốc làm Tài nguyên nội tại (`EmbeddedResource`) trong `.csproj`
-Trong [BusTicketPlatform.Booking.Infrastructure.csproj](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/BusTicketPlatform.Booking.Infrastructure.csproj#L15-L19):
+Trong [BusTicketPlatform.Booking.Infrastructure.csproj](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/BusTicketPlatform.Booking.Infrastructure.csproj#L15-L19):
 ```xml
 <ItemGroup>
   <EmbeddedResource Include="..\..\..\..\..\docs\database\_shared\000_integration_tables.sql" LogicalName="sql.shared" />
@@ -482,7 +482,7 @@ Trong [BusTicketPlatform.Booking.Infrastructure.csproj](file:///C:/Users/minht/.
 Khi biên dịch `dotnet build`, trình biên dịch MSBuild đọc thẳng file `.sql` từ `docs/database/` và đóng gói vào trong binary `.dll` dưới tên định danh logic (`sql.shared`, `sql.booking`, `sql.coupons`). Khi chạy trên Production (với filesystem `read_only: true` như trong `docker-compose.production.yml`), container API hoàn toàn không cần thư mục `docs/` bên ngoài mà vẫn có đủ 100% mã SQL!
 
 #### 2. Tự động kích hoạt lúc khởi động qua `IHostedService` & đồng bộ bằng bảng `schema_migrations`
-Khi `Booking.Api` khởi chạy, ASP.NET Core Host gọi [SqlBaselineHostedService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/SqlBaselineHostedService.cs) → gọi tiếp [SqlBaselineMigrator.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/SqlBaselineMigrator.cs):
+Khi `Booking.Api` khởi chạy, ASP.NET Core Host gọi [SqlBaselineHostedService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/SqlBaselineHostedService.cs) → gọi tiếp [SqlBaselineMigrator.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/SqlBaselineMigrator.cs):
 
 ```csharp
 // Trích từ SqlBaselineMigrator.cs (Booking.Infrastructure)

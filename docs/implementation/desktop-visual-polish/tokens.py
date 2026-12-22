@@ -1,6 +1,6 @@
 from pathlib import Path
 import re, json
-root=Path('workspace/src/apps/web/src')
+root=Path('src/apps/web/src')
 files=list(root.rglob('*.css'))
 defs=set()
 for p in files: defs.update(re.findall(r'(--[\w-]+)\s*:',p.read_text(encoding='utf-8')))

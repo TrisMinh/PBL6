@@ -1,6 +1,6 @@
 # Kiểm thử khôi phục SePay và các ca hồi quy — 19/11/2026
 
-Lượt chạy dùng mã local trên commit `4a53f8d2`, .NET SDK 10.0.401 và Testcontainers. Kết quả gốc nằm trong `workspace/TestResults/sepay-recovery-20261119/` trên máy chạy.
+Lượt chạy dùng mã local trên commit `4a53f8d2`, .NET SDK 10.0.401 và Testcontainers. Kết quả gốc nằm trong `TestResults/sepay-recovery-20261119/` trên máy chạy.
 
 | Suite .NET | Đạt | Lỗi | Bỏ qua |
 |---|---:|---:|---:|

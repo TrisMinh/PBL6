@@ -22,25 +22,28 @@ Create Payment không nhận `amount` làm nguồn sự thật. Chỉ nhận Boo
 
 ```json
 {
-  "provider": "VNPAY_SANDBOX",
-  "method": "EWALLET",
+  "provider": "SEPAY",
+  "method": "BANK_TRANSFER",
   "returnUri": "https://allowed.example/payment-return"
 }
 ```
 
-Response `PROCESSING`:
+Response `PROCESSING` rút gọn. Client gửi các trường của `providerAction` ngoại trừ `type` và `actionUrl` bằng form POST đến `actionUrl`.
 
 ```json
 {
-  "paymentId": "payment-1",
+  "id": "payment-1",
+  "provider": "SEPAY",
   "bookingId": "booking-1",
   "status": "PROCESSING",
   "amount": 300000,
   "currency": "VND",
   "providerAction": {
-    "type": "REDIRECT",
-    "url": "https://provider.example/...",
-    "expiresAt": "2026-08-19T03:10:00Z"
+    "type": "FORM_POST",
+    "actionUrl": "https://pay-sandbox.sepay.vn/v1/checkout/init",
+    "order_amount": "300000",
+    "payment_method": "BANK_TRANSFER",
+    "signature": "..."
   },
   "statusUrl": "/api/v1/payments/payment-1"
 }
@@ -63,15 +66,11 @@ Client không suy luận success từ `returnUri`; luôn đọc status server.
 
 Internal caller phải có workload identity và scoped permission. Payment khóa/kiểm tra tổng successful refund trước khi nhận request. Retry cùng reference/key trả Refund cũ.
 
-## Provider webhook
+## SePay IPN
 
-| Operation ID | Method/path | User auth | Success contract |
-|---|---|---|---|
-| `handlePaymentWebhook` | `POST /integrations/payments/{provider}/webhooks` | Không dùng | `2xx` sau khi verified outcome đã persist hoặc duplicate hợp lệ được nhận diện |
+`POST /integrations/payments/sepay/ipn` xác thực header `X-Secret-Key`, kiểm tra mã đơn, mã giao dịch, số tiền, tiền tệ và trạng thái. Chỉ phản hồi thành công khi đã lưu kết quả hoặc nhận diện thông báo trùng hợp lệ.
 
-- Đọc raw body để verify chữ ký trước JSON transformation.
-- Kiểm tra provider/merchant, timestamp/replay window, external event ID, transaction ID, amount và currency.
-- Invalid signature/mismatch không thay Payment, không publish success; trả status theo provider contract và ghi security metric/audit an toàn.
+- `GET /integrations/payments/sepay/browser-return` chỉ chuyển hướng phiên sandbox sau khi kiểm tra `state`. Trình duyệt không xác nhận thanh toán.
 - Transaction `Payment state + WebhookReceipt + Outbox` là atomic.
 - p95 persist + acknowledgement ≤ 2 giây; không chờ Booking, Notification hoặc Reporting.
 

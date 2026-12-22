@@ -118,7 +118,7 @@ Trước sự bất định không thể giải quyết này, hệ thống chỉ
 
 ### 2.2. Công thức Vàng đạt "Effectively-Once Processing" trong ADR-006
 
-Thay vì theo đuổi ảo tưởng *Exactly-Once Delivery* trên đường truyền mạng, [ADR-006](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L52-L58) của BLUE Bus Ticket Platform thiết lập công thức bất biến:
+Thay vì theo đuổi ảo tưởng *Exactly-Once Delivery* trên đường truyền mạng, [ADR-006](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L52-L58) của BLUE Bus Ticket Platform thiết lập công thức bất biến:
 
 $$\underbrace{\text{Transactional Outbox}}_{\text{Không mất sự kiện sau Commit DB}} + \underbrace{\text{Durable Queue + Manual Ack}}_{\text{Không mất tin trên RabbitMQ}} + \underbrace{\text{Idempotent Inbox + State Guards}}_{\text{Khử trùng lặp 100\% tại Consumer}} = \mathbf{\text{Effectively-Once Processing}}$$
 
@@ -166,11 +166,11 @@ flowchart TD
 
 ## 3. Giải Phẫu Chi Tiết Từng Tệp SQL & C# Trong `BuildingBlocks.Messaging`
 
-Bây giờ chúng ta sẽ mở từng tệp mã nguồn thực tế tạo nên bộ khung Messaging dùng chung cho toàn bộ 6 Microservices tại `workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/`.
+Bây giờ chúng ta sẽ mở từng tệp mã nguồn thực tế tạo nên bộ khung Messaging dùng chung cho toàn bộ 6 Microservices tại `src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/`.
 
 ### 3.1. Cấu trúc Bảng SQL `outbox_messages` và `inbox_messages` (`000_integration_tables.sql`)
 
-Mỗi cơ sở dữ liệu của từng Microservice (`identity`, `transport`, `booking`, `payment`, `notification`, `reporting`) đều sở hữu bản sao độc lập của hai bảng kỹ thuật được định nghĩa chuẩn hóa tại [000_integration_tables.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/_shared/000_integration_tables.sql#L1-L34):
+Mỗi cơ sở dữ liệu của từng Microservice (`identity`, `transport`, `booking`, `payment`, `notification`, `reporting`) đều sở hữu bản sao độc lập của hai bảng kỹ thuật được định nghĩa chuẩn hóa tại [000_integration_tables.sql](../../database/_shared/000_integration_tables.sql#L1-L34):
 
 ```sql
 -- Template: each service owns and applies an equivalent migration in its own database/schema.
@@ -221,7 +221,7 @@ Hãy chú ý **3 chi tiết thiết kế Database bậc thầy** trong đoạn S
 
 ### 3.2. Bộ Giao Tiếp AMQP Bất Đồng Bộ: `IEventPublisher.cs` & `RabbitMqSmokeBus.cs`
 
-Đầu tiên, giao diện [IEventPublisher.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IEventPublisher.cs) tách biệt hoàn toàn logic quét bảng Outbox khỏi thư viện `RabbitMQ.Client` vật lý (nhờ đó trong Unit/Integration Test có thể dễ dàng tiêm `ThrowingPublisher` giả lập sập mạng!):
+Đầu tiên, giao diện [IEventPublisher.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IEventPublisher.cs) tách biệt hoàn toàn logic quét bảng Outbox khỏi thư viện `RabbitMQ.Client` vật lý (nhờ đó trong Unit/Integration Test có thể dễ dàng tiêm `ThrowingPublisher` giả lập sập mạng!):
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Messaging;
@@ -232,7 +232,7 @@ public interface IEventPublisher
 }
 ```
 
-Và lớp triển khai thực tế [RabbitMqSmokeBus.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs) (sử dụng `RabbitMQ.Client` `v7.1.2` thuần Async):
+Và lớp triển khai thực tế [RabbitMqSmokeBus.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs) (sử dụng `RabbitMQ.Client` `v7.1.2` thuần Async):
 
 ```csharp
 using System.Text.Json;
@@ -318,7 +318,7 @@ public sealed class RabbitMqSmokeBus : IEventPublisher, IAsyncDisposable
 
 Sau khi dữ liệu nghiệp vụ và bản ghi `outbox_messages` đã nằm yên trong PostgreSQL, ai sẽ là người mang bức thư đó đi gửi cho RabbitMQ? Đó chính là cặp đôi `OutboxDispatchHostedService` (vòng lặp thời gian chạy nền của ASP.NET Core) và `OutboxRelay` (bộ máy truy vấn & cập nhật trạng thái Outbox).
 
-Hãy đọc trọn vẹn [OutboxDispatchHostedService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxDispatchHostedService.cs):
+Hãy đọc trọn vẹn [OutboxDispatchHostedService.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxDispatchHostedService.cs):
 
 ```csharp
 using Microsoft.Extensions.Configuration;
@@ -359,7 +359,7 @@ public sealed class OutboxDispatchHostedService(
 }
 ```
 
-Và toàn bộ 88 dòng của [OutboxRelay.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRelay.cs):
+Và toàn bộ 88 dòng của [OutboxRelay.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRelay.cs):
 
 ```csharp
 using System.Text.Json;
@@ -460,7 +460,7 @@ public sealed class OutboxRelay(string connectionString)
 2. **Xử lý từng tin độc lập trong vòng `foreach`**:
    - Nếu gửi thành công dòng thứ 1 nhưng đến dòng thứ 2 RabbitMQ rớt mạng: dòng thứ 1 đã được `MarkPublishedAsync` (`published_at = NOW()`, xóa sạch `last_error_code`), còn dòng thứ 2 nhảy vào `catch` gọi `MarkFailedAsync` tăng bộ đếm `attempt_count = attempt_count + 1` và ghi dấu `last_error_code = 'PUBLISH_FAILED'`.
 3. **Bằng chứng sống trong Integration Test (`MessagingSmokeTests.Outbox_retries_after_publish_failure`)**:
-   Tại [MessagingSmokeTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L90-L115), nhóm viết bài kiểm thử với PostgreSQL 17 thật + RabbitMQ 4.1 thật qua Testcontainers để chứng minh cơ chế tự phục hồi:
+   Tại [MessagingSmokeTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L90-L115), nhóm viết bài kiểm thử với PostgreSQL 17 thật + RabbitMQ 4.1 thật qua Testcontainers để chứng minh cơ chế tự phục hồi:
    - Lần 1: Gọi `PublishPendingAsync(new ThrowingPublisher())` giả lập Broker chết -> Trả về `(Published: 0, Failed: 1)`, tin nhắn vẫn nằm nguyên trong bảng `outbox_messages`.
    - Lần 2: Kết nối `RabbitMqSmokeBus` thật và gọi lại `PublishPendingAsync(bus)` -> Trả về `(Published: 1, Failed: 0)` và Consumer đầu bên kia nhận được nguyên vẹn gói tin `UserRegistered` hợp lệ Schema 100%!
 
@@ -470,7 +470,7 @@ public sealed class OutboxRelay(string connectionString)
 
 Ở chiều ngược lại, làm sao một Microservice có thể lắng nghe nhiều Queue cùng lúc, tự động khử trùng lặp (Deduplication) bằng PostgreSQL và tự động đẩy tin nhắn lỗi sang kho cách ly DLQ? Tất cả nằm gọn trong 2 tệp dưới đây.
 
-Đầu tiên là bộ lọc chống trùng lặp nguyên tử [InboxDeduper.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/InboxDeduper.cs):
+Đầu tiên là bộ lọc chống trùng lặp nguyên tử [InboxDeduper.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/InboxDeduper.cs):
 
 ```csharp
 using Npgsql;
@@ -519,7 +519,7 @@ public sealed class InboxDeduper(string connectionString)
 > - Luồng đến trước chèn thành công -> `RETURNING id` trả về UUID vừa chèn -> `inserted is not null` là **`true`** -> Được phép chạy Handler!
 > - Luồng đến sau đụng ràng buộc `uq_inbox_consumer_message` -> `DO NOTHING` không văng Exception mà trả về `null` -> `inserted is not null` là **`false`** -> Dừng ngay tức khắc!
 
-Tiếp theo, hãy đọc trọn vẹn [IntegrationEventConsumerHost.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs):
+Tiếp theo, hãy đọc trọn vẹn [IntegrationEventConsumerHost.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs):
 
 ```csharp
 using Microsoft.Extensions.Configuration;
@@ -628,21 +628,21 @@ public sealed class IntegrationEventConsumerHost(
 
 **Giải phẫu 5 cơ chế hoạt động tinh xảo trong `IntegrationEventConsumerHost.cs`**:
 1. **Mẫu đăng ký DI tích lũy (`AddEventSubscription` + `TryAddEventConsumerHost`)**:
-   - Trong [BookingInfrastructureExtensions.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingInfrastructureExtensions.cs#L33-L44), `Booking Service` gọi `services.AddEventSubscription(...)` **2 lần** cho 2 hàng đợi khác nhau (`booking.trip-events.q` và `booking.payment-events.q`).
+   - Trong [BookingInfrastructureExtensions.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/BookingInfrastructureExtensions.cs#L33-L44), `Booking Service` gọi `services.AddEventSubscription(...)` **2 lần** cho 2 hàng đợi khác nhau (`booking.trip-events.q` và `booking.payment-events.q`).
    - DI Container của `.NET` gom cả 2 bản ghi `EventSubscription` thành `IEnumerable<EventSubscription> subscriptions` tiêm vào **duy nhất một** `IntegrationEventConsumerHost`, rồi dùng `Task.WhenAll(...)` khởi chạy 2 vòng lặp `PumpAsync` song song!
 2. **Băm nội dung `SHA256.HashData(delivered.Value.Body.Span)`**:
    - Tính mã băm SHA-256 trực tiếp trên `ReadOnlySpan<byte>` của gói tin gốc trước khi chạy Handler để lưu vào cột `payload_hash` của bảng `inbox_messages`, phục vụ kiểm toán chống giả mạo dữ liệu (Tamper Audit).
 3. **Tại sao khi tin nhắn bị trùng (`TryAcceptAsync == false`), code VẪN gọi `await bus.AckAsync(...)` ở dòng 87?**:
-   - Đây là câu hỏi bẫy rất hay khi phỏng vấn! Nếu phát hiện tin nhắn trùng mà bạn không `Ack` (hoặc lại đi `Nack`), tin nhắn trùng đó sẽ nằm lì trong Queue hoặc bị tống oan sang DLQ! Hành vi chuẩn mực là: **Bỏ qua `subscription.Handle(...)` để không lặp lại tác dụng phụ, rồi gọi `AckAsync` báo cho RabbitMQ xóa bản sao thừa đó đi.** (Được kiểm chứng tự động tại [IntegrationEventConsumerTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/IntegrationEventConsumerTests.cs#L59-L65): bắn `TripPublished` 2 lần với cùng `EventId`, biến đếm `hits[0]` vẫn bằng đúng `1`!).
+   - Đây là câu hỏi bẫy rất hay khi phỏng vấn! Nếu phát hiện tin nhắn trùng mà bạn không `Ack` (hoặc lại đi `Nack`), tin nhắn trùng đó sẽ nằm lì trong Queue hoặc bị tống oan sang DLQ! Hành vi chuẩn mực là: **Bỏ qua `subscription.Handle(...)` để không lặp lại tác dụng phụ, rồi gọi `AckAsync` báo cho RabbitMQ xóa bản sao thừa đó đi.** (Được kiểm chứng tự động tại [IntegrationEventConsumerTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/IntegrationEventConsumerTests.cs#L59-L65): bắn `TripPublished` 2 lần với cùng `EventId`, biến đếm `hits[0]` vẫn bằng đúng `1`!).
 4. **Hai tầng `try-catch` lồng nhau bảo vệ tiến trình chạy nền bất tử**:
-   - **`try-catch` bên trong (dòng 75–93)**: Bắt mọi lỗi xảy ra khi xử lý **một tin nhắn cụ thể** (JSON hỏng, lỗi logic, DB constraint) -> Ghi log lỗi chi tiết kèm `EventType` và gọi `RejectAsync(..., requeue: false)` tống cổ tin nhắn lỗi đó sang `platform.dlx -> booking.trip-events.dlq` (được chứng minh tự động trong [MessagingSmokeTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L78-L88)).
+   - **`try-catch` bên trong (dòng 75–93)**: Bắt mọi lỗi xảy ra khi xử lý **một tin nhắn cụ thể** (JSON hỏng, lỗi logic, DB constraint) -> Ghi log lỗi chi tiết kèm `EventType` và gọi `RejectAsync(..., requeue: false)` tống cổ tin nhắn lỗi đó sang `platform.dlx -> booking.trip-events.dlq` (được chứng minh tự động trong [MessagingSmokeTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L78-L88)).
    - **`try-catch` bên ngoài (dòng 65–99)**: Bắt các lỗi ở cấp độ hạ tầng kênh truyền (ví dụ `GetAsync` thất bại tạm thời), nghỉ 2 giây (`Task.Delay(2s)`) tránh spam log rồi tiếp tục vòng lặp mà không làm sập `BackgroundService` của toàn bộ Web API!
 5. **Phòng thủ chiều sâu 2 lớp (Defense-in-Depth Idempotency)**:
    Không chỉ dựa vào mỗi bảng `inbox_messages`, ngay bên trong câu lệnh SQL nghiệp vụ của từng Consumer cũng được gài khóa chống trùng lặp lần thứ 2 (phòng trường hợp Producer vô tình phát 2 sự kiện có `EventId` khác nhau cho cùng một trạng thái):
    - **Booking**: `BookingService.ApplyPaymentSucceededAsync` kiểm tra `if (booking.Status == "PAID") return Result.Success();`, và câu SQL `ApplyPaidAsync` chặn cứng `WHERE ... status = 'PENDING_PAYMENT'`.
    - **Booking Import Trip**: `INSERT INTO trip_seats ... ON CONFLICT (trip_id, source_seat_id_external) DO NOTHING`.
-   - **Notification**: `INSERT INTO notifications ... ON CONFLICT (source_message_id, user_id_external) DO NOTHING` ([NotificationRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/notification/BusTicketPlatform.Notification.Infrastructure/Persistence/NotificationRepository.cs#L17)).
-   - **Reporting**: `INSERT INTO booking_projections ... ON CONFLICT (booking_id) DO UPDATE` dùng hàm `GREATEST(...)` không bao giờ ghi lùi số tiền hoàn ([ReportingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/Persistence/ReportingRepository.cs#L51-L58)).
+   - **Notification**: `INSERT INTO notifications ... ON CONFLICT (source_message_id, user_id_external) DO NOTHING` ([NotificationRepository.cs](../../../src/services/notification/BusTicketPlatform.Notification.Infrastructure/Persistence/NotificationRepository.cs#L17)).
+   - **Reporting**: `INSERT INTO booking_projections ... ON CONFLICT (booking_id) DO UPDATE` dùng hàm `GREATEST(...)` không bao giờ ghi lùi số tiền hoàn ([ReportingRepository.cs](../../../src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/Persistence/ReportingRepository.cs#L51-L58)).
 
 ---
 
@@ -655,7 +655,7 @@ Một sinh viên xuất sắc khi đứng trước hội đồng bảo vệ đ�
 Hãy mở hai đoạn code quan trọng bậc nhất toàn hệ thống — nơi xử lý **tiền thật từ ngân hàng SePay** và nơi **chốt đơn phát hành vé điện tử QR** — để thấy nhóm đã nhúng thẳng lệnh `INSERT INTO outbox_messages` vào **cùng một đối tượng `NpgsqlTransaction tx`** với dữ liệu nghiệp vụ:
 
 #### Điểm Atomic chuẩn mực số 1: `SePayPaymentStore.ApplySePayAsync` (Payment Service)
-Tại [SePayPaymentStore.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L14-L121), toàn bộ quá trình xử lý IPN ngân hàng diễn ra trong **duy nhất một `NpgsqlTransaction tx`**:
+Tại [SePayPaymentStore.cs](../../../src/services/payment/BusTicketPlatform.Payment.Infrastructure/Persistence/SePayPaymentStore.cs#L14-L121), toàn bộ quá trình xử lý IPN ngân hàng diễn ra trong **duy nhất một `NpgsqlTransaction tx`**:
 
 ```csharp
 await using var connection = await OpenAsync(cancellationToken);
@@ -680,7 +680,7 @@ await tx.CommitAsync(cancellationToken);
 Không một khe hở Dual-Write nào có thể tồn tại ở đây: hoặc cả 4 bảng (`webhook_receipts`, `payments`, `booking_settlements`, `outbox_messages`) cùng được ghi xuống đĩa cứng PostgreSQL, hoặc cả 4 cùng `ROLLBACK`!
 
 #### Điểm Atomic chuẩn mực số 2: `BookingRepository.ApplyPaidAsync` (Booking Service)
-Tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L559-L642), khi chốt thanh toán và sinh vé QR, toàn bộ 3 bước cũng nằm chung trong **duy nhất một `NpgsqlTransaction tx`**:
+Tại [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L559-L642), khi chốt thanh toán và sinh vé QR, toàn bộ 3 bước cũng nằm chung trong **duy nhất một `NpgsqlTransaction tx`**:
 1. `UPDATE bookings SET status = 'PAID', paid_at = NOW()` (kèm điều kiện canh gác ghế `s.status = 'BOOKED'`).
 2. Vòng lặp `INSERT INTO tickets (...) VALUES (..., 'ISSUED', NOW())` sinh mã vé `TK...` và `qr_token_hash`.
 3. Vòng lặp chèn trực tiếp cả 2 sự kiện **`BookingPaid`** và **`TicketIssued`** vào `outbox_messages` ngay trên PostgreSQL bằng hàm `jsonb_build_object(...)` gắn chặt với `tx`, rồi mới gọi `await tx.CommitAsync(cancellationToken)` ở dòng 640!
@@ -689,14 +689,14 @@ Tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktree
 
 ### 4.2. Bảng Đối Chiếu Toàn Diện: Những Điểm Đơn Giản Hóa Có Chủ Đích Ở Bản MVP & Lộ Trình Production
 
-Ở một số luồng khác trong MVP, nhóm sử dụng lớp tiện ích `OutboxWriter.EnqueueAsync` (ví dụ tại [Booking/OutboxWriter.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/OutboxWriter.cs)) mở một kết nối `NpgsqlConnection` độc lập ngay sau khi hàm Repository vừa `Commit`. Bảng dưới đây phân tích trung thực sự đánh đổi giữa **Tài liệu Thiết kế Đầy đủ** và **Mã nguồn Thực tế MVP**:
+Ở một số luồng khác trong MVP, nhóm sử dụng lớp tiện ích `OutboxWriter.EnqueueAsync` (ví dụ tại [Booking/OutboxWriter.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/OutboxWriter.cs)) mở một kết nối `NpgsqlConnection` độc lập ngay sau khi hàm Repository vừa `Commit`. Bảng dưới đây phân tích trung thực sự đánh đổi giữa **Tài liệu Thiết kế Đầy đủ** và **Mã nguồn Thực tế MVP**:
 
-| Hạng mục kỹ thuật | Đặc tả Thiết kế Chuẩn Production (`docs/system-design` & `detailed-design`) | Hiện trạng Mã nguồn MVP (`workspace/src`) | Lý do Đánh đổi ở MVP & Giải pháp Nâng cấp Production |
+| Hạng mục kỹ thuật | Đặc tả Thiết kế Chuẩn Production (`docs/system-design` & `detailed-design`) | Hiện trạng Mã nguồn MVP (`src`) | Lý do Đánh đổi ở MVP & Giải pháp Nâng cấp Production |
 |---|---|---|---|
-| **1. Phạm vi Transaction khi ghi Outbox** | Mọi lệnh ghi nghiệp vụ và `outbox_messages` đều nằm chung 1 DB Transaction. | - **Đã 100% chung `NpgsqlTransaction`**: `SePayPaymentStore.ApplySePayAsync` và `BookingRepository.ApplyPaidAsync`.<br/>- **Mở kết nối riêng (`OutboxWriter`)**: `RegisterAsync`, `PublishTripAsync`, `CreateBookingAsync`, `CancelAsync`, `HandleWebhookAsync` (VNPay). | Giúp giữ interface tầng `Application` (`IBookingRepository`, `IBookingEvents`) tách rời, không bị rò rỉ đối tượng `NpgsqlTransaction` của thư viện `Npgsql` lên tầng nghiệp vụ. Ở luồng HTTP, nếu sập giữa `store` và `events`, client gọi lại với `Idempotency-Key` hoặc Admin đối soát. **Hướng nâng cấp**: Áp mẫu `Ambient DbTransaction / IUnitOfWork` truyền cùng connection+tx xuống cả Repository và `OutboxWriter`. |
+| **1. Phạm vi Transaction khi ghi Outbox** | Mọi lệnh ghi nghiệp vụ và `outbox_messages` đều nằm chung 1 DB Transaction. | - **Đã 100% chung `NpgsqlTransaction`**: `SePayPaymentStore.ApplySePayAsync` và `BookingRepository.ApplyPaidAsync`.<br/>- **Mở kết nối riêng (`OutboxWriter`)**: `RegisterAsync`, `PublishTripAsync`, `CreateBookingAsync`, `CancelAsync`. | Giúp giữ interface tầng `Application` (`IBookingRepository`, `IBookingEvents`) tách rời, không bị rò rỉ đối tượng `NpgsqlTransaction` của thư viện `Npgsql` lên tầng nghiệp vụ. Ở luồng HTTP, nếu sập giữa `store` và `events`, client gọi lại với `Idempotency-Key` hoặc Admin đối soát. **Hướng nâng cấp**: Áp mẫu `Ambient DbTransaction / IUnitOfWork` truyền cùng connection+tx xuống cả Repository và `OutboxWriter`. |
 | **2. Chống đụng độ khi chạy nhiều bản sao `OutboxRelay` & Backoff** | Worker dùng `FOR UPDATE SKIP LOCKED`, Publisher Confirm tường minh và giãn cách mũ (Exponential Backoff) cho `next_attempt_at`. | `LoadPendingAsync` dùng `SELECT ... LIMIT 20` đơn giản; khi lỗi đặt `next_attempt_at = NOW()` để thử lại ngay sau chu kỳ `Task.Delay(2s)`. | Trong triển khai Docker Compose 1 replica/service của PBL6, chỉ có đúng 1 `OutboxDispatchHostedService` đọc bảng `outbox_messages` của DB đó nên không xảy ra tranh chấp. **Hướng nâng cấp khi scale K8s nhiều Pod**: Đổi câu lệnh thành `UPDATE outbox_messages SET next_attempt_at = NOW() + INTERVAL '30 seconds' WHERE id IN (SELECT id ... FOR UPDATE SKIP LOCKED) RETURNING id, payload` và tính giãn cách `POWER(2, LEAST(attempt_count, 6))` giây. |
 | **3. Phạm vi Transaction của `InboxDeduper` + `Handler`** | Ghi `inbox_messages` và chạy `Handler` nằm chung 1 DB Transaction; `Ack` sau khi `Commit`. | `InboxDeduper.TryAcceptAsync` thực thi `INSERT INTO inbox_messages` trên kết nối riêng ngay *trước* khi gọi `await subscription.Handle(...)`. | Nếu `TryAcceptAsync` vừa chèn xong mà `Handle` bên dưới ném Exception (ví dụ DB tạm thời timeout), tin nhắn bị đẩy vào `booking.trip-events.dlq`; khi Operator muốn Replay từ DLQ sẽ cần xóa dòng `message_id` tương ứng trong `inbox_messages` (hoặc nâng cấp gộp `TryAcceptAsync` vào chung `NpgsqlTransaction` với Handler). |
-| **4. Cơ chế Retry Tier (`5s -> 30s -> 5m`) vs Đẩy thẳng DLQ** | Tài liệu [07-retry-dlq.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-08-rabbitmq-event-flow/07-retry-dlq.md) thiết kế 3 hàng đợi TTL chờ `5s`, `30s`, `5m` trên `platform.retry` trước khi sang DLQ riêng từng queue. | `definitions.json` đã tạo sẵn `platform.retry` và 1 kho chung `booking.trip-events.dlq` bind `#` từ `platform.dlx`. `IntegrationEventConsumerHost.cs` gọi thẳng `RejectAsync(requeue: false)` đưa tin lỗi vào `booking.trip-events.dlq`. | Chiến lược **Fail-Fast to Quarantine DLQ** ở MVP giúp tránh tuyệt đối vòng lặp vô tận (`requeue: true`), gom toàn bộ tin lỗi về một queue duy nhất `booking.trip-events.dlq` để dễ quan sát trên giao diện `15672` khi demo và kiểm thử tự động (`MessagingSmokeTests`). |
+| **4. Cơ chế Retry Tier (`5s -> 30s -> 5m`) vs Đẩy thẳng DLQ** | Tài liệu [07-retry-dlq.md](../../system-design/02-08-rabbitmq-event-flow/07-retry-dlq.md) thiết kế 3 hàng đợi TTL chờ `5s`, `30s`, `5m` trên `platform.retry` trước khi sang DLQ riêng từng queue. | `definitions.json` đã tạo sẵn `platform.retry` và 1 kho chung `booking.trip-events.dlq` bind `#` từ `platform.dlx`. `IntegrationEventConsumerHost.cs` gọi thẳng `RejectAsync(requeue: false)` đưa tin lỗi vào `booking.trip-events.dlq`. | Chiến lược **Fail-Fast to Quarantine DLQ** ở MVP giúp tránh tuyệt đối vòng lặp vô tận (`requeue: true`), gom toàn bộ tin lỗi về một queue duy nhất `booking.trip-events.dlq` để dễ quan sát trên giao diện `15672` khi demo và kiểm thử tự động (`MessagingSmokeTests`). |
 | **5. Chia sẻ `IChannel` giữa nhiều vòng lặp `PumpAsync`** | Mỗi luồng tiêu thụ đồng thời sở hữu một `IChannel` riêng biệt và dùng `AsyncEventingBasicConsumer` đẩy sự kiện kèm `BasicQos(prefetchCount)`. | `IntegrationEventConsumerHost` dùng polling `BasicGetAsync` mỗi 1 giây khi rảnh và chia sẻ `RabbitMqSmokeBus` cho các subscription của service đó (5/6 services chỉ có 0 hoặc 1 subscription; riêng Booking có 2). | Với lưu lượng MVP, polling `BasicGetAsync` cực kỳ ổn định và dễ đọc hiểu. Khi tải cao hàng nghìn msg/s trên Production, chỉ cần tách mỗi vòng `PumpAsync` gọi `connection.CreateChannelAsync()` riêng và chuyển sang `BasicConsumeAsync` + `BasicQosAsync(prefetchCount: 10)`. |
 
 ---
@@ -717,4 +717,4 @@ Tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktree
 
 ---
 
-> **Bước tiếp theo**: Khi đã có trong tay "đường ray xe lửa không bao giờ mất tin và không bao giờ xử lý trùng" nhờ **Outbox + RabbitMQ + Inbox**, làm thế nào để 6 Microservices phối hợp nhịp nhàng thực hiện các quy trình nghiệp vụ phức tạp kéo dài qua nhiều bước và tự động **hoàn tiền bù trừ (Compensation)** khi tiền khách chuyển về trễ sau khi ghế đã hết hạn? Hãy bước sang bài học đỉnh cao nhất của Chương 06: [Bài 03: Ba Luồng Saga Choreography Cốt Lõi & Cơ Chế Giao Dịch Bù Trừ (Compensation)](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/cam-nang-thuyet-trinh-toan-dien/06-rabbitmq-outbox-inbox-va-saga/03-3-luong-saga-choreography-va-co-che-bu-tru.md)!
+> **Bước tiếp theo**: Khi đã có trong tay "đường ray xe lửa không bao giờ mất tin và không bao giờ xử lý trùng" nhờ **Outbox + RabbitMQ + Inbox**, làm thế nào để 6 Microservices phối hợp nhịp nhàng thực hiện các quy trình nghiệp vụ phức tạp kéo dài qua nhiều bước và tự động **hoàn tiền bù trừ (Compensation)** khi tiền khách chuyển về trễ sau khi ghế đã hết hạn? Hãy bước sang bài học đỉnh cao nhất của Chương 06: [Bài 03: Ba Luồng Saga Choreography Cốt Lõi & Cơ Chế Giao Dịch Bù Trừ (Compensation)](03-3-luong-saga-choreography-va-co-che-bu-tru.md)!

@@ -19,7 +19,7 @@
 
 - [ ] DNS, valid TLS certificates, HTTPS redirect and HSTS configured.
 - [ ] SMTP credentials verified using a real external mailbox.
-- [ ] VNPay merchant/sandbox credentials and signed callback URL verified.
+- [ ] SePay merchant credentials, IPN key and public callback URL verified.
 - [ ] Firewall exposes no PostgreSQL, RabbitMQ, Redis or service ports.
 - [ ] Monitoring/alert destinations and log retention approved.
 - [ ] Off-host encrypted backup destination and retention policy approved.

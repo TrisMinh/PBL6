@@ -2,7 +2,7 @@
 
 > **Thuộc bộ tài liệu:** Cẩm nang Thuyết trình Toàn diện — Dự án **BLUE Bus Ticket Platform (PBL6)**
 > **Chuyên đề 04:** An toàn Thông tin, Định danh, JWT, RBAC & Kiểm toán Bảo mật OWASP
-> **Mã nguồn trọng tâm:** `TicketQr.cs`, `TicketLookupToken.cs`, `SePayCheckout.cs`, `SePayIpn.cs`, `SePayPaymentStore.cs`, `VnPayCheckout.cs`, `docs/security/owasp-api-2026-11-16/`
+> **Mã nguồn trọng tâm:** `TicketQr.cs`, `TicketLookupToken.cs`, `SePayCheckout.cs`, `SePayIpn.cs`, `SePayPaymentStore.cs`, `docs/security/owasp-api-2026-11-16/`
 
 ---
 
@@ -51,7 +51,7 @@ Vì kết quả của lớp băm trong không bao giờ lộ ra ngoài mà bị 
 
 ### 2.1. Cơ chế 1: Vé Điện Tử QR (`TicketQr.cs`) & Chính Sách Ẩn Chuỗi QR Khỏi Nhân Sự Nội Bộ
 
-Hãy đọc trọn vẹn file `workspace/src/services/booking/BusTicketPlatform.Booking.Application/TicketQr.cs`:
+Hãy đọc trọn vẹn file `src/services/booking/BusTicketPlatform.Booking.Application/TicketQr.cs`:
 
 ```csharp
 using System.Security.Cryptography;
@@ -142,7 +142,7 @@ public static class TicketQr
 
 Làm thế nào cho phép khách vãng lai tra cứu vé mà không biến API thành mồi ngon cho kẻ tấn công vét cạn toàn bộ vé trên sàn? Dự án BLUE thiết kế **Luồng Xác Thực 2 Bước (Two-Step Capability Token)** cực kỳ tinh xảo.
 
-Hãy đọc nguyên văn `workspace/src/services/booking/BusTicketPlatform.Booking.Application/TicketLookupToken.cs`:
+Hãy đọc nguyên văn `src/services/booking/BusTicketPlatform.Booking.Application/TicketLookupToken.cs`:
 
 ```csharp
 using System.Buffers.Binary;
@@ -228,7 +228,7 @@ sequenceDiagram
 
 ---
 
-### 2.3. Cơ chế 3 & 4: Bảo Mật Cổng Thanh Toán SePay (IPN + Localhost Return Bridge) & VNPay (`HMAC-SHA512`)
+### 2.3. Cơ chế 3 & 4: Bảo Mật Cổng Thanh Toán SePay (IPN + Localhost Return Bridge)
 
 Thanh toán là nơi kẻ tấn công nhắm vào trực tiếp nhất để chiếm đoạt tiền thật (Financial Fraud). Trong `BusTicketPlatform.Payment`, hệ thống triển khai song song 2 cổng với kỷ luật mật mã khắt khe:
 
@@ -264,10 +264,6 @@ Sau khi vượt qua xác thực `X-Secret-Key` và bộ lọc cú pháp nghiêm 
 4. **Xử lý Thanh toán Trễ Sau Khi Hết Giữ Ghế (`Late Payment Auto-Refund`, dòng 66 & 80–85):** Nếu khách quét QR chuyển khoản quá muộn lúc ghế đã hết hạn 10 phút và bán cho người khác (`payment.ExpiresAt <= UtcNow`), hệ thống **không phát sự kiện xuất vé trùng ghế**, mà tự động chuyển thanh toán sang `REFUND_PENDING` và xếp hàng lệnh hoàn tiền `LATE_PROVIDER_SUCCESS` trả lại tiền cho khách!
 5. **Đối soát Bất thường (`reconciliation_cases`, dòng 108–119):** Nếu ngân hàng báo hủy giao dịch sau khi vé đã xuất (`VOID_AFTER_CAPTURE`), hệ thống mở hồ sơ cảnh báo mức `HIGH` cho kế toán đối soát thay vì âm thầm thu hồi vé khiến hành khách đang ngồi trên xe bị đuổi xuống!
 
-#### C. Mã tương thích VNPay Sandbox, tắt mặc định (`VnPayCheckout.cs`)
-Sử dụng chuẩn ký của cổng thanh toán nội địa VNPay (dòng 69–93): lọc các tham số bắt đầu bằng `vnp_` (trừ `vnp_SecureHash` và `vnp_SecureHashType`), sắp xếp khóa theo thứ tự từ điển nhị phân **`StringComparer.Ordinal`**, mã hóa URL (`WebUtility.UrlEncode`), ký bằng **`HMAC-SHA512`** (512-bit) và xác minh hằng thời gian `FixedTimeEquals`.
-
-
 ---
 
 ## Chương 3: Giải Phẫu Báo Cáo Tự Kiểm Toán OWASP API Top 10 (`docs/security/owasp-api-2026-11-16/`)
@@ -296,7 +292,7 @@ Sử dụng chuẩn ký của cổng thanh toán nội địa VNPay (dòng 69–
 | **API6:2023** | *Unrestricted Access to Sensitive Flows* | Khóa bi quan giữ ghế đồng thời, hết hạn giữ ghế 10m, chống dùng lại giao dịch SePay IPN, hoàn tiền tự động khi trả trễ. | **`SEC-07`:** Bổ sung chống Bot giữ ghế hàng loạt quy mô lớn. |
 | **API7:2023** | *Server-Side Request Forgery (SSRF)* | Server không tự fetch bất kỳ `ReturnUri` tùy ý nào do người dùng cung cấp trong luồng thanh toán. | Tiếp tục duy trì chính sách Egress Network chặt chẽ. |
 | **API8:2023** | *Security Misconfiguration* | Frontend Nginx bật `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; CORS chặn origin lạ; `pgadmin` bind `127.0.0.1`. | **`F02`** (khóa mẫu) & **`F06` (High):** Mở cổng Docker `5081..5086` và Mailpit `8025` trên `0.0.0.0`; bổ sung CSP (`SEC-08`). |
-| **API9:2023** | *Improper Inventory Management* | Quản lý tập trung OpenAPI contract của 117 operations. | **`F05` (Medium):** Callback VNPay cũ (`/integrations/payments/{provider}/return`) còn mở và dính Open Redirect. |
+| **API9:2023** | *Improper Inventory Management* | Đối chiếu các endpoint IPN và browser-return với OpenAPI. |
 | **API10:2023** | *Unsafe Consumption of APIs* | Kiểm tra chặt schema, số tiền, loại tiền, trạng thái và chữ ký của SePay IPN trước khi ghi DB. | Duy trì kiểm thử hợp đồng (Contract Testing) khi tích hợp cổng thứ ba. |
 
 ---
@@ -400,33 +396,9 @@ flowchart TD
 
 ---
 
-#### Phát hiện `F05` (Medium — OWASP API8 & API9): Lỗ Hổng Open Redirect Ở Endpoint Callback VNPay Cũ
+#### F05 — Callback chuyển hướng cũ
 
-* **Vị trí trong mã nguồn (`PaymentEndpoints.cs`, dòng 186–197):**
-  ```csharp
-  private static async Task<IResult> ReturnAsync(HttpContext context, PaymentService service, string provider)
-  {
-      var map = context.Request.Query.ToDictionary(pair => pair.Key, pair => (object)pair.Value.ToString(), StringComparer.OrdinalIgnoreCase);
-      var result = await service.HandleWebhookAsync(provider, map, context.CorrelationId(), context.RequestAborted);
-      var returnUri = map.TryGetValue("vnp_ReturnUrl", out var raw) ? raw?.ToString() : null;
-      if (!string.IsNullOrWhiteSpace(returnUri) && Uri.TryCreate(returnUri, UriKind.Absolute, out var uri))
-      {
-          return Results.Redirect(uri.ToString());
-      }
-
-      return result.ToHttp(context.CorrelationId());
-  }
-  ```
-* **Nguyên nhân & Kịch bản tấn công lừa đảo (Phishing via Open Redirect):**
-  Hãy nhìn dòng 189–194: Mặc dù `service.HandleWebhookAsync(...)` đã kiểm tra chữ ký `HMAC-SHA512` và trả về `result.IsSuccess == false` (`WEBHOOK_INVALID`), nhưng dòng 191 lại **kiểm tra `vnp_ReturnUrl` và gọi `Results.Redirect(uri.ToString())` TRƯỚC KHI xét `result.IsSuccess`!**
-  Kẻ lừa đảo có thể gửi tin nhắn SMS cho hành khách một đường link bắt đầu bằng tên miền thật của sàn BLUE:
-  `https://blue-bus.vn/integrations/payments/vnpay/return?vnp_ReturnUrl=https://fake-login-steal-otp.invalid`
-  Hành khách nhìn thấy tên miền đầu link uy tín nên yên tâm bấm vào -> Máy chủ trả `302 Found` đẩy thẳng trình duyệt sang trang giả mạo để đánh cắp mật khẩu!
-* **Sự đối lập thú vị ngay trong cùng một file `PaymentEndpoints.cs`:**
-  Ở dòng 22–28 của chính file này, cầu nối mới `SePayCheckout.TryReadLocalReturn` lại được viết **an toàn tuyệt đối chuẩn sách giáo khoa** (bắt buộc chữ ký HMAC + kiểm tra hết hạn + khóa cứng đích đến loopback, sai là trả lỗi `400` ngay chứ không bao giờ redirect mù)! Điều này chứng minh chuẩn điển hình của **OWASP API9 (Improper Inventory Management)**: khi nâng cấp từ cổng VNPay cũ sang cổng SePay mới, endpoint legacy chưa được dọn dẹp hoặc siết lại theo chuẩn mới!
-* **Phương án khắc phục triệt để (`SEC-06`):** Gỡ bỏ hoàn toàn route `/integrations/payments/{provider}/return` nếu đã ngừng dùng VNPay, hoặc kiểm tra bắt buộc `if (!result.IsSuccess) return result.ToHttp(...);` và chỉ redirect về URL cố định cấu hình phía máy chủ (`options.CustomerOrigin`), tuyệt đối không đọc đích redirect thô từ query string!
-
----
+Endpoint cũ đã được gỡ. Cầu nối sandbox chỉ chuyển hướng khi `SePayCheckout.TryReadLocalReturn` xác thực được trạng thái đã ký.
 
 #### Phát hiện `F06` & Các Hạng Mục Gia Cố Hạ Tầng (`SEC-04`, `SEC-07`, `SEC-08`)
 
@@ -486,7 +458,7 @@ flowchart TB
 
 ### P.1. Giải Phẫu Từng Điều Kiện Chặn Gian Lận Trong `SePayIpn.Parse` (`SePayIpn.cs`)
 
-Trước khi `SePayPaymentStore.ApplySePayAsync` mở khóa giao dịch cơ sở dữ liệu, payload JSON từ cổng thanh toán phải vượt qua 12 điều kiện lọc nghiêm ngặt trong `workspace/src/services/payment/BusTicketPlatform.Payment.Application/SePayIpn.cs` (dòng 19–39):
+Trước khi `SePayPaymentStore.ApplySePayAsync` mở khóa giao dịch cơ sở dữ liệu, payload JSON từ cổng thanh toán phải vượt qua 12 điều kiện lọc nghiêm ngặt trong `src/services/payment/BusTicketPlatform.Payment.Application/SePayIpn.cs` (dòng 19–39):
 
 ```csharp
 public static class SePayIpn
@@ -603,11 +575,11 @@ Sinh viên phụ trách mảng An toàn thông tin có thể mở Terminal chạ
 
 ```powershell
 # 1. Chạy toàn bộ bộ kiểm thử Bảo mật, Argon2id, OTP, Rate Limit, Lockout & Refresh Reuse của Identity:
-dotnet test workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter "Category!=SecurityAudit"
+dotnet test src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter "Category!=SecurityAudit"
 
 # 2. Chạy riêng 5 ca Kiểm toán OWASP (SecurityAudit) để minh họa quy trình Red-Team / Regression Testing:
-dotnet test workspace/BusTicketPlatform.sln --filter "Category=SecurityAudit"
+dotnet test BusTicketPlatform.sln --filter "Category=SecurityAudit"
 
 # 3. Chạy ma trận 68 yêu cầu kiểm tra phân quyền qua cổng YARP Gateway thật:
-postman collection run workspace/postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
+postman collection run postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
 ```

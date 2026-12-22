@@ -9,9 +9,9 @@
 
 ## 2. Secrets and configuration
 
-Copy `workspace/src/infra/production.env.example` to a protected location outside Git, replace every placeholder and restrict its permissions to the deployment account. Generate independent random values; do not reuse the database, RabbitMQ, JWT, SMTP or SePay secrets.
+Copy `src/infra/production.env.example` to a protected location outside Git, replace every placeholder and restrict its permissions to the deployment account. Generate independent random values; do not reuse the database, RabbitMQ, JWT, SMTP or SePay secrets.
 
-Run the mandatory preflight from `workspace`:
+Run the mandatory preflight from the repository root:
 
 ```powershell
 pwsh ./scripts/test-production-config.ps1 -EnvFile /secure/path/pbl6.production.env
@@ -21,7 +21,7 @@ The gate rejects missing/short/placeholder secrets, non-HTTPS browser origins, d
 
 ## 3. Build and deploy
 
-From `workspace/src/infra`:
+From `src/infra`:
 
 ```bash
 docker compose --env-file /secure/path/pbl6.production.env \

@@ -2,7 +2,7 @@
 
 ## 1. Trạng thái hiện tại
 
-Báo cáo doanh thu Operator đã có nguồn Import theo từng nhà xe. Xem [cấu hình Power BI cho Operator](../../../workspace/analytics/power-bi/README.md) và view `bi.operator_revenue_daily`. Các phần nhúng Back-office, publish và refresh Power BI Service dưới đây mô tả thiết kế đề xuất cho giai đoạn tiếp theo.
+Báo cáo doanh thu Operator đã có nguồn Import theo từng nhà xe. Xem [cấu hình Power BI cho Operator](../../../analytics/power-bi/README.md) và view `bi.operator_revenue_daily`. Các phần nhúng Back-office, publish và refresh Power BI Service dưới đây mô tả thiết kế đề xuất cho giai đoạn tiếp theo.
 
 **Khảo sát baseline ngày 2026-09-19**
 
@@ -312,7 +312,7 @@ Telemetry tối thiểu: embed-token latency/error (không log token), refresh s
 Khi bắt đầu triển khai, tạo cấu trúc sau:
 
 ```text
-workspace/
+PBL6/
 └── analytics/
     └── power-bi/
         ├── README.md

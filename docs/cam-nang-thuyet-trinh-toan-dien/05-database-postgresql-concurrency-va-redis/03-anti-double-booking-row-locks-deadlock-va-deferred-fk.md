@@ -6,7 +6,7 @@
 
 ## 1. Lý Thuyết Gốc Rễ: Khi Nào Dùng Khóa Bi Quan (Pessimistic Locking), Khi Nào Dùng Kiểm Soát Lạc Quan (Optimistic Concurrency)?
 
-Trong bất kỳ hệ thống thương mại điện tử, ngân hàng hay bán vé vận tải nào, quản lý tranh chấp đồng thời (Concurrency Control) luôn xoay quanh hai trường phái kinh điển. Điểm xuất sắc của **BLUE Bus Ticket Platform** là **không dùng máy móc một kiểu khóa cho toàn hệ thống**, mà phân loại chính xác từng bài toán để áp dụng đúng vũ khí tối ưu nhất (xem [02-concurrency-idempotency.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/detailed-design/03-05-error-concurrency-recovery/02-concurrency-idempotency.md)).
+Trong bất kỳ hệ thống thương mại điện tử, ngân hàng hay bán vé vận tải nào, quản lý tranh chấp đồng thời (Concurrency Control) luôn xoay quanh hai trường phái kinh điển. Điểm xuất sắc của **BLUE Bus Ticket Platform** là **không dùng máy móc một kiểu khóa cho toàn hệ thống**, mà phân loại chính xác từng bài toán để áp dụng đúng vũ khí tối ưu nhất (xem [02-concurrency-idempotency.md](../../detailed-design/03-05-error-concurrency-recovery/02-concurrency-idempotency.md)).
 
 ### 1.1. Optimistic Concurrency Control (OCC — Kiểm soát đồng thời lạc quan với `row_version`)
 
@@ -22,7 +22,7 @@ Thay vào đó, mỗi bảng đều có một cột bộ đếm phiên bản **`
    WHERE id = @id AND organization_id = @org AND row_version = @version AND deleted_at IS NULL
    ```
    *(Trích thực tế từ `TransportRepository.SetSeatPermissionAsync` — dòng 177)*
-4. Nếu trong lúc A đang gõ phím trên form, Quản trị viên B đã nhanh tay lưu trước làm `row_version` trong DB nhảy lên `4`, thì câu lệnh `UPDATE ... WHERE row_version = 3` của A sẽ trả về **`0 rows affected`**! Hệ thống lập tức từ chối bằng mã lỗi chuẩn **`409 Conflict` (`VERSION_CONFLICT`)** tại [PlatformErrors.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/PlatformErrors.cs#L21-L22), ngăn chặn hoàn toàn lỗi **Lost Update (Ghi đè làm mất dữ liệu của người lưu trước)**.
+4. Nếu trong lúc A đang gõ phím trên form, Quản trị viên B đã nhanh tay lưu trước làm `row_version` trong DB nhảy lên `4`, thì câu lệnh `UPDATE ... WHERE row_version = 3` của A sẽ trả về **`0 rows affected`**! Hệ thống lập tức từ chối bằng mã lỗi chuẩn **`409 Conflict` (`VERSION_CONFLICT`)** tại [PlatformErrors.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks/Errors/PlatformErrors.cs#L21-L22), ngăn chặn hoàn toàn lỗi **Lost Update (Ghi đè làm mất dữ liệu của người lưu trước)**.
 
 #### Các vị trí áp dụng Optimistic Concurrency (`row_version`) trong dự án BLUE:
 - Sửa hồ sơ nhà xe (`UpdateOrganizationAsync`), sửa thông tin xe/tài xế/tuyến đường (`UpdateBusAsync`, `SetSeatPermissionAsync`, `UpdateDriverAsync`, `UpdateRouteAsync`).
@@ -78,7 +78,7 @@ flowchart TB
     Req --> M1 --> M2 --> M3 --> M5 --> M4
 ```
 
-Hãy đi sâu giải phẫu từng cơ chế bằng chính mã nguồn thực tế trong [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs)!
+Hãy đi sâu giải phẫu từng cơ chế bằng chính mã nguồn thực tế trong [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs)!
 
 ---
 
@@ -91,9 +91,9 @@ Nếu chỉ phụ thuộc vào một Background Timer / Cronjob quét định k�
 - Tệ hơn, nếu tiến trình Background Worker gặp sự cố dừng chạy, hàng loạt ghế `HELD` sẽ bị "đóng băng" vĩnh viễn không ai mua được cho tới giờ xe chạy!
 
 #### Giải pháp của dự án BLUE: Lazy Atomic CTE Expiration ngay trên đường dẫn đọc/ghi
-Trong [BookingService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs), trước mọi thao tác nhạy cảm về tồn kho ghế (`AvailableSeatsAsync`, `GetSeatsAsync`, `CreateHoldAsync`, `ReplaceHoldAsync`, `GetHoldAsync`, `CreateBookingAsync`, `QuoteCouponAsync`), hệ thống đều gọi `await store.ExpireHoldsAsync(cancellationToken)`.
+Trong [BookingService.cs](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs), trước mọi thao tác nhạy cảm về tồn kho ghế (`AvailableSeatsAsync`, `GetSeatsAsync`, `CreateHoldAsync`, `ReplaceHoldAsync`, `GetHoldAsync`, `CreateBookingAsync`, `QuoteCouponAsync`), hệ thống đều gọi `await store.ExpireHoldsAsync(cancellationToken)`.
 
-Hãy đọc từng dòng của hàm [BookingRepository.ExpireHoldsAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L159-L200):
+Hãy đọc từng dòng của hàm [BookingRepository.ExpireHoldsAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L159-L200):
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 159 - 200)
@@ -154,7 +154,7 @@ public async Task ExpireHoldsAsync(CancellationToken cancellationToken)
 
 ### 2.2. Cơ Chế 2 — Giữ Ghế Nguyên Tử "Được Cả Hoặc Ngã Về Không" (`CreateHoldAsync`)
 
-Khi khách hàng chọn một danh sách ghế (từ 1 đến tối đa 10 ghế trong một lần giữ, ví dụ cặp ghế đôi `[2A, 2B]`) và bấm **"Tiếp tục"**, hàm [BookingRepository.CreateHoldAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L254-L324) được kích hoạt:
+Khi khách hàng chọn một danh sách ghế (từ 1 đến tối đa 10 ghế trong một lần giữ, ví dụ cặp ghế đôi `[2A, 2B]`) và bấm **"Tiếp tục"**, hàm [BookingRepository.CreateHoldAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L254-L324) được kích hoạt:
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 254 - 324)
@@ -261,7 +261,7 @@ sequenceDiagram
 ```
 
 #### Giải phẫu dòng lệnh thứ 337 "kinh điển sách giáo khoa" trong `BookingRepository.ReplaceHoldAsync`
-Hãy đọc kỹ cách [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L326-L366) hóa giải hoàn toàn bài toán hóc búa này:
+Hãy đọc kỹ cách [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L326-L366) hóa giải hoàn toàn bài toán hóc búa này:
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 326 - 366)
@@ -339,7 +339,7 @@ Theo lý thuyết hệ điều hành của **Edward G. Coffman (1971)**, Deadloc
 Đây là phần thiết kế Schema sâu sắc nhất của dự án BLUE — nơi phân biệt một hệ thống thực chiến với một bài tập CRUD đơn giản.
 
 #### A. Máy trạng thái phần cứng trên từng chiếc ghế (`ck_trip_seat_owner`)
-Hãy nhìn vào bảng `trip_seats` trong [docs/database/booking/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/001_initial.sql#L47-L53):
+Hãy nhìn vào bảng `trip_seats` trong [docs/database/booking/001_initial.sql](../../database/booking/001_initial.sql#L47-L53):
 
 ```sql
   constraint ck_trip_seat_status check (status in ('AVAILABLE','HELD','BOOKED','DISABLED')),
@@ -372,7 +372,7 @@ Hãy suy nghĩ tới **nghiệp vụ Hủy vé và Bán lại ghế (Cancel & Re
 3. Tối thứ Hai, Chị Lan vào tìm chuyến xe đó, thấy ghế `1A` đã trống trở lại nên đặt mua ghế `1A` (tạo dòng `Item_2` mới trong `booking_items` cũng có `trip_seat_id = Ghế_1A`).
 4. Nếu trên bảng `booking_items` có ràng buộc cứng `UNIQUE (trip_seat_id)`, lệnh đặt vé của Chị Lan sẽ **NỔ LỖI TRÙNG KHÓA NGAY LẬP TỨC** vì dòng lịch sử `Item_1` của Anh Minh vẫn còn đó!
 
-Đó chính là lý do ra đời của bản migration [docs/database/booking/012_rebook_after_cancel.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/012_rebook_after_cancel.sql) và dòng chú thích tại `booking/001_initial.sql` (dòng 172):
+Đó chính là lý do ra đời của bản migration [docs/database/booking/012_rebook_after_cancel.sql](../../database/booking/012_rebook_after_cancel.sql) và dòng chú thích tại `booking/001_initial.sql` (dòng 172):
 ```sql
 -- Trích từ docs/database/booking/012_rebook_after_cancel.sql
 -- After cancel, the same trip seat may be sold again. History stays on booking_items.
@@ -380,7 +380,7 @@ alter table booking_items drop constraint if exists uq_booking_items_trip_seat;
 ```
 Nhờ thiết kế này:
 - Bảng `booking_items` lưu **toàn bộ lịch sử giao dịch theo thời gian** của chiếc ghế (1 `trip_seats` có thể xuất hiện trong nhiều `booking_items` lịch sử đã hủy/hết hạn).
-- Còn bảng `trip_seats` thông qua cột **`active_booking_item_id`** nắm giữ **quyền sở hữu duy nhất đang còn hiệu lực (Single Live Owner)** tại thời điểm hiện tại! Khi Anh Minh hủy vé ([BookingRepository.CancelAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L711-L716)), hệ thống chỉ việc đặt `trip_seats.status = 'AVAILABLE', active_booking_item_id = NULL` — lịch sử của Anh Minh còn nguyên 100%, và Chị Lan mua lại ghế `1A` mượt mà!
+- Còn bảng `trip_seats` thông qua cột **`active_booking_item_id`** nắm giữ **quyền sở hữu duy nhất đang còn hiệu lực (Single Live Owner)** tại thời điểm hiện tại! Khi Anh Minh hủy vé ([BookingRepository.CancelAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L711-L716)), hệ thống chỉ việc đặt `trip_seats.status = 'AVAILABLE', active_booking_item_id = NULL` — lịch sử của Anh Minh còn nguyên 100%, và Chị Lan mua lại ghế `1A` mượt mà!
 
 #### C. Nghịch lý Khóa Ngoại Vòng ("Con gà và Quả trứng") & Lời giải `DEFERRABLE INITIALLY DEFERRED`
 
@@ -395,7 +395,7 @@ erDiagram
 
 Mặc định trong SQL, mọi ràng buộc `FOREIGN KEY` là **`NOT DEFERRABLE` (Kiểm tra tức thời ngay cuối mỗi câu lệnh đơn lẻ)**. Nếu dùng khóa ngoại mặc định, bạn sẽ rơi vào thế bế tắc khi cập nhật hoặc xóa/thay thế tham chiếu chéo giữa các bảng trong một giao dịch phức tạp.
 
-Vì vậy, ở cuối file [docs/database/booking/001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/booking/001_initial.sql#L257-L265), dự án khai báo hai khóa ngoại chiều ngược là **`DEFERRABLE INITIALLY DEFERRED`**:
+Vì vậy, ở cuối file [docs/database/booking/001_initial.sql](../../database/booking/001_initial.sql#L257-L265), dự án khai báo hai khóa ngoại chiều ngược là **`DEFERRABLE INITIALLY DEFERRED`**:
 
 ```sql
 alter table trip_seats
@@ -409,7 +409,7 @@ alter table trip_seats
   deferrable initially deferred;
 ```
 
-Và trong hàm [BookingRepository.CreateBookingAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L431-L521), hệ thống chủ động phát lệnh `SET CONSTRAINTS ALL DEFERRED;` ngay đầu chuỗi biến đổi trạng thái:
+Và trong hàm [BookingRepository.CreateBookingAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L431-L521), hệ thống chủ động phát lệnh `SET CONSTRAINTS ALL DEFERRED;` ngay đầu chuỗi biến đổi trạng thái:
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 431 - 521)
@@ -455,7 +455,7 @@ await tx.CommitAsync(cancellationToken);
 
 ### 2.5. Cơ Chế 5 — Khóa Đọc Chia Sẻ Trên Mã Giảm Giá (`SELECT ... FOR SHARE` — Chống Admin Sửa Khuyến Mãi Giữa Chừng)
 
-Hãy nhìn lên ngay đầu hàm `CreateBookingAsync` tại [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L417-L430):
+Hãy nhìn lên ngay đầu hàm `CreateBookingAsync` tại [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L417-L430):
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 417 - 430)
@@ -521,11 +521,11 @@ Hãy so sánh 3 lựa chọn để thấy trình độ tinh tế của câu lệ
 
 ## 4. Giải Phẫu Các Luồng Đồng Thời Trọng Yếu Còn Lại Trong `BookingRepository.cs` (Hoàn Tất Bức Tranh 1.009 Dòng Code)
 
-Để bao quát trọn vẹn 100% file [BookingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs), chúng ta cần nắm thêm 3 luồng biến đổi trạng thái nguyên tử tiếp nối sau khi đơn đặt vé được tạo ra: **Xuất vé khi thanh toán (`ApplyPaidAsync`)**, **Hủy chuyến diện rộng từ nhà xe (`ApplyTripStatusAsync`)**, và **Soát vé QR lên xe chống vé giả/quét đúp (`CheckInAsync`)**.
+Để bao quát trọn vẹn 100% file [BookingRepository.cs](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs), chúng ta cần nắm thêm 3 luồng biến đổi trạng thái nguyên tử tiếp nối sau khi đơn đặt vé được tạo ra: **Xuất vé khi thanh toán (`ApplyPaidAsync`)**, **Hủy chuyến diện rộng từ nhà xe (`ApplyTripStatusAsync`)**, và **Soát vé QR lên xe chống vé giả/quét đúp (`CheckInAsync`)**.
 
 ### 4.1. Xuất Vé Điện Tử + Ghi Transactional Outbox Nguyên Tử Khi Thanh Toán (`ApplyPaidAsync` — Dòng 559–642)
 
-Khi `Payment Service` báo tin khách đã chuyển tiền thành công qua sự kiện `PaymentSucceeded` (hoặc khi khách chọn kênh trả sau `PAY_LATER`), hàm [BookingRepository.ApplyPaidAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L559-L642) thực thi một giao dịch khép kín gồm 3 pha:
+Khi `Payment Service` báo tin khách đã chuyển tiền thành công qua sự kiện `PaymentSucceeded` (hoặc khi khách chọn kênh trả sau `PAY_LATER`), hàm [BookingRepository.ApplyPaidAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L559-L642) thực thi một giao dịch khép kín gồm 3 pha:
 
 ```csharp
 // Trích từ BookingRepository.cs (dòng 564 - 579)
@@ -558,7 +558,7 @@ await using (var update = new NpgsqlCommand("""
 
 ### 4.2. Giải Phóng Diện Rộng Khi Nhà Xe Khởi Hành Hoặc Hủy Chuyến (`ApplyTripStatusAsync` — Dòng 75–157)
 
-Khi nhận sự kiện `TripStatusChanged` từ `Transport Service`, hàm [BookingRepository.ApplyTripStatusAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L75-L157) xử lý dây chuyền hoàn toàn bằng các câu lệnh tập hợp (Set-Based SQL) trong 1 Transaction:
+Khi nhận sự kiện `TripStatusChanged` từ `Transport Service`, hàm [BookingRepository.ApplyTripStatusAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L75-L157) xử lý dây chuyền hoàn toàn bằng các câu lệnh tập hợp (Set-Based SQL) trong 1 Transaction:
 - **Khi xe lăn bánh rời bến (`status` chuyển sang `'DEPARTED'` — không còn là `'SCHEDULED'` hay `'BOARDING'`):**
   Tự động thu hồi toàn bộ các lệnh giữ ghế đang treo dở (`seat_holds.status = 'ACTIVE'`) chuyển thành `'RELEASED'` và trả ghế về `'AVAILABLE'` bằng CTE `WITH released_holds AS (...)`.
 - **Khi nhà xe buộc phải hủy chuyến (`status == "CANCELLED"`):**
@@ -570,7 +570,7 @@ Khi nhận sự kiện `TripStatusChanged` từ `Transport Service`, hàm [Booki
 
 ### 4.3. Chống Quét Đúp Mã QR Vé Lên Xe (`CheckInAsync` — Dòng 774–785)
 
-Tại cửa xe khách ở bến, giả sử một kẻ gian chụp màn hình mã QR vé điện tử rồi gửi cho 2 người đứng ở 2 hàng soát vé cho tài xế và phụ xe cùng bấm quét ở một thời điểm. Hãy nhìn câu lệnh vỏn vẹn 4 dòng trong [BookingRepository.CheckInAsync](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L774-L785):
+Tại cửa xe khách ở bến, giả sử một kẻ gian chụp màn hình mã QR vé điện tử rồi gửi cho 2 người đứng ở 2 hàng soát vé cho tài xế và phụ xe cùng bấm quét ở một thời điểm. Hãy nhìn câu lệnh vỏn vẹn 4 dòng trong [BookingRepository.CheckInAsync](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs#L774-L785):
 
 ```sql
 UPDATE tickets

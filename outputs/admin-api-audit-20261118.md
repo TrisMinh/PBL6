@@ -25,7 +25,7 @@ Bản sửa đã được build và triển khai lên admin Docker local.
 ESLint cho phần thay đổi mới và kiểm tra whitespace đạt. Bản ghi tổ chức/nhân viên
 thử do các script tạo đã được dọn, không thao tác lên dữ liệu nghiệp vụ có sẵn.
 
-Chạy lại từ `workspace/src/apps/web`:
+Chạy lại từ `src/apps/web`:
 
 ```text
 npm run test:admin-live
@@ -58,7 +58,7 @@ headless với API thật đạt**, bao gồm thao tác ghi trên bản ghi th�
 Không có lỗi trình duyệt trong lượt xác minh; các hồ sơ/tổ chức thử đã được dọn.
 Không điều khiển màn hình, chuột hoặc bàn phím của người dùng.
 
-Chạy lại: `cd workspace/src/apps/web` rồi `npm run test:admin-live`.
+Chạy lại: `cd src/apps/web` rồi `npm run test:admin-live`.
 
 **Các mục bên dưới là kết quả khảo sát trước khi sửa, được giữ để đối chiếu.**
 

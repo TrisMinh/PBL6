@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repoUrl = 'https://github.com/TrisMinh/PBL6.git'
 $branch = 'codex/baseline-sepay-merged-general-fixes'
-$infraPath = 'workspace\src\infra'
+$infraPath = 'src\infra'
 
 function Invoke-Checked {
     param([string]$Program, [string[]]$Arguments)
@@ -142,7 +142,7 @@ try {
     if ($BackupPath) { $dockerOptions.BackupPath = $BackupPath }
     if ($RestoreData) { $dockerOptions.RestoreData = $true }
     if ($ComposeOverride) { $dockerOptions.ComposeOverride = $ComposeOverride }
-    & (Join-Path $ProjectPath 'workspace\scripts\dev-docker.ps1') @dockerOptions
+    & (Join-Path $ProjectPath 'scripts\dev-docker.ps1') @dockerOptions
 } finally {
     $env:DOCKER_CONTEXT = $previousContext
 }

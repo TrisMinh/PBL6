@@ -66,7 +66,7 @@
 ## Gate cuối
 
 ```powershell
-Set-Location workspace
+# Chạy từ thư mục gốc
 dotnet restore
 dotnet build --no-restore
 dotnet test --no-build

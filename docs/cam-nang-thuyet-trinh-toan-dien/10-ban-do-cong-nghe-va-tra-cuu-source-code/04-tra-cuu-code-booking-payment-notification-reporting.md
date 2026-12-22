@@ -4,7 +4,7 @@
 
 ---
 
-## PHẦN A — `BusTicketPlatform.Booking.*` (`workspace/src/services/booking/`)
+## PHẦN A — `BusTicketPlatform.Booking.*` (`src/services/booking/`)
 
 ### 1. Các File Thuật Toán & Mật Mã Lõi Ở `Booking.Application`
 
@@ -66,14 +66,13 @@
 
 ---
 
-## PHẦN B — `BusTicketPlatform.Payment.*` (`workspace/src/services/payment/`)
+## PHẦN B — `BusTicketPlatform.Payment.*` (`src/services/payment/`)
 
 ### 1. Các File Thuật Toán Ký Số & Phân Tích Cổng Thanh Toán (`Payment.Application`)
 | File `.cs` | Hàm Chính | Thuật Toán Chuẩn Hóa & Xác Thực Mật Mã |
 |---|---|---|
 | `SePayCheckout.cs` | `Sign`, `BuildAction`, `TryReadLocalReturn`, `Authenticate` | - **`Sign`**: Duyệt mảng thứ tự cứng 11 trường `SignedFields` (`order_amount, merchant, currency, ...`), bỏ qua trường rỗng hoặc `"0"`, nối chuỗi `key=value` phân cách bằng dấu phẩy `,`, ký `HMACSHA256` mã hóa Base64.<br>- **Cầu nối Localhost (`BuildAction` & `TryReadLocalReturn`)**: Khi chạy Sandbox từ `localhost`, đóng gói `LocalReturnState(BookingId, Origin, Expiry)` thành JSON UTF-8 Base64Url, ký `HMACSHA256` với tiền tố miền `"BLUE_SEPAY_LOCAL_RETURN:"` và kiểm tra chặt `uri.IsLoopback` chống Open Redirect.<br>- **`Authenticate(configured, supplied)`**: Băm kép cả 2 chuỗi qua `SHA256.HashData` (đưa về cùng độ dài 32 bytes để không lộ chiều dài khóa bí mật!) rồi mới gọi `CryptographicOperations.FixedTimeEquals`. |
 | `SePayIpn.cs` | `Parse(JsonElement body)` | Phân tích cây JSON `order` & `transaction` không cần tạo class trung gian: ép kiểu `decimal` bất biến văn hóa (`InvariantCulture`), kiểm tra số nguyên dương (`amount == decimal.Truncate(amount)`), khớp `order_amount == transaction_amount`, `VND`, và với `ORDER_PAID` bắt buộc thỏa đồng thời 3 cờ `CAPTURED` + `APPROVED` + `PAYMENT`. |
-| `VnPayCheckout.cs` | `BuildCheckoutUrl`, `Sign`, `Verify` | Nhân `amountVnd * 100` theo chuẩn VNPay, chuyển giờ sang `Asia/Ho_Chi_Minh`, sắp xếp khóa tăng dần theo mã ASCII bằng **`OrderBy(pair => pair.Key, StringComparer.Ordinal)`**, mã hóa `WebUtility.UrlEncode`, nối bằng `&` và ký **`HMACSHA512`** dạng chuỗi Hex thường; kiểm chứng bằng `FixedTimeEquals`. |
 | `PaymentService.cs` | `CreateAsync`, `HandleWebhookAsync`, `CreateRefundAsync`, `ApplyRefundRequestedAsync` | Khi tạo thanh toán mới (`CreateAsync`), gọi vòng lặp bất đồng bộ ngắn `WaitForQuoteAsync` chờ sự kiện `BookingCreated` đồng bộ sang bảng `booking_quotes`, lấy đúng số tiền Server đã chốt mà không cần gọi HTTP sang `Booking Service`. |
 
 ---
@@ -94,7 +93,7 @@
 
 ## PHẦN C — `Notification` (`Port 5085`) & `Reporting` (`Port 5086`)
 
-### 1. `BusTicketPlatform.Notification.*` (`workspace/src/services/notification/`)
+### 1. `BusTicketPlatform.Notification.*` (`src/services/notification/`)
 - **`NotificationEventHandlers.cs`**: Lắng nghe hàng đợi `notification.integration-events.q` (6 routing keys), dò tìm GUID người nhận qua `TryUserId` (`payload.userId` hoặc `payload.customerId`) rồi gọi `NotificationService.IngestAsync`.
 - **`NotificationRepository.cs`**:
   - Chống trùng thông báo ở tầng DB: `INSERT INTO notifications ... ON CONFLICT (source_message_id, user_id_external) DO NOTHING`.
@@ -103,7 +102,7 @@
 
 ---
 
-### 2. `BusTicketPlatform.Reporting.*` (`workspace/src/services/reporting/`)
+### 2. `BusTicketPlatform.Reporting.*` (`src/services/reporting/`)
 - **`ReportingEventHandlers.cs`**: Lắng nghe `reporting.integration-events.q` với 3 wildcard routing keys `booking.booking.*.v1`, `payment.payment.*.v1`, `payment.refund.*.v1`.
 - **`ReportingRepository.cs` — Hai câu lệnh SQL CQRS đắt giá nhất**:
   1. **`UpsertBookingAsync` (Hội tụ bất biến thứ tự sự kiện với `GREATEST`)**:

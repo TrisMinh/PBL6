@@ -1,6 +1,6 @@
 # Bài 02: Ứng Dụng Mobile React Native (Expo 57) — Chia Sẻ SDK Đa Nền Tảng, Bảo Mật Keychain/Keystore & Vé Điện Tử Offline
 
-> **Mục tiêu bài học:** Bài viết này giúp bạn nắm vững từ nền tảng lý thuyết phát triển ứng dụng di động đa nền tảng với **React Native 0.86 & Expo SDK 57** đến từng dòng mã nguồn thực tế trong `workspace/src/packages/` và `workspace/src/apps/mobile/`. Bạn sẽ hiểu trọn vẹn cách Mobile App chia sẻ 100% hợp đồng kiểu dữ liệu với hệ sinh thái Monorepo, cách giải quyết bẫy mạng `10.0.2.2` trên máy ảo Android, bảo vệ JWT bằng phần cứng mã hóa `expo-secure-store`, lưu đệm vé điện tử khi mất sóng 4G tại bến xe và khép kín vòng đời thanh toán qua Deep Link `busticket://`.
+> **Mục tiêu bài học:** Bài viết này giúp bạn nắm vững từ nền tảng lý thuyết phát triển ứng dụng di động đa nền tảng với **React Native 0.86 & Expo SDK 57** đến từng dòng mã nguồn thực tế trong `src/packages/` và `src/apps/mobile/`. Bạn sẽ hiểu trọn vẹn cách Mobile App chia sẻ 100% hợp đồng kiểu dữ liệu với hệ sinh thái Monorepo, cách giải quyết bẫy mạng `10.0.2.2` trên máy ảo Android, bảo vệ JWT bằng phần cứng mã hóa `expo-secure-store`, lưu đệm vé điện tử khi mất sóng 4G tại bến xe và khép kín vòng đời thanh toán qua Deep Link `busticket://`.
 
 ---
 
@@ -10,15 +10,15 @@
 
 Nếu bạn đã quen viết React trên trình duyệt Web (`<div>`, `<span>`, `<input>`, CSS), khi bước sang **React Native**, điều quan trọng đầu tiên cần hiểu là: **Ứng dụng Mobile trong dự án này KHÔNG phải là một trang web nhét vào khung trình duyệt ẩn (WebView)!**
 
-- Khi bạn viết `<View>`, `<Text>`, `<TextInput>`, `<Pressable>`, `<ScrollView>` trong `workspace/src/apps/mobile/`, React Native ánh xạ trực tiếp chúng thành **các thành phần giao diện gốc (Native UI Views)** của hệ điều hành: `UIView` trên iOS và `android.view.View` trên Android.
+- Khi bạn viết `<View>`, `<Text>`, `<TextInput>`, `<Pressable>`, `<ScrollView>` trong `src/apps/mobile/`, React Native ánh xạ trực tiếp chúng thành **các thành phần giao diện gốc (Native UI Views)** của hệ điều hành: `UIView` trên iOS và `android.view.View` trên Android.
 - Bố cục được tính toán bằng động cơ **Yoga Layout Engine** (chuẩn Flexbox với hướng mặc định trên Mobile là `flexDirection: "column"` từ trên xuống dưới, khác với Web mặc định là `"row"`), mang lại tốc độ cuộn 60–120 FPS mượt mà và cảm giác chạm tự nhiên của một ứng dụng cài từ App Store / Google Play.
-- **Expo SDK 57 (`expo@~57.0.31` + `react-native@0.86.3` + `react@19.2.3`)** đóng vai trò là bộ khung chuẩn hóa phần cứng (Native Runtime & Modules): thay vì phải mở Xcode viết từng dòng Swift/Objective-C hay mở Android Studio viết Kotlin để truy cập vùng nhớ mã hóa của chip bảo mật hay đăng ký lược đồ đường dẫn sâu (Deep Link Scheme), chúng ta cấu hình tập trung qua [app.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/app.json) và gọi các gói chính chủ `expo-secure-store`, `expo-linking`, `expo-status-bar`.
+- **Expo SDK 57 (`expo@~57.0.31` + `react-native@0.86.3` + `react@19.2.3`)** đóng vai trò là bộ khung chuẩn hóa phần cứng (Native Runtime & Modules): thay vì phải mở Xcode viết từng dòng Swift/Objective-C hay mở Android Studio viết Kotlin để truy cập vùng nhớ mã hóa của chip bảo mật hay đăng ký lược đồ đường dẫn sâu (Deep Link Scheme), chúng ta cấu hình tập trung qua [app.json](../../../src/apps/mobile/app.json) và gọi các gói chính chủ `expo-secure-store`, `expo-linking`, `expo-status-bar`.
 
 ---
 
 ### 1.2. Chia Sẻ Gói Nội Bộ (`@busticket/ui` & `@busticket/api-client`) Trong Monorepo
 
-Hãy nhìn vào mục `dependencies` trong [workspace/src/apps/mobile/package.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/package.json):
+Hãy nhìn vào mục `dependencies` trong [src/apps/mobile/package.json](../../../src/apps/mobile/package.json):
 
 ```json
 {
@@ -48,16 +48,16 @@ Hãy nhìn vào mục `dependencies` trong [workspace/src/apps/mobile/package.js
 }
 ```
 
-Nhờ khai báo `"workspaces": ["src/apps/*", "src/packages/*"]` ở gốc `workspace/package.json`, npm tự động liên kết (symlink) 2 gói nội bộ vào thẳng `node_modules` của ứng dụng Mobile mà không cần phải đẩy lên kho npm công cộng:
+Nhờ khai báo `"workspaces": ["src/apps/*", "src/packages/*"]` ở gốc `package.json`, npm tự động liên kết (symlink) 2 gói nội bộ vào thẳng `node_modules` của ứng dụng Mobile mà không cần phải đẩy lên kho npm công cộng:
 
 ```mermaid
 flowchart TD
-    subgraph SharedPackages["workspace/src/packages/ (Thư viện dùng chung)"]
+    subgraph SharedPackages["src/packages/ (Thư viện dùng chung)"]
         UIPkg["@busticket/ui (theme.ts: colors, space, radius)"]
         ApiPkg["@busticket/api-client (index.ts: DTOs, ApiError, createClient)"]
     end
 
-    subgraph MobileApp["workspace/src/apps/mobile/ (Expo 57 / RN 0.86)"]
+    subgraph MobileApp["src/apps/mobile/ (Expo 57 / RN 0.86)"]
         MobileUI["src/ui.tsx (Screen, Card, Button, Field)"]
         MobileSession["src/session.ts (secureSession, TicketCache, gatewayUrl)"]
         MobileNav["App.tsx (Root -> AuthStack & MainTabs)"]
@@ -72,7 +72,7 @@ flowchart TD
 ```
 
 #### Gói thứ nhất: `@busticket/ui` — Đồng nhất nhận diện thương hiệu (Design Tokens)
-Xem file [workspace/src/packages/ui/theme.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/packages/ui/theme.ts):
+Xem file [src/packages/ui/theme.ts](../../../src/packages/ui/theme.ts):
 
 ```ts
 export const colors = {
@@ -99,14 +99,14 @@ export const radius = { sm: 10, md: 16, lg: 24 } as const;
 
 Tại sao không chia sẻ luôn thẻ `<button>` HTML giữa Web và Mobile, mà lại chia sẻ **Design Tokens (`colors`, `space`, `radius`)**?
 - Trên Web, nút bấm là thẻ `<button className="...">` định dạng bằng CSS (`px`, `rem`). Trên React Native, nút bấm là `<Pressable>` định dạng bằng `StyleSheet.create(...)` với con số điểm ảnh độc lập mật độ (Density-independent Pixels — `dp`).
-- Bằng cách trích xuất các hằng số thiết kế nguyên tử (`brand900: "#0c2340"`, cam hành động `action700: "#ff6a00"`, thang khoảng cách bội số của 4px) vào `@busticket/ui/theme`, file [mobile/src/ui.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/ui.tsx) xây dựng bộ nguyên mẫu chuẩn mực cho di động (`Screen`, `Title`, `Muted`, `ErrorText`, `Field`, `Button`, `Card`).
+- Bằng cách trích xuất các hằng số thiết kế nguyên tử (`brand900: "#0c2340"`, cam hành động `action700: "#ff6a00"`, thang khoảng cách bội số của 4px) vào `@busticket/ui/theme`, file [mobile/src/ui.tsx](../../../src/apps/mobile/src/ui.tsx) xây dựng bộ nguyên mẫu chuẩn mực cho di động (`Screen`, `Title`, `Muted`, `ErrorText`, `Field`, `Button`, `Card`).
 - Chú ý chi tiết chuẩn mực UX di động trong `mobile/src/ui.tsx`: cả `input` và `button` đều được ép `minHeight: 44` (`44dp`) và gắn `accessibilityRole="button"` — đáp ứng đúng tiêu chuẩn vùng chạm ngón tay tối thiểu `44x44pt` của Apple Human Interface Guidelines!
 
 ---
 
 ## 2. Giải Phẫu Gói SDK `@busticket/api-client` (`packages/api-client/src/index.ts`)
 
-File [workspace/src/packages/api-client/src/index.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/packages/api-client/src/index.ts) (dài 448 dòng) là một SDK TypeScript hoàn chỉnh, không phụ thuộc bất kỳ thư viện bên thứ ba nặng nề nào (Zero External Dependencies), chạy được trên cả trình duyệt Web, Node.js test runner lẫn động cơ Hermes của React Native!
+File [src/packages/api-client/src/index.ts](../../../src/packages/api-client/src/index.ts) (dài 448 dòng) là một SDK TypeScript hoàn chỉnh, không phụ thuộc bất kỳ thư viện bên thứ ba nặng nề nào (Zero External Dependencies), chạy được trên cả trình duyệt Web, Node.js test runner lẫn động cơ Hermes của React Native!
 
 Hãy mổ xẻ **4 trụ cột thiết kế** bên trong file này:
 
@@ -185,7 +185,7 @@ Toán tử gán hợp nhất null **`inflightRefresh ??= ...`** đảm bảo n�
 
 ## 3. Giải Phẫu Hạ Tầng Mạng, Bảo Mật Phần Cứng & Điều Hướng (`session.ts` & `App.tsx`)
 
-Hãy đọc trọn vẹn 50 dòng tinh gọn nhưng chứa đựng 3 quyết định kiến trúc cốt tử của Mobile trong [workspace/src/apps/mobile/src/session.ts](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/session.ts):
+Hãy đọc trọn vẹn 50 dòng tinh gọn nhưng chứa đựng 3 quyết định kiến trúc cốt tử của Mobile trong [src/apps/mobile/src/session.ts](../../../src/apps/mobile/src/session.ts):
 
 ```ts
 import { createClient, type Session, type SessionStore, type Ticket } from "@busticket/api-client";
@@ -299,7 +299,7 @@ Trên nhiều bài hướng dẫn React Native cũ trên mạng, người ta hay
 Có một bài toán kỹ thuật rất hay ở đây: `expo-secure-store` phải giao tiếp qua cầu nối Native (JSI / Native Module) tới chip mã hóa nên hàm đọc của nó là **bất đồng bộ (`Promise`)**: `SecureStore.getItemAsync(...)`. Trong khi đó, `SessionStore.read()` của SDK dùng chung lại là hàm **đồng bộ** để đọc tức thì trên từng request mà không tốn chi phí giải mã phần cứng lặp đi lặp lại 50 lần/phút.
 
 Dự án giải quyết cực kỳ gọn gàng bằng mô hình **Boot-time Hydration + Write-Through Cache**:
-1. Trong [App.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/App.tsx) (dòng 87–95):
+1. Trong [App.tsx](../../../src/apps/mobile/App.tsx) (dòng 87–95):
    ```tsx
    export function App() {
      const [ready, setReady] = useState(false);
@@ -354,7 +354,7 @@ Tại sao phải lồng `SearchNavigator` và `TripsNavigator` bên trong từng
 
 ## 4. Giải Phẫu Luồng Nghiệp Vụ Di Động: Xác Thực, Offline Ticket Cache & Deep Link Thanh Toán
 
-### 4.1. Luồng Xác thực OTP Chống Dò Quét Tài Khoản ([Auth.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/screens/Auth.tsx))
+### 4.1. Luồng Xác thực OTP Chống Dò Quét Tài Khoản ([Auth.tsx](../../../src/apps/mobile/src/screens/Auth.tsx))
 
 Trong `src/screens/Auth.tsx`, luồng Đăng ký (`RegisterScreen -> VerifyEmailScreen`) và Quên mật khẩu (`ForgotPasswordScreen -> ResetPasswordScreen`) bám sát thiết kế bảo mật chống rò rỉ danh tính (Anti-Enumeration) của Backend:
 - Khi gọi `await api.register({ fullName, email, phone, password })` hoặc `await api.forgotPassword(email)`, Backend không trả ngay JWT hay tiết lộ email này đã tồn tại hay chưa, mà trả về `202 Accepted` kèm mã tiến trình `{ operationId }`.
@@ -367,7 +367,7 @@ Trong `src/screens/Auth.tsx`, luồng Đăng ký (`RegisterScreen -> VerifyEmail
 Hãy đặt mình vào trải nghiệm đời thực của hành khách đi xe giường nằm tại Việt Nam:
 > Hành khách mua vé ở nhà bằng Wi-Fi rất mượt. Nhưng đến 22h đêm ra tầng hầm bến xe hoặc điểm đón dọc quốc lộ, sóng 4G tụt về vạch 0 hoặc nghẽn mạng cục bộ. Ngay lúc phụ xe cầm đèn pin hỏi: *"Vé của anh ghế số mấy, mã đặt chỗ bao nhiêu?"*, nếu ứng dụng Mobile chỉ biết quay vòng tròn rồi báo *"Network Error"* trắng xóa thì hành khách sẽ rơi vào cảnh hoảng loạn không thể lên xe!
 
-Hãy xem cách dự án **BLUE** giải quyết trọn vẹn bài toán này qua sự kết hợp giữa `BookingDetailScreen` (dòng 177) và `TicketScreen` (dòng 199–204) trong [Main.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/screens/Main.tsx):
+Hãy xem cách dự án **BLUE** giải quyết trọn vẹn bài toán này qua sự kết hợp giữa `BookingDetailScreen` (dòng 177) và `TicketScreen` (dòng 199–204) trong [Main.tsx](../../../src/apps/mobile/src/screens/Main.tsx):
 
 ```tsx
 // 1. Khi có mạng và mở chi tiết đơn đặt vé (dòng 177): tự động đồng bộ vé xuống bộ nhớ mã hóa!
@@ -425,87 +425,9 @@ Hãy phân tích **4 nguyên tắc vàng** đằng sau cơ chế này:
 
 ---
 
-### Thanh toán trên mobile và luồng tương thích
-> **Trạng thái hiện tại:** Customer Web dùng SePay. Mobile vẫn gửi `VNPAY_SANDBOX` trong `Main.tsx`. Với cấu hình mặc định tắt VNPay, luồng trả trước trên màn này cần được chuyển sang SePay trước khi demo.
+### 4.3. Thanh toán SePay trên mobile
 
-Trên Customer Web, khi chuyển sang cổng thanh toán SePay rồi quay lại, tất cả diễn ra ngay trong một tab trình duyệt qua URL `https://...`. Nhưng trên ứng dụng di động gốc (Native App), cổng thanh toán ngân hàng nằm trên trình duyệt bên ngoài (Safari / Chrome Custom Tabs). Làm sao trình duyệt biết đường mở ngược lại đúng ứng dụng **BusTicket** của chúng ta sau khi khách quẹt thẻ xong?
-
-Câu trả lời nằm ở **Custom URL Scheme (`Deep Linking`)** khai báo tại dòng 5 của [workspace/src/apps/mobile/app.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/app.json):
-
-```json
-{
-  "expo": {
-    "name": "BusTicket",
-    "slug": "busticket-mobile",
-    "scheme": "busticket",
-    "ios": { "bundleIdentifier": "vn.busticket.customer" },
-    "android": { "package": "vn.busticket.customer" }
-  }
-}
-```
-
-Khi cài ứng dụng lên iOS hoặc Android, hệ điều hành ghi nhận vào bảng định tuyến toàn cục: *"Mọi đường dẫn bắt đầu bằng tiền tố `busticket://` đều thuộc quyền sở hữu của gói `vn.busticket.customer`!"*
-
-Hãy theo dõi trọn vẹn chu trình 5 bước từ lúc chạm chọn ghế đến lúc xác nhận thanh toán trong `Main.tsx`:
-
-```mermaid
-sequenceDiagram
-    participant Passenger as Hành khách (App Mobile)
-    participant API as Backend Gateway (:5080)
-    participant Browser as Trình duyệt Hệ thống / Cổng VNPay
-    participant Webhook as Server-to-Server Callback (IPN)
-
-    Passenger->>API: 1. POST /trips/{id}/seat-holds (Giữ ghế 10 phút -> nhận holdToken)
-    Passenger->>API: 2. POST /bookings (Gửi holdToken + expectedTotal -> nhận booking.id)
-    Passenger->>API: 3. POST /bookings/{id}/payments (returnUri = "busticket://payment/result")
-    API-->>Passenger: Trả về payment.id & providerAction.redirectUri (URL đã ký HMAC)
-    Passenger->>Browser: 4. Linking.openURL(redirectUri) + Chuyển sẵn sang PaymentStatusScreen
-    Browser->>Webhook: Khách thanh toán -> Cổng thanh toán gọi Webhook/IPN xác thực chữ ký lên Backend
-    Webhook->>API: Backend đổi trạng thái Payment = SUCCEEDED, phát sự kiện xuất Ticket
-    Browser-->>Passenger: Redirect trình duyệt về Deep Link "busticket://payment/result" -> Đánh thức App!
-    Passenger->>API: 5. PaymentStatusScreen gọi GET /api/v1/payments/{paymentId} đọc trạng thái thật từ Server
-```
-
-Hãy đọc đoạn code thực tế tại `PaymentScreen` và `PaymentStatusScreen` ([Main.tsx](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/apps/mobile/src/screens/Main.tsx#L140-L164)):
-
-```tsx
-export function PaymentScreen({ route, navigation }: NativeStackScreenProps<SearchStackParamList, "Payment">) {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <Screen>
-      <Title>Thanh toán an toàn</Title>
-      <Muted>Ứng dụng mở cổng VNPay sandbox. Trạng thái chỉ đổi sau callback đã xác minh.</Muted>
-      <ErrorText>{error}</ErrorText>
-      <Button title="Mở VNPay" onPress={async () => {
-        try {
-          const payment = await api.createPayment(route.params.bookingId, {
-            provider: "VNPAY_SANDBOX",
-            method: "VNPAY_QR",
-            returnUri: "busticket://payment/result",
-          });
-          if (payment.providerAction?.redirectUri) await Linking.openURL(payment.providerAction.redirectUri);
-          navigation.navigate("PaymentStatus", { paymentId: payment.id });
-        } catch (reason) { setError(errorMessage(reason)); }
-      }} />
-    </Screen>
-  );
-}
-
-export function PaymentStatusScreen({ route }: NativeStackScreenProps<SearchStackParamList, "PaymentStatus">) {
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = () => api.getPayment(route.params.paymentId).then(setPayment).catch((reason) => setError(errorMessage(reason)));
-  useEffect(() => { void reload(); }, [route.params.paymentId]);
-  // ...
-}
-```
-
-**Bài học bảo mật sống còn (Zero-Trust đối với Deep Link Return URL):**
-Tại sao khi Deep Link `busticket://payment/result?status=success` quay về ứng dụng, App **TUYỆT ĐỐI KHÔNG đọc tham số `?status=success` trên Deep Link để kết luận đã trả tiền**, mà lại gọi ngược `api.getPayment(route.params.paymentId)` lên Server?
-- Bởi vì bất kỳ ứng dụng nào khác trên điện thoại (hoặc chính người dùng gõ vào trình duyệt Safari dòng chữ `busticket://payment/result?vnp_ResponseCode=00`) đều có thể giả mạo cú mở Deep Link đó trong 1 giây!
-- Bằng cách chỉ dùng Deep Link làm tín hiệu chuyển quyền điều khiển về lại cửa sổ App, còn trạng thái thật bắt buộc truy vấn từ `GET /api/v1/payments/{paymentId}` (nơi Backend chỉ cập nhật sau khi đã xác minh chữ ký mật mã HMAC-SHA512 / IPN Secret từ cổng thanh toán), ứng dụng Mobile loại bỏ 100% nguy cơ giả mạo kết quả thanh toán phía client!
-
----
+[PaymentScreen](../../../src/apps/mobile/src/screens/Main.tsx) gửi yêu cầu `SEPAY` và `BANK_TRANSFER`. Ứng dụng chỉ gửi biểu mẫu đã ký tới địa chỉ checkout SePay cho sandbox hoặc production. Khi đóng WebView, màn hình trạng thái truy vấn API theo mã thanh toán. Người dùng có thể kiểm tra lại nếu IPN chưa đến.
 
 ### 4.4. Luồng Hủy Vé 2 Bước & Kiểm Soát Đồng Thời Lạc Quan (`rowVersion`)
 

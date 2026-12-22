@@ -1506,51 +1506,56 @@ paths:
       responses:
         '200': {description: Report, content: {application/json: {schema: {$ref: '#/components/schemas/Report'}}}}
         default: {$ref: '#/components/responses/Error'}
-  /integrations/payments/{provider}/webhooks:
-    servers:
-      - url: /
+  /integrations/payments/sepay/ipn:
+    servers: [{url: /}]
     post:
       tags: [Payments]
-      operationId: handlePaymentWebhook
-      summary: Receive and verify a payment provider webhook
-      security: []
-      parameters:
-        - {name: provider, in: path, required: true, schema: {type: string, enum: [vnpay-sandbox]}}
+      operationId: receiveSePayIpn
+      summary: Verify SePay notifications and reconcile the order with its transaction
+      security:
+        - SePayIpnKey: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/VnPayCallback'}
-          application/x-www-form-urlencoded:
-            schema: {$ref: '#/components/schemas/VnPayCallback'}
+            schema:
+              type: object
+              required: [notification_type, order, transaction]
+              properties:
+                notification_type: {type: string, enum: [ORDER_PAID, TRANSACTION_VOID]}
+                order:
+                  type: object
+                  required: [order_invoice_number, order_amount, order_currency]
+                  properties:
+                    order_invoice_number: {type: string}
+                    order_amount: {type: [string, number]}
+                    order_currency: {const: VND}
+                    order_status: {type: string}
+                transaction:
+                  type: object
+                  required: [id, transaction_amount, transaction_currency]
+                  properties:
+                    id: {type: [string, integer]}
+                    transaction_amount: {type: [string, number]}
+                    transaction_currency: {const: VND}
+                    transaction_type: {type: string}
+                    transaction_status: {type: string}
       responses:
-        '204': {description: Verified outcome persisted or duplicate acknowledged}
-        '400': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
+        '200': {description: Notification accepted}
+        '401': {description: Invalid IPN key}
         default: {$ref: '#/components/responses/Error'}
-  /integrations/payments/{provider}/return:
-    servers:
-      - url: /
+  /integrations/payments/sepay/browser-return:
+    servers: [{url: /}]
     get:
       tags: [Payments]
-      operationId: handlePaymentReturn
-      summary: Verify a provider browser return before redirecting to the client result page
+      operationId: handleSePayBrowserReturn
+      summary: Return a sandbox browser to its original session without confirming payment
       security: []
       parameters:
-        - {name: provider, in: path, required: true, schema: {type: string, enum: [vnpay-sandbox]}}
-        - {name: vnp_TmnCode, in: query, required: true, schema: {type: string}}
-        - {name: vnp_TxnRef, in: query, required: true, schema: {type: string}}
-        - {name: vnp_Amount, in: query, required: true, schema: {type: string, pattern: '^[0-9]+$'}}
-        - {name: vnp_CurrCode, in: query, required: true, schema: {type: string, enum: [VND]}}
-        - {name: vnp_ResponseCode, in: query, required: true, schema: {type: string}}
-        - {name: vnp_SecureHash, in: query, required: true, schema: {type: string, minLength: 64}}
+        - {name: state, in: query, required: true, schema: {type: string}}
       responses:
-        '302': {description: Verified return redirected to the client result page}
-        '204': {description: Verified return accepted when no client return URI is supplied}
-        '400': {$ref: '#/components/responses/Error'}
-        '404': {$ref: '#/components/responses/Error'}
+        '302': {description: Verified redirect}
         default: {$ref: '#/components/responses/Error'}
-
   /admin/retention/status:
     get:
       summary: Read local archive schedule, active job, and recent runs
@@ -1649,6 +1654,7 @@ paths:
         default: {$ref: '#/components/responses/Error'}
 components:
   securitySchemes:
+    SePayIpnKey: {type: apiKey, in: header, name: X-Secret-Key}
     bearerAuth:
       type: http
       scheme: bearer
@@ -1733,18 +1739,6 @@ components:
         status: {type: string, enum: [ACCEPTED, PROCESSING]}
         statusUrl: {type: [string, 'null']}
         refundRequestId: {type: [string, 'null'], format: uuid}
-    VnPayCallback:
-      type: object
-      additionalProperties: true
-      required: [vnp_TmnCode, vnp_TxnRef, vnp_Amount, vnp_CurrCode, vnp_ResponseCode, vnp_SecureHash]
-      properties:
-        vnp_TmnCode: {type: string, minLength: 1}
-        vnp_TxnRef: {type: string, minLength: 1}
-        vnp_Amount: {type: string, pattern: '^[0-9]+$'}
-        vnp_CurrCode: {type: string, enum: [VND]}
-        vnp_ResponseCode: {type: string, minLength: 2, maxLength: 10}
-        vnp_TransactionNo: {type: string}
-        vnp_SecureHash: {type: string, minLength: 64}
     EmailRequest:
       type: object
       required: [email]
@@ -2182,8 +2176,8 @@ components:
       type: object
       required: [provider, method, returnUri]
       properties:
-        provider: {type: string, enum: [VNPAY_SANDBOX]}
-        method: {type: string, enum: [VNPAY_QR, ATM_CARD, BANK_ACCOUNT]}
+        provider: {type: string, enum: [SEPAY]}
+        method: {type: string, enum: [BANK_TRANSFER, NAPAS_BANK_TRANSFER, CARD]}
         returnUri: {type: string, format: uri}
     Payment:
       type: object
@@ -2194,7 +2188,7 @@ components:
         status: {type: string, enum: [PENDING, PROCESSING, SUCCEEDED, FAILED, CANCELLED, REFUND_PENDING, PARTIALLY_REFUNDED, REFUNDED]}
         amount: {type: integer, format: int64, minimum: 1}
         currency: {$ref: '#/components/schemas/Currency'}
-        provider: {type: string, enum: [VNPAY_SANDBOX]}
+        provider: {type: string}
         providerAction: {type: [object, 'null'], additionalProperties: true}
         statusUrl: {type: [string, 'null']}
         rowVersion: {type: integer, format: int64}
@@ -2224,7 +2218,7 @@ components:
         currency: {$ref: '#/components/schemas/Currency'}
         status: {type: string, enum: [REQUESTED, PROCESSING, SUCCEEDED, FAILED]}
         reason: {type: string}
-        paymentProvider: {type: [string, 'null'], enum: [SIMULATOR, VNPAY_SANDBOX, SEPAY, null]}
+        paymentProvider: {type: [string, 'null']}
         refundRequestId: {type: [string, 'null'], format: uuid}
     FinanceListFilter:
       type: object

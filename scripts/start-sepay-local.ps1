@@ -102,11 +102,11 @@ function Wait-CustomerTunnel {
 }
 if ($localCustomerRunning) { Wait-CustomerTunnel }
 Set-LocalValue 'CUSTOMER_PUBLIC_ORIGIN' $runtime.publicUrl
-$composeArgs = @('compose', '--env-file', '.env', '-f', 'workspace/src/infra/docker-compose.yml', '-f', 'workspace/src/infra/docker-compose.apps.yml')
+$composeArgs = @('compose', '--env-file', '.env', '-f', 'src/infra/docker-compose.yml', '-f', 'src/infra/docker-compose.apps.yml')
 if ($RefreshTunnelOnly) {
     $composeArgs += @('up', '-d', '--wait', '--no-deps', '--no-build', 'payment', 'payment-2')
 } else {
-    $composeArgs += @('-f', 'workspace/src/infra/docker-compose.sepay-local.yml', 'up', '-d', '--wait')
+    $composeArgs += @('-f', 'src/infra/docker-compose.sepay-local.yml', 'up', '-d', '--wait')
     if (-not $NoBuild) { $composeArgs += '--build' }
     $composeArgs += @('identity', 'transport', 'booking', 'payment', 'payment-2', 'notification', 'reporting', 'gateway', 'customer-web', 'operator-web', 'admin-web')
 }

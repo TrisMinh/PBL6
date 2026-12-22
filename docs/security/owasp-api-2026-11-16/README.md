@@ -118,14 +118,14 @@ Các test unit/frontend không thay thế review ảnh/keyboard/thiết bị th�
 Từ thư mục repository, với Docker đang chạy:
 
 ```powershell
-python workspace/scripts/security/live-readonly-audit.py
-postman collection run workspace/postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
-dotnet test workspace/src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests --filter Category=SecurityAudit
-dotnet test workspace/src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests --filter Category=SecurityAudit
-dotnet test workspace/src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter Category=SecurityAudit
+python scripts/security/live-readonly-audit.py
+postman collection run postman/BLUE_OWASP_Protected_Endpoints.postman_collection.json
+dotnet test src/tests/booking/BusTicketPlatform.Booking.Api.IntegrationTests --filter Category=SecurityAudit
+dotnet test src/tests/reporting/BusTicketPlatform.Reporting.Api.IntegrationTests --filter Category=SecurityAudit
+dotnet test src/tests/identity/BusTicketPlatform.Identity.Api.IntegrationTests --filter Category=SecurityAudit
 ```
 
-Frontend, trong `workspace/src/apps/web`:
+Frontend, trong `src/apps/web`:
 
 ```powershell
 node node_modules/vitest/vitest.mjs run

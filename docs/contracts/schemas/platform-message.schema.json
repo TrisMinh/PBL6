@@ -152,7 +152,7 @@
     "PaymentSucceededPayload": {
       "type": "object", "additionalProperties": false,
       "required": ["paymentId", "bookingId", "organizationId", "amount", "currency", "provider", "providerTransactionId", "succeededAt"],
-      "properties": {"paymentId": {"$ref": "#/$defs/Id"}, "bookingId": {"$ref": "#/$defs/Id"}, "organizationId": {"$ref": "#/$defs/Id"}, "amount": {"type": "integer", "minimum": 1}, "currency": {"$ref": "#/$defs/Currency"}, "provider": {"const": "VNPAY_SANDBOX"}, "providerTransactionId": {"type": "string"}, "succeededAt": {"$ref": "#/$defs/DateTime"}}
+      "properties": {"paymentId": {"$ref": "#/$defs/Id"}, "bookingId": {"$ref": "#/$defs/Id"}, "organizationId": {"$ref": "#/$defs/Id"}, "amount": {"type": "integer", "minimum": 1}, "currency": {"$ref": "#/$defs/Currency"}, "provider": {"const": "SEPAY"}, "providerTransactionId": {"type": "string"}, "succeededAt": {"$ref": "#/$defs/DateTime"}}
     },
     "PaymentFailedPayload": {
       "type": "object", "additionalProperties": false,

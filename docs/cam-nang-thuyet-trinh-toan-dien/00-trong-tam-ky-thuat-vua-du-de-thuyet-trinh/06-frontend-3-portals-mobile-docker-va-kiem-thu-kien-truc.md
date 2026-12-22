@@ -6,11 +6,11 @@
 
 ## 1. Kiến Trúc Web Frontend: 1 Codebase Tách Thành 3 Cổng Độc Lập (`apps/web/`)
 
-Thay vì phải duy trì 3 thư mục dự án React rời rạc gây trùng lặp Component/API client, thư mục `workspace/src/apps/web/` dùng **React 19 + TypeScript + Vite + TanStack Query + Zod** với cơ chế **Cắt tuyến lúc biên dịch (`BLUE_APP_TARGET`)**:
+Thay vì phải duy trì 3 thư mục dự án React rời rạc gây trùng lặp Component/API client, thư mục `src/apps/web/` dùng **React 19 + TypeScript + Vite + TanStack Query + Zod** với cơ chế **Cắt tuyến lúc biên dịch (`BLUE_APP_TARGET`)**:
 
 ```mermaid
 flowchart TB
-    CODE["1 Codebase Chung: workspace/src/apps/web/"]
+    CODE["1 Codebase Chung: src/apps/web/"]
     CODE -->|"portal.mjs customer (5173)"| P1["Customer Portal (Khách tìm chuyến, chọn ghế, đặt vé, thanh toán)"]
     CODE -->|"portal.mjs operator (5174)"| P2["Operator Portal (Nhà xe quản lý đội xe, tài xế, tuyến, lịch chạy, doanh thu)"]
     CODE -->|"portal.mjs admin (5175)"| P3["Admin Portal (Quản trị sàn duyệt nhà xe, nhân sự, đối soát, hoàn tiền)"]
@@ -32,7 +32,7 @@ flowchart TB
 
 ## 2. Ứng Dụng Mobile (`apps/mobile/` — React Native + Expo)
 
-- Dùng chung thư viện SDK `@busticket/api-client` (`workspace/src/packages/api-client/`) với kiểu dữ liệu TypeScript đồng bộ 100% với Backend.
+- Dùng chung thư viện SDK `@busticket/api-client` (`src/packages/api-client/`) với kiểu dữ liệu TypeScript đồng bộ 100% với Backend.
 - **Lưu trữ phần cứng an toàn & Vé Ngoại Tuyến (`expo-secure-store`)**:
   - Lưu phiên đăng nhập và **bản sao vé điện tử (`busticket.tickets.mobile`)** vào vùng mã hóa phần cứng của điện thoại (Keychain trên iOS / Keystore trên Android).
   - Trong `TicketScreen` (`screens/Main.tsx`), nếu khách ra bến xe bị mất sóng 4G không gọi được API, ứng dụng tự động đọc từ bộ nhớ đệm bảo mật để vẫn hiển thị được mã vé cho tài xế kiểm tra!
@@ -41,7 +41,7 @@ flowchart TB
 
 ## 3. Đóng Gói Docker Compose & Tích Hợp Thanh Toán Thực Tế
 
-Hệ thống hạ tầng nằm trong `workspace/` sử dụng **nhiều lớp file Docker Compose chồng lên nhau (Overlays)** tùy mục đích chạy:
+Hệ thống hạ tầng nằm trong thư mục gốc sử dụng **nhiều lớp file Docker Compose chồng lên nhau (Overlays)** tùy mục đích chạy:
 - `docker-compose.yml`: Dựng phần lõi hạ tầng (`postgres`, `redis`, `rabbitmq`, `mailpit` xem email OTP local).
 - `docker-compose.services.yml` & `docker-compose.apps.yml`: Dựng `gateway`, 6 containers `.NET 10` Microservices và 3 containers Nginx cho 3 cổng Web.
 - `docker-compose.sepay.yml`: Chạy thêm **`cloudflared` (Cloudflare Tunnel)** mở đường hầm HTTPS bảo mật từ Internet vào máy local để **nhận Webhook IPN chuyển khoản ngân hàng thật từ SePay (VietQR)** ngay khi demo đồ án!
@@ -49,7 +49,7 @@ Hệ thống hạ tầng nằm trong `workspace/` sử dụng **nhiều lớp fi
 
 ---
 
-## 4. Chiến Lược Kiểm Thử Tự Động Toàn Diện (`workspace/src/tests/`)
+## 4. Chiến Lược Kiểm Thử Tự Động Toàn Diện (`src/tests/`)
 
 Dự án xây dựng 11 dự án test C# kết hợp Vitest & Playwright tạo thành phễu lọc chất lượng nhiều tầng:
 

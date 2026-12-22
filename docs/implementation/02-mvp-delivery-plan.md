@@ -50,7 +50,7 @@ Phạm vi: `FR-BOOK-001..008`, `FR-BOOK-011`.
 
 Phạm vi: `FR-PAY-001..009`, `FR-TICKET-001..003`.
 
-- VNPay Sandbox adapter và deterministic simulator.
+- SePay Sandbox adapter và deterministic simulator.
 - Payment intent, raw webhook signature/replay/dedupe, Outbox/Inbox.
 - `PaymentSucceeded` saga tạo Booking PAID, TripSeat BOOKED và đúng một Ticket/item.
 - UI presentation state `CONFIRMING`; convergence theo `NFR-CONS-007`.

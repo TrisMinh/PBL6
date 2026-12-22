@@ -4,7 +4,7 @@ Building Blocks là các khối kỹ thuật dùng chung. Làm phần này trư�
 
 ## 1. Tạo ba project
 
-Từ `workspace`:
+Từ thư mục gốc:
 
 ```powershell
 dotnet new classlib -n BusTicketPlatform.BuildingBlocks `

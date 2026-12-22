@@ -98,7 +98,7 @@ Mỗi mục dưới đây áp dụng riêng cho cả 3 khu, trừ khi ghi khác.
 
 Các script: `verify-admin-live.mjs`, `verify-admin-resilience.mjs`,
 `verify-admin-forms.mjs`, `verify-admin-proxy.mjs`, `verify-admin-gaps.mjs`
-trong `workspace/src/apps/web/scripts`. Kết quả lượt này sẽ được cập nhật sau khi chạy.
+trong `src/apps/web/scripts`. Kết quả lượt này sẽ được cập nhật sau khi chạy.
 
 ## Kết quả xác minh cuối
 
@@ -141,7 +141,7 @@ và thử thêm 5 phiên mới đạt 5/5. Chưa tái hiện được ở các l
 Mục C12 kiểm tra API giữ riêng vai trò nền tảng và membership, chưa kiểm thử mọi
 quyền nghiệp vụ của từng vai trò.
 
-Chạy lại từ `workspace/src/apps/web`: `npm run test:admin-checklist`.
+Chạy lại từ `src/apps/web`: `npm run test:admin-checklist`.
 
 ## Bổ sung sau phản hồi về cột mã tổ chức
 

@@ -116,7 +116,7 @@ Hãy quan sát sự lột xác về mặt kỹ thuật:
 
 ### 1.4. Phân biệt sắc bén: Integration Event vs Asynchronous Command
 
-Trong thiết kế messaging của dự án (xem [02-01-06-message-broker.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-06-message-broker.md) và [platform-message.schema.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/contracts/schemas/platform-message.schema.json)), chúng ta phân biệt rất rõ hai loại thông điệp đi qua RabbitMQ:
+Trong thiết kế messaging của dự án (xem [02-01-06-message-broker.md](../../system-design/02-01-system-architecture/02-01-06-message-broker.md) và [platform-message.schema.json](../../contracts/schemas/platform-message.schema.json)), chúng ta phân biệt rất rõ hai loại thông điệp đi qua RabbitMQ:
 
 | Tiêu chí so sánh | Integration Event (Sự kiện tích hợp) | Asynchronous Command (Mệnh lệnh bất đồng bộ) |
 |---|---|---|
@@ -197,7 +197,7 @@ AMQP 0-9-1 cung cấp 4 loại Exchange chính:
     - **KHÔNG khớp** với: `transport.trip.v1` (thiếu từ ở giữa) hoặc `transport.trip.seat.locked.v1` (dư thành 2 từ ở giữa) hoặc `transport.trip.published.v2` (khác phiên bản major `v2`). Nhờ vậy khi tương lai nâng cấp breaking change lên `.v2`, Consumer `.v1` cũ hoàn toàn không bị nhận nhầm dữ liệu cấu trúc mới!
   - **Dấu thăng `#` (Hash)**: Thay thế cho **KHÔNG, MỘT HOẶC NHIỀU TỪ BẤT KỲ (0 or more words)**.
     - Ví dụ thực tế trong `definitions.json`: Queue chứa thư lỗi `booking.trip-events.dlq` bind vào `platform.dlx` với khóa `#` -> Hứng trọn 100% mọi thông điệp bị dead-letter bất kể routing key gốc của chúng dài bao nhiêu từ!
-    - *Lưu ý thiết kế quan trọng*: Trong [01-topology.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-08-rabbitmq-event-flow/01-topology.md), kiến trúc sư nghiêm cấm `Reporting Service` bind kiểu lười biếng bằng `#` trên `platform.events`! Reporting chỉ được bind tường minh những nhánh sự kiện mà nó thực sự có Projector xử lý (`booking.booking.*.v1`, `payment.payment.*.v1`, `payment.refund.*.v1`), tránh làm ngập hàng đợi và bảng `inbox_messages` bởi hàng vạn sự kiện không liên quan.
+    - *Lưu ý thiết kế quan trọng*: Trong [01-topology.md](../../system-design/02-08-rabbitmq-event-flow/01-topology.md), kiến trúc sư nghiêm cấm `Reporting Service` bind kiểu lười biếng bằng `#` trên `platform.events`! Reporting chỉ được bind tường minh những nhánh sự kiện mà nó thực sự có Projector xử lý (`booking.booking.*.v1`, `payment.payment.*.v1`, `payment.refund.*.v1`), tránh làm ngập hàng đợi và bảng `inbox_messages` bởi hàng vạn sự kiện không liên quan.
 
 ### 2.3. `Queue` & `Consumer`: Tại sao "Queue thuộc về Consumer"? (Fan-out vs Competing Consumers)
 
@@ -214,7 +214,7 @@ Hãy xem điều gì xảy ra khi `Booking Service` phát 1 sự kiện `Booking
 
 ### 2.4. Cơ chế Bền vững & Ký nhận Hai Đầu: `Persistent`, `Mandatory`, `BasicAck`, `BasicNack` và `DLX`
 
-Làm sao đảm bảo một tin nhắn tiền bạc (như `PaymentSucceeded`) không bao giờ "bốc hơi" giữa đường khi mất điện máy chủ hoặc code Consumer bị crash? RabbitMQ cung cấp 5 chốt chặn an toàn được sử dụng trực tiếp trong [RabbitMqSmokeBus.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs):
+Làm sao đảm bảo một tin nhắn tiền bạc (như `PaymentSucceeded`) không bao giờ "bốc hơi" giữa đường khi mất điện máy chủ hoặc code Consumer bị crash? RabbitMQ cung cấp 5 chốt chặn an toàn được sử dụng trực tiếp trong [RabbitMqSmokeBus.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs):
 
 1. **`durable: true` + `DeliveryModes.Persistent` (Chế độ ghi đĩa = `2`)**:
    - Nhiều người lầm tưởng chỉ khai báo Queue `durable: true` là tin nhắn an toàn khi RabbitMQ khởi động lại. Sai! `durable: true` chỉ giữ lại **cái vỏ hòm thư (metadata của Exchange/Queue)** sau khi restart; nếu tin nhắn gửi vào mang `DeliveryMode = Transient (1)`, RabbitMQ chỉ giữ nó trên RAM và mất sạch khi sập nguồn!
@@ -238,7 +238,7 @@ Làm sao đảm bảo một tin nhắn tiền bạc (như `PaymentSucceeded`) kh
 
 Khi bảo vệ đồ án trước hội đồng, câu hỏi kinh điển luôn xuất hiện là: *"Hiện nay nhiều công ty lớn dùng Apache Kafka hoặc có sẵn Redis trong dự án rồi sao không dùng Redis Pub/Sub cho nhẹ, tại sao nhóm lại chọn RabbitMQ?"*
 
-Dưới đây là bảng phân tích kỹ thuật toàn diện bám sát [ADR-004](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L37-L43):
+Dưới đây là bảng phân tích kỹ thuật toàn diện bám sát [ADR-004](../../system-design/02-01-system-architecture/02-01-12-architecture-decisions.md#L37-L43):
 
 | Tiêu chí kỹ thuật | Redis Pub/Sub | Apache Kafka | RabbitMQ 4.1 (Lựa chọn của dự án — ADR-004) |
 |---|---|---|---|
@@ -256,15 +256,15 @@ Dưới đây là bảng phân tích kỹ thuật toàn diện bám sát [ADR-00
 
 Không chỉ dừng ở lý thuyết, BLUE Bus Ticket Platform cấu hình toàn bộ hạ tầng RabbitMQ theo triết lý **Infrastructure as Code (IaC)** — chỉ cần gõ `docker compose up -d` là toàn bộ Virtual Host, tài khoản, 4 Exchanges, 8 Queues và 17 Bindings tự động hình thành sẵn sàng 100%, không cần bất kỳ thao tác bấm chuột thủ công nào!
 
-Hãy mở và đọc lần lượt 4 tệp cấu hình tại thư mục `workspace/src/infra/` và `BuildingBlocks.Messaging`:
-- [docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml#L44-L65)
-- [rabbitmq.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/rabbitmq.conf)
-- [entrypoint.sh](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/entrypoint.sh)
-- [definitions.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/definitions.json)
+Hãy mở và đọc lần lượt 4 tệp cấu hình tại thư mục `src/infra/` và `BuildingBlocks.Messaging`:
+- [docker-compose.yml](../../../src/infra/docker-compose.yml#L44-L65)
+- [rabbitmq.conf](../../../src/infra/rabbitmq/rabbitmq.conf)
+- [entrypoint.sh](../../../src/infra/rabbitmq/entrypoint.sh)
+- [definitions.json](../../../src/infra/rabbitmq/definitions.json)
 
 ### 3.1. Cơ chế Khởi động An toàn: `docker-compose.yml`, `rabbitmq.conf` và `entrypoint.sh`
 
-Trong [docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/docker-compose.yml#L44-L65), dịch vụ `rabbitmq` được khai báo như sau:
+Trong [docker-compose.yml](../../../src/infra/docker-compose.yml#L44-L65), dịch vụ `rabbitmq` được khai báo như sau:
 
 ```yaml
   rabbitmq:
@@ -289,7 +289,7 @@ Trong [docker-compose.yml](file:///C:/Users/minht/.gemini/antigravity/worktrees/
       retries: 20
 ```
 
-Và bên trong [rabbitmq.conf](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/rabbitmq.conf) chỉ có đúng 2 dòng tinh gọn nhưng mang tính bảo mật cao:
+Và bên trong [rabbitmq.conf](../../../src/infra/rabbitmq/rabbitmq.conf) chỉ có đúng 2 dòng tinh gọn nhưng mang tính bảo mật cao:
 
 ```ini
 load_definitions = /etc/rabbitmq/definitions.json
@@ -299,7 +299,7 @@ loopback_users.guest = false
 - `load_definitions`: Ra lệnh cho RabbitMQ ngay khi khởi động phải nạp tự động toàn bộ cấu trúc vhost, user, exchange, queue và binding từ tệp JSON.
 - `loopback_users.guest = false`: Mặc định RabbitMQ chặn tài khoản mặc định kết nối từ container khác qua mạng Docker bridge; cấu hình này kết hợp với user chuyên biệt `platform` giúp các container `.NET` trong mạng `platform` giao tiếp trơn tru ở môi trường local/dev, trong khi mật khẩu thực tế được tiêm động từ biến môi trường `RABBITMQ_PASSWORD`.
 
-Nhưng tại sao không viết cứng mật khẩu vào `definitions.json` trên Git? Vì làm vậy sẽ lộ Secret trên kho mã nguồn! Nhóm đã viết script [entrypoint.sh](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/entrypoint.sh) cực kỳ chặt chẽ:
+Nhưng tại sao không viết cứng mật khẩu vào `definitions.json` trên Git? Vì làm vậy sẽ lộ Secret trên kho mã nguồn! Nhóm đã viết script [entrypoint.sh](../../../src/infra/rabbitmq/entrypoint.sh) cực kỳ chặt chẽ:
 
 ```sh
 #!/bin/sh
@@ -332,7 +332,7 @@ exec /usr/local/bin/docker-entrypoint.sh rabbitmq-server
 
 ### 3.2. Giải phẫu trọn vẹn `definitions.json` & Sơ đồ Topology Toàn Cảnh
 
-Hãy xem toàn bộ nội dung tệp [definitions.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/definitions.json):
+Hãy xem toàn bộ nội dung tệp [definitions.json](../../../src/infra/rabbitmq/definitions.json):
 
 ```json
 {
@@ -465,9 +465,9 @@ flowchart LR
 
 Một điểm cực kỳ tinh tế trong code thực tế mà bạn nên nhấn mạnh khi trình bày: **Điều gì xảy ra khi chạy Integration Test bằng Testcontainers (`RabbitMqBuilder`) hoặc chạy trên môi trường RabbitMQ trắng chưa nạp `definitions.json`?**
 
-Nếu ứng dụng C# phó mặc hoàn toàn việc tạo Queue cho `definitions.json`, khi chạy `dotnet test` với container `rabbitmq:4.1-management-alpine` nguyên bản (xem [IntegrationEventConsumerTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/IntegrationEventConsumerTests.cs)), Queue sẽ chưa tồn tại và ứng dụng văng lỗi `NOT_FOUND - no queue` ngay lập tức!
+Nếu ứng dụng C# phó mặc hoàn toàn việc tạo Queue cho `definitions.json`, khi chạy `dotnet test` với container `rabbitmq:4.1-management-alpine` nguyên bản (xem [IntegrationEventConsumerTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/IntegrationEventConsumerTests.cs)), Queue sẽ chưa tồn tại và ứng dụng văng lỗi `NOT_FOUND - no queue` ngay lập tức!
 
-Do đó, trong [IntegrationEventConsumerHost.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L51-L54) và [RabbitMqSmokeBus.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs#L44-L62), ngay khi một Consumer khởi động, nó gọi `EnsureConsumerAsync`:
+Do đó, trong [IntegrationEventConsumerHost.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L51-L54) và [RabbitMqSmokeBus.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/RabbitMqSmokeBus.cs#L44-L62), ngay khi một Consumer khởi động, nó gọi `EnsureConsumerAsync`:
 
 ```csharp
 public async Task EnsureConsumerAsync(string queue, IReadOnlyList<string> routingKeys, CancellationToken cancellationToken)
@@ -497,7 +497,7 @@ Trong giao thức AMQP, các lệnh `ExchangeDeclareAsync`, `QueueDeclareAsync` 
 
 ### 3.4. Bảng Hằng Số `Topology` & Bộ Ánh Xạ `OutboxRouting.cs`
 
-Toàn bộ tên Exchange, Queue và 18 Routing Keys cốt lõi được định nghĩa tập trung tại lớp tĩnh `Topology` trong [EventMessage.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/EventMessage.cs#L62-L92) và được ánh xạ từ `EventType` sang `RoutingKey` tại [OutboxRouting.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRouting.cs):
+Toàn bộ tên Exchange, Queue và 18 Routing Keys cốt lõi được định nghĩa tập trung tại lớp tĩnh `Topology` trong [EventMessage.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/EventMessage.cs#L62-L92) và được ánh xạ từ `EventType` sang `RoutingKey` tại [OutboxRouting.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRouting.cs):
 
 ```csharp
 namespace BusTicketPlatform.BuildingBlocks.Messaging;
@@ -537,7 +537,7 @@ public static class OutboxRouting
 
 ### 3.5. Ma Trận Định Tuyến Đầy Đủ Toàn Bộ 21 Kênh Sự Kiện & Mệnh Lệnh Của Hệ Thống
 
-Bảng dưới đây tổng hợp đối chiếu 100% giữa hợp đồng [platform-mvp.asyncapi.yaml](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/contracts/asyncapi/platform-mvp.asyncapi.yaml), tệp hạ tầng [definitions.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/infra/rabbitmq/definitions.json), bộ định tuyến [OutboxRouting.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRouting.cs) và các Event Handlers C# thực thi tại cả 6 Microservices:
+Bảng dưới đây tổng hợp đối chiếu 100% giữa hợp đồng [platform-mvp.asyncapi.yaml](../../contracts/asyncapi/platform-mvp.asyncapi.yaml), tệp hạ tầng [definitions.json](../../../src/infra/rabbitmq/definitions.json), bộ định tuyến [OutboxRouting.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/OutboxRouting.cs) và các Event Handlers C# thực thi tại cả 6 Microservices:
 
 | # | Message Type (`EventType` / `CommandType`) | Routing Key (`v1`) | Exchange | Producer thực tế trong C# (hoặc Contract) | Queue(s) nhận bản sao tin nhắn | Consumer Handler C# xử lý thực tế & Tác động nghiệp vụ |
 |---:|---|---|---|---|---|---|
@@ -551,12 +551,12 @@ Bảng dưới đây tổng hợp đối chiếu 100% giữa hợp đồng [plat
 | 8 | `SeatHoldExpired` | `booking.seat-hold.expired.v1` | `platform.events` | **Booking** (Đặc tả trong AsyncAPI & Schema) | *(Xử lý nội bộ qua `ExpireHoldsAsync`)* | Trong MVP, Booking dùng cơ chế Lazy Expiration ngay trên PostgreSQL trước mỗi truy vấn đọc/ghi. |
 | 9 | `BookingCreated` | `booking.booking.created.v1` | `platform.events` | **Booking**: `BookingEvents.BookingCreatedAsync` (gọi từ `BookingService.CreateBookingAsync`) | 1. `payment.refund-requests.q`<br/>2. `notification.integration-events.q`<br/>3. `reporting.integration-events.q` | 1. **Payment**: `PaymentEventHandlers.HandleBookingCreatedAsync` -> Lưu bảng `booking_quotes` (tổng tiền, hạn thanh toán, tỷ lệ hoa hồng) để sẵn sàng tạo giao dịch.<br/>2. **Notification**: Lưu thông báo `"Booking created"`.<br/>3. **Reporting**: `ReportingEventHandlers.HandleAsync` -> Upsert `booking_projections` & `revenue_projections`. |
 | 10 | `BookingPaid` | `booking.booking.paid.v1` | `platform.events` | **Booking**: Ghi trực tiếp vào `outbox_messages` trong transaction của `BookingRepository.ApplyPaidAsync` (hoặc `BookingEvents.BookingPaidAsync`) | 1. `notification.integration-events.q`<br/>2. `reporting.integration-events.q` | 1. **Notification**: Lưu thông báo `"Booking paid"`.<br/>2. **Reporting**: Cập nhật trạng thái đơn `PAID` và tính doanh thu ròng theo múi giờ `Asia/Ho_Chi_Minh`. |
-| 11 | `BookingCancelled` | `booking.booking.cancelled.v1` | `platform.events` | **Booking**: `BookingEvents.BookingCancelledAsync` (gọi từ `BookingService.CancelAsync`) | 1. `payment.refund-requests.q`<br/>2. `notification.integration-events.q`<br/>3. `reporting.integration-events.q` | 1. **Payment**: `HandleRefundRequestAsync` (với `explicitRefund = false`: VNPay Sandbox tự hoàn phần còn lại nếu cần; SePay bỏ qua và chỉ chờ `RefundRequested` tường minh).<br/>2. **Notification**: Thông báo `"Booking cancelled"`.<br/>3. **Reporting**: Cập nhật `CANCELLED` và số đơn hủy. |
+| 11 | `BookingCancelled` | `booking.booking.cancelled.v1` | `platform.events` | **Booking**: `BookingEvents.BookingCancelledAsync` (gọi từ `BookingService.CancelAsync`) | 1. `payment.refund-requests.q`<br/>2. `notification.integration-events.q`<br/>3. `reporting.integration-events.q` | 1. **Payment**: `HandleRefundRequestAsync` (với `explicitRefund = false`: SePay bỏ qua và chỉ chờ `RefundRequested` tường minh).<br/>2. **Notification**: Thông báo `"Booking cancelled"`.<br/>3. **Reporting**: Cập nhật `CANCELLED` và số đơn hủy. |
 | 12 | `TicketIssued` | `booking.ticket.issued.v1` | `platform.events` | **Booking**: Ghi trực tiếp vào `outbox_messages` trong `BookingRepository.ApplyPaidAsync` (cả `PREPAID` lẫn `PAY_LATER`) | `notification.integration-events.q` | `NotificationEventHandlers.HandleAsync` -> Gửi thông báo `"Tickets issued - Your tickets are ready"` cho hành khách. |
 | 13 | `TicketCancelled` | `booking.ticket.cancelled.v1` | `platform.events` | **Booking** (Khai báo trong `OutboxRouting` & AsyncAPI) | *(Dự phòng chi tiết từng vé)* | Trong MVP, thông tin danh sách vé hủy được gộp gọn trong luồng `BookingCancelled`. |
 | 14 | `TicketCheckedIn` / `PassengerCheckedIn` | `booking.ticket.checked-in.v1` | `platform.events` | **Booking** (`OutboxRouting` map `"TicketCheckedIn"`; AsyncAPI đặt tên schema `PassengerCheckedIn`) | *(Dự phòng thống kê tỷ lệ lên xe)* | Phục vụ đối soát hành khách thực tế lên xe (No-show analytics). |
-| 15 | `RefundRequested` | `booking.refund.requested.v1` | `platform.events` | **Booking**: `BookingEvents.RefundRequestedAsync` (khi khách hủy vé có tiền hoàn `preview.Refund > 0` HOẶC bù trừ tiền về trễ `PAYMENT_AFTER_BOOKING_CLOSED`) | `payment.refund-requests.q` | `PaymentEventHandlers.HandleRefundRequestAsync` (`explicitRefund = true`) -> Với VNPay Sandbox: thực thi `TryApplyRefundAsync` + đảo hoa hồng sàn + phát `RefundSucceeded`; với SePay: xếp hàng `QueueSePayRefundAsync` (`status = 'REQUESTED'`) chờ kế toán chuyển khoản hoàn tiền. |
-| 16 | `PaymentSucceeded` | `payment.payment.succeeded.v1` | `platform.events` | **Payment**: `SePayPaymentStore.ApplySePayAsync` (ghi thẳng SQL Outbox trong tx) HOẶC `PaymentEvents.PaymentSucceededAsync` (VNPay webhook) | 1. `booking.payment-events.q`<br/>2. `notification.integration-events.q`<br/>3. `reporting.integration-events.q` | 1. **Booking**: `BookingEventHandlers.HandlePaymentAsync` -> `ApplyPaymentSucceededAsync` chốt đơn `PAID`, sinh vé QR (hoặc phát ngược `RefundRequested` nếu đơn đã hết hạn!).<br/>2. **Notification**: Thông báo `"Payment received"`.<br/>3. **Reporting**: Nhận qua wildcard `payment.payment.*.v1` (ghi Inbox rồi no-op vì doanh thu tính chuẩn từ `BookingFact`). |
+| 15 | `RefundRequested` | `booking.refund.requested.v1` | `platform.events` | **Booking**: `BookingEvents.RefundRequestedAsync` (khi khách hủy vé có tiền hoàn `preview.Refund > 0` HOẶC bù trừ tiền về trễ `PAYMENT_AFTER_BOOKING_CLOSED`) | `payment.refund-requests.q` | `PaymentEventHandlers.HandleRefundRequestAsync` (`explicitRefund = true`) -> SePay xếp hàng hoàn tiền để đối soát. |
+| 16 | `PaymentSucceeded` | `payment.payment.succeeded.v1` | `platform.events` | **Payment**: `SePayPaymentStore.ApplySePayAsync` (ghi thẳng SQL Outbox trong tx) | 1. `booking.payment-events.q`<br/>2. `notification.integration-events.q`<br/>3. `reporting.integration-events.q` | 1. **Booking**: `BookingEventHandlers.HandlePaymentAsync` -> `ApplyPaymentSucceededAsync` chốt đơn `PAID`, sinh vé QR (hoặc phát ngược `RefundRequested` nếu đơn đã hết hạn!).<br/>2. **Notification**: Thông báo `"Payment received"`.<br/>3. **Reporting**: Nhận qua wildcard `payment.payment.*.v1` (ghi Inbox rồi no-op vì doanh thu tính chuẩn từ `BookingFact`). |
 | 17 | `PaymentFailed` | `payment.payment.failed.v1` | `platform.events` | **Payment** (Khai báo trong `OutboxRouting` & AsyncAPI) | 1. `booking.payment-events.q`<br/>2. `reporting.integration-events.q` | Nhận qua wildcard `payment.payment.*.v1` và bỏ qua an toàn (cho phép khách tạo lệnh thanh toán lại miễn là `SeatHold`/`Booking` chưa hết hạn 10 phút!). |
 | 18 | `RefundSucceeded` | `payment.refund.succeeded.v1` | `platform.events` | **Payment**: `PaymentEvents.RefundSucceededAsync` (sau khi `TryApplyRefundAsync` thành công) | 1. `booking.payment-events.q`<br/>2. `reporting.integration-events.q` | 1. **Booking**: Nhận qua wildcard `payment.refund.*.v1` (ghi Inbox dedupe).<br/>2. **Reporting**: `ReportingEventHandlers.HandleAsync` -> `ReportingService.IngestRefundAsync` cộng dồn `refunded_amount` và trừ lùi `net_revenue` trên báo cáo! |
 | 19 | `RefundFailed` | `payment.refund.failed.v1` | `platform.events` | **Payment** (Khai báo trong `OutboxRouting` & AsyncAPI) | 1. `booking.payment-events.q`<br/>2. `reporting.integration-events.q` | Dự phòng cảnh báo vận hành khi cổng thanh toán từ chối lệnh hoàn tiền tự động. |
@@ -571,7 +571,7 @@ Trong kiến trúc Microservices, nếu mỗi lập trình viên tự bịa ra m
 
 ### 4.1. Bản ghi C# `EventMessage` và Bộ Tiện Ích `EventPayload`
 
-Hãy đọc toàn bộ nửa đầu tệp [EventMessage.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/EventMessage.cs#L1-L60):
+Hãy đọc toàn bộ nửa đầu tệp [EventMessage.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/EventMessage.cs#L1-L60):
 
 ```csharp
 using System.Text.Json;
@@ -638,7 +638,7 @@ public static class EventPayload
 
 ### 4.2. Đối chiếu Từng Trường C# `EventMessage` với `platform-message.schema.json` và AMQP `BasicProperties`
 
-Khi `RabbitMqSmokeBus.PublishAsync` gửi một `EventMessage` lên mạng, thông tin được đặt ở **hai lớp**: lớp ngoài cùng là **AMQP Frame Headers (`BasicProperties`)** để Broker và công cụ giám sát đọc nhanh không cần giải nén JSON, và lớp bên trong là **JSON Body** tuân thủ nghiêm ngặt [platform-message.schema.json](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/contracts/schemas/platform-message.schema.json#L31-L48):
+Khi `RabbitMqSmokeBus.PublishAsync` gửi một `EventMessage` lên mạng, thông tin được đặt ở **hai lớp**: lớp ngoài cùng là **AMQP Frame Headers (`BasicProperties`)** để Broker và công cụ giám sát đọc nhanh không cần giải nén JSON, và lớp bên trong là **JSON Body** tuân thủ nghiêm ngặt [platform-message.schema.json](../../contracts/schemas/platform-message.schema.json#L31-L48):
 
 | Trường trong C# `EventMessage` | Tên thuộc tính JSON (`camelCase`) | Ràng buộc trong `platform-message.schema.json` | Ánh xạ sang AMQP `BasicProperties` (`RabbitMqSmokeBus.cs`) | Ý nghĩa kỹ thuật cốt lõi trong Hệ thống Phân tán |
 |---|---|---|---|---|
@@ -660,7 +660,7 @@ Khi `RabbitMqSmokeBus.PublishAsync` gửi một `EventMessage` lên mạng, thô
 
 ### 4.3. Bằng chứng Kiểm thử Hợp đồng Tự động bằng `JsonSchema.Net`
 
-Để đảm bảo code C# không bao giờ phát ra gói tin lệch khỏi tài liệu thiết kế `platform-message.schema.json` (tránh tình trạng "tài liệu một đằng, code chạy một nẻo"), bài kiểm thử tích hợp [MessagingSmokeTests.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L157-L163) kéo thẳng mảng byte thực tế nhận từ container RabbitMQ đem chấm điểm với tệp JSON Schema gốc:
+Để đảm bảo code C# không bao giờ phát ra gói tin lệch khỏi tài liệu thiết kế `platform-message.schema.json` (tránh tình trạng "tài liệu một đằng, code chạy một nẻo"), bài kiểm thử tích hợp [MessagingSmokeTests.cs](../../../src/tests/messaging/BusTicketPlatform.Messaging.IntegrationTests/MessagingSmokeTests.cs#L157-L163) kéo thẳng mảng byte thực tế nhận từ container RabbitMQ đem chấm điểm với tệp JSON Schema gốc:
 
 ```csharp
 private static void AssertValidEnvelope(ReadOnlyMemory<byte> body)
@@ -679,13 +679,13 @@ Nhờ cấu hình `DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`
 ## 5. Câu Hỏi Vấn Đáp Thực Chiến Trước Hội Đồng (Q&A Bài 01)
 
 ### Câu 1: *"Tại sao Exchange `platform.events` không đặt tên là `platform.events.v1` mà lại nhét `.v1` vào cuối từng Routing Key?"*
-- **Trả lời**: Nếu nhét version vào tên Exchange (`platform.events.v1`), mỗi khi chỉ có **1 trong 20 sự kiện** cần nâng cấp lên `v2`, nhóm sẽ phải dựng lại Exchange mới hoặc sửa cấu hình kết nối của toàn bộ các Producer/Consumer khác. Đặt tên Exchange bất biến `platform.events` và đưa hậu tố `.v1` vào cuối `Routing Key` (`booking.booking.paid.v1`) kết hợp trường `"version": 1` trong Envelope cho phép nâng cấp từng loại sự kiện hoàn toàn độc lập: Producer có thể phát song song `.v1` và `.v2` trên cùng một Exchange trong giai đoạn chuyển giao mà không ảnh hưởng các dịch vụ còn lại ([02-01-06-message-broker.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/system-design/02-01-system-architecture/02-01-06-message-broker.md#L19)).
+- **Trả lời**: Nếu nhét version vào tên Exchange (`platform.events.v1`), mỗi khi chỉ có **1 trong 20 sự kiện** cần nâng cấp lên `v2`, nhóm sẽ phải dựng lại Exchange mới hoặc sửa cấu hình kết nối của toàn bộ các Producer/Consumer khác. Đặt tên Exchange bất biến `platform.events` và đưa hậu tố `.v1` vào cuối `Routing Key` (`booking.booking.paid.v1`) kết hợp trường `"version": 1` trong Envelope cho phép nâng cấp từng loại sự kiện hoàn toàn độc lập: Producer có thể phát song song `.v1` và `.v2` trên cùng một Exchange trong giai đoạn chuyển giao mà không ảnh hưởng các dịch vụ còn lại ([02-01-06-message-broker.md](../../system-design/02-01-system-architecture/02-01-06-message-broker.md#L19)).
 
 ### Câu 2: *"Khi một sự kiện `BookingCreated` được phát ra, có mấy bản sao tin nhắn nằm trong RabbitMQ? Nếu `Reporting Service` bị tắt mất 1 tiếng thì `Payment Service` có bị nghẽn không?"*
 - **Trả lời**: Khi `BookingCreated` (`booking.booking.created.v1`) đi vào `platform.events`, Exchange đối chiếu bảng Binding và nhân bản thành **3 bản sao độc lập** bỏ vào 3 hàng đợi riêng biệt: `payment.refund-requests.q`, `notification.integration-events.q`, và `reporting.integration-events.q`. Nếu `Reporting Service` bị tắt 1 tiếng, chỉ có hàng đợi `reporting.integration-events.q` tích lũy tin nhắn trên đĩa; `Payment Service` đọc trên hàng đợi riêng `payment.refund-requests.q` nên rút tin nhắn xử lý dưới 5ms bình thường, không bị ảnh hưởng dù chỉ 1%.
 
 ### Câu 3: *"Giả sử lập trình viên sửa code `NotificationEventHandlers` bị bug chia cho 0 (`DivideByZeroException`) khi đọc tin nhắn. Tin nhắn đó đi về đâu? Có làm treo RabbitMQ không?"*
-- **Trả lời**: Không bao giờ treo RabbitMQ! Trong `IntegrationEventConsumerHost.PumpAsync` ([IntegrationEventConsumerHost.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L89-L93)), khối `catch` bắt ngoại lệ, ghi log lỗi kèm loại sự kiện và gọi `bus.RejectAsync(delivered.Value.DeliveryTag, requeue: false, stoppingToken)`. Vì `requeue: false` và hàng đợi `notification.integration-events.q` có gắn `"x-dead-letter-exchange": "platform.dlx"`, RabbitMQ lập tức chuyển phát gói tin đó qua `platform.dlx` (khớp wildcard `#`) vào kho cách ly `booking.trip-events.dlq`. Luồng tiêu thụ các tin nhắn kế tiếp tiếp tục chạy thông suốt.
+- **Trả lời**: Không bao giờ treo RabbitMQ! Trong `IntegrationEventConsumerHost.PumpAsync` ([IntegrationEventConsumerHost.cs](../../../src/building-blocks/BusTicketPlatform.BuildingBlocks.Messaging/IntegrationEventConsumerHost.cs#L89-L93)), khối `catch` bắt ngoại lệ, ghi log lỗi kèm loại sự kiện và gọi `bus.RejectAsync(delivered.Value.DeliveryTag, requeue: false, stoppingToken)`. Vì `requeue: false` và hàng đợi `notification.integration-events.q` có gắn `"x-dead-letter-exchange": "platform.dlx"`, RabbitMQ lập tức chuyển phát gói tin đó qua `platform.dlx` (khớp wildcard `#`) vào kho cách ly `booking.trip-events.dlq`. Luồng tiêu thụ các tin nhắn kế tiếp tiếp tục chạy thông suốt.
 
 ### Câu 4: *"Sự khác nhau giữa `CorrelationId` và `EventId` trong `EventMessage` là gì?"*
 - **Trả lời**:
@@ -694,4 +694,4 @@ Nhờ cấu hình `DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull`
 
 ---
 
-> **Bước tiếp theo**: Bây giờ chúng ta đã hiểu cách RabbitMQ phân loại và vận chuyển thư. Nhưng một câu hỏi sinh tử xuất hiện: **Làm sao đảm bảo khi `Payment Service` lưu lệnh `UPDATE payments SET status = 'SUCCEEDED'` vào PostgreSQL, tin nhắn `PaymentSucceeded` chắc chắn 100% cũng được gửi lên RabbitMQ dù máy chủ sập nguồn ngay mili-giây kế tiếp?** Hãy bước sang [Bài 02: Bài Toán Ghi Kép (Dual-Write) & Cơ Chế Transactional Outbox / Idempotent Inbox](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/cam-nang-thuyet-trinh-toan-dien/06-rabbitmq-outbox-inbox-va-saga/02-bai-toan-dual-write-va-transactional-outbox-inbox.md)!
+> **Bước tiếp theo**: Bây giờ chúng ta đã hiểu cách RabbitMQ phân loại và vận chuyển thư. Nhưng một câu hỏi sinh tử xuất hiện: **Làm sao đảm bảo khi `Payment Service` lưu lệnh `UPDATE payments SET status = 'SUCCEEDED'` vào PostgreSQL, tin nhắn `PaymentSucceeded` chắc chắn 100% cũng được gửi lên RabbitMQ dù máy chủ sập nguồn ngay mili-giây kế tiếp?** Hãy bước sang [Bài 02: Bài Toán Ghi Kép (Dual-Write) & Cơ Chế Transactional Outbox / Idempotent Inbox](02-bai-toan-dual-write-va-transactional-outbox-inbox.md)!

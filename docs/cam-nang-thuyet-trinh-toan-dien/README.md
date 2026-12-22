@@ -1,6 +1,6 @@
 # Cẩm Nang Kiến Trúc & Kỹ Thuật Dự Án PBL6 — BLUE Bus Ticket Platform
 
-Luồng checkout web và demo hiện tại dùng **SePay Sandbox**. Các đoạn về VNPay mô tả mã tương thích cũ, thiết kế lịch sử hoặc phần mobile chưa chuyển sang SePay. [Hướng dẫn chạy SePay](../implementation/sepay-integration.md).
+Web và mobile dùng SePay. [Hướng dẫn chạy SePay Sandbox](../implementation/sepay-integration.md).
 
 Bộ tài liệu này được chia thành **2 cấp độ rõ ràng** để bạn chọn đúng mức độ chi tiết mình cần:
 
@@ -13,7 +13,7 @@ Bộ tài liệu này được chia thành **2 cấp độ rõ ràng** để b�
 Thư mục: [`./00-trong-tam-ky-thuat-vua-du-de-thuyet-trinh/`](./00-trong-tam-ky-thuat-vua-du-de-thuyet-trinh/)
 
 1. **[`01-cau-truc-du-an-clean-architecture-va-building-blocks.md`](./00-trong-tam-ky-thuat-vua-du-de-thuyet-trinh/01-cau-truc-du-an-clean-architecture-va-building-blocks.md)**
-   - Cấu trúc `workspace/src/`, vai trò 4 tầng Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), khóa ranh giới bằng `NetArchTest`, và 3 cơ chế dùng chung trong `BuildingBlocks` (`Result<T>`, `ErrorEnvelope`, `X-Correlation-Id`, `Idempotency-Key`).
+   - Cấu trúc `src/`, vai trò 4 tầng Clean Architecture (`Domain`, `Application`, `Infrastructure`, `Api`), khóa ranh giới bằng `NetArchTest`, và 3 cơ chế dùng chung trong `BuildingBlocks` (`Result<T>`, `ErrorEnvelope`, `X-Correlation-Id`, `Idempotency-Key`).
 2. **[`02-api-gateway-yarp-dinh-tuyen-va-bao-ve-he-thong.md`](./00-trong-tam-ky-thuat-vua-du-de-thuyet-trinh/02-api-gateway-yarp-dinh-tuyen-va-bao-ve-he-thong.md)**
    - Tại sao dùng **YARP (`:5080`)**, cấu hình 6 `Clusters` & `Routes`, mẹo dùng trọng số ưu tiên `Order (-30, -20, 0, 10)` để gọt chung đường dẫn `/api/v1/trips` về cả `Booking` lẫn `Transport`, chặn lộ `/internal/*`, xử lý CORS và gom Health/Swagger.
 3. **[`03-bao-mat-identity-jwt-refresh-token-rbac-va-hmac.md`](./00-trong-tam-ky-thuat-vua-du-de-thuyet-trinh/03-bao-mat-identity-jwt-refresh-token-rbac-va-hmac.md)**

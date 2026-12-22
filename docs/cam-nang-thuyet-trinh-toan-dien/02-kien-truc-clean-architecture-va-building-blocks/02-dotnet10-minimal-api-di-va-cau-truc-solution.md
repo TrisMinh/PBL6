@@ -1,12 +1,12 @@
 # Chương 02.2: .NET 10, Minimal APIs, Dependency Injection & Quản Trị Solution Cấp Doanh Nghiệp
 
-> **Mục tiêu của chương này**: Đưa người đọc từ góc nhìn tổng thể của toàn bộ kho mã nguồn `workspace/BusTicketPlatform.sln` (38 projects C#) đi sâu vào cách dự án chuẩn hóa môi trường biên dịch **.NET 10** không lệch một bản vá nào giữa các máy lập trình viên, tại sao dự án chọn **Minimal APIs** thay vì **MVC Controllers** truyền thống, cơ chế hoạt động thực sự của **Dependency Injection (DI)** và tiến trình chạy ngầm (`BackgroundService`), cho tới bộ **Health Checks** chuẩn đám mây Kubernetes/Docker (`/live`, `/ready`, `/startup`, `/health`).
+> **Mục tiêu của chương này**: Đưa người đọc từ góc nhìn tổng thể của toàn bộ kho mã nguồn `BusTicketPlatform.sln` (38 projects C#) đi sâu vào cách dự án chuẩn hóa môi trường biên dịch **.NET 10** không lệch một bản vá nào giữa các máy lập trình viên, tại sao dự án chọn **Minimal APIs** thay vì **MVC Controllers** truyền thống, cơ chế hoạt động thực sự của **Dependency Injection (DI)** và tiến trình chạy ngầm (`BackgroundService`), cho tới bộ **Health Checks** chuẩn đám mây Kubernetes/Docker (`/live`, `/ready`, `/startup`, `/health`).
 
 ---
 
 ## 1. Giải phẫu Cấu trúc Solution & Hệ thống Quản trị Build Tập trung
 
-Khi mở thư mục `workspace/`, trước khi đi vào bất kỳ dòng code C# nào trong `src/`, bạn sẽ bắt gặp **4 tệp cấu hình gốc** đóng vai trò "Hiến pháp biên dịch" của toàn bộ nền tảng:
+Khi mở thư mục gốc, trước khi đi vào bất kỳ dòng code C# nào trong `src/`, bạn sẽ bắt gặp **4 tệp cấu hình gốc** đóng vai trò "Hiến pháp biên dịch" của toàn bộ nền tảng:
 1. `BusTicketPlatform.sln`
 2. `global.json`
 3. `Directory.Build.props`
@@ -18,7 +18,7 @@ Nhiều sinh viên khi làm đồ án thường tạo từng project rời rạc
 
 ### 1.1. Bản đồ toàn cảnh `BusTicketPlatform.sln` — 38 Projects được phân vùng khoa học
 
-Trong tệp `workspace/BusTicketPlatform.sln`, MSBuild sử dụng các **Solution Folders** (GUID loại `{2150E333-8FDC-42A3-9474-1A3956D46DE8}`) kết hợp với bảng ánh xạ cha-con `GlobalSection(NestedProjects)` để quy hoạch **38 C# Projects (`.csproj`)** thành 4 phân khu rõ rệt dưới gốc `src`:
+Trong tệp `BusTicketPlatform.sln`, MSBuild sử dụng các **Solution Folders** (GUID loại `{2150E333-8FDC-42A3-9474-1A3956D46DE8}`) kết hợp với bảng ánh xạ cha-con `GlobalSection(NestedProjects)` để quy hoạch **38 C# Projects (`.csproj`)** thành 4 phân khu rõ rệt dưới gốc `src`:
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ flowchart LR
 
 ### 1.2. Tệp `global.json` — Khóa chặt phiên bản bộ công cụ biên dịch (.NET SDK Pinning)
 
-Nội dung toàn bộ tệp `workspace/global.json`:
+Nội dung toàn bộ tệp `global.json`:
 
 ```json
 {
@@ -81,7 +81,7 @@ Nếu không có `global.json`, máy thành viên A cài SDK `10.0.100`, máy th
 
 MSBuild có một cơ chế kỳ diệu: mỗi khi biên dịch bất kỳ tệp `.csproj` nào, nó sẽ tự động đi ngược lên các thư mục cha để tìm tệp tên là **`Directory.Build.props`** và nạp các thiết lập trong đó **trước khi** đọc nội dung `.csproj`. Nhờ đó, bạn không phải lặp lại 15 dòng cấu hình giống hệt nhau trong cả 38 file `.csproj`!
 
-Hãy đọc từng dòng của tệp `workspace/Directory.Build.props`:
+Hãy đọc từng dòng của tệp `Directory.Build.props`:
 
 ```xml
 <Project>
@@ -125,7 +125,7 @@ Bảng giải nghĩa từng "chốt chặn kỹ thuật" trong tệp này:
 
 Trong cách làm cũ, mỗi project tự ghi `<PackageReference Include="Npgsql" Version="10.0.0" />`. Khi có 6 tầng `Infrastructure` cùng dùng `Npgsql`, nếu ai đó nâng cấp ở `Booking` lên `10.0.2` mà quên 5 service còn lại, toàn hệ thống lâm vào cảnh **"Diamond Dependency Hell"** (xung đột phiên bản thư viện).
 
-Với **Central Package Management (CPM)** trong `workspace/Directory.Packages.props`, toàn bộ 27 gói NuGet của toàn hệ thống được quản lý tại một bảng duy nhất:
+Với **Central Package Management (CPM)** trong `Directory.Packages.props`, toàn bộ 27 gói NuGet của toàn hệ thống được quản lý tại một bảng duy nhất:
 
 ```xml
 <Project>
@@ -194,7 +194,7 @@ Từ .NET 6 và hoàn thiện vượt bậc ở **.NET 10**, Microsoft giới th
 
 ### 2.2. Giải phẫu cách Minimal API vận hành trong `BookingEndpoints.cs` và `IdentityEndpoints.cs`
 
-Hãy nhìn vào mã nguồn thực tế trong `workspace/src/services/identity/BusTicketPlatform.Identity.Api/IdentityEndpoints.cs` và `workspace/src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs` để nắm trọn 4 kỹ thuật cốt lõi của Minimal APIs:
+Hãy nhìn vào mã nguồn thực tế trong `src/services/identity/BusTicketPlatform.Identity.Api/IdentityEndpoints.cs` và `src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs` để nắm trọn 4 kỹ thuật cốt lõi của Minimal APIs:
 
 #### Kỹ thuật 1: Phân cấp đường dẫn và Áp chính sách hàng loạt bằng `MapGroup`
 Trong `IdentityEndpoints.cs`:

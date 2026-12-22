@@ -1,11 +1,11 @@
 # 04 — Hạ tầng, database và messaging
 
-> Phần scaffold frontend trong tài liệu này là lịch sử. Bộ `infra/docker/web.Dockerfile`, `web-package.json`, `nginx-web.conf` đã được bỏ. Cấu hình hiện tại dùng `workspace/src/apps/web/Dockerfile` cho cả ba cổng. Dùng [hướng dẫn setup hiện tại](../../workspace/src/data-backup/README.md) khi clone hoặc rebuild dự án.
+> Phần scaffold frontend trong tài liệu này là lịch sử. Bộ `infra/docker/web.Dockerfile`, `web-package.json`, `nginx-web.conf` đã được bỏ. Cấu hình hiện tại dùng `src/apps/web/Dockerfile` cho cả ba cổng. Dùng [hướng dẫn setup hiện tại](../../src/data-backup/README.md) khi clone hoặc rebuild dự án.
 
 ## 1. Tạo cấu trúc
 
 ```text
-workspace/src/infra/
+src/infra/
 ├─ docker-compose.yml
 ├─ docker-compose.apps.yml
 ├─ README.md
@@ -119,7 +119,7 @@ Quy tắc:
 ## 6. Kiểm tra compose trước khi chạy
 
 ```powershell
-Set-Location workspace/src/infra
+Set-Location src/infra
 docker compose config
 docker compose up -d --wait
 docker compose ps

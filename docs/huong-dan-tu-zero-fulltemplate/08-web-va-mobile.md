@@ -126,7 +126,7 @@ Không đưa signing key, database password hoặc RabbitMQ credential vào Vite
 ## Checkpoint 08
 
 ```powershell
-Set-Location workspace
+# Chạy từ thư mục gốc
 npm install
 npm run build:web
 npm run dev:customer

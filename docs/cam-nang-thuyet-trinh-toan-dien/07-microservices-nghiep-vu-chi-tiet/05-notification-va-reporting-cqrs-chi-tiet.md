@@ -22,7 +22,7 @@
 ### 1.2. Cây thư mục đầy đủ của 4 Project con
 
 ```text
-workspace/src/services/notification/
+src/services/notification/
 ├── BusTicketPlatform.Notification.Api/                 # Tầng Giao vận HTTP
 │   ├── Program.cs                                      # Cấu hình DI, PlatformJwt, RateLimiter (30/phút), định tuyến 5 HTTP Endpoints
 │   ├── CustomerRequests.cs                             # Xử lý biểu mẫu Hỗ trợ (BLUE-SUP-*) và Đối tác Nhà xe (BLUE-NX-*)
@@ -53,7 +53,7 @@ workspace/src/services/notification/
 
 ## 2. Sơ Đồ ERD & Đối Chiếu Schema SQL vs Thực Tế Vận Hành MVP (`notification` DB)
 
-Cơ sở dữ liệu `notification` gồm **4 bảng nghiệp vụ** (khởi tạo từ [001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/notification/001_initial.sql) và [002_customer_requests.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/notification/002_customer_requests.sql)) cùng **5 bảng hạ tầng tích hợp**.
+Cơ sở dữ liệu `notification` gồm **4 bảng nghiệp vụ** (khởi tạo từ [001_initial.sql](../../database/notification/001_initial.sql) và [002_customer_requests.sql](../../database/notification/002_customer_requests.sql)) cùng **5 bảng hạ tầng tích hợp**.
 
 ```mermaid
 erDiagram
@@ -115,7 +115,7 @@ erDiagram
 >    - Bảng **`notifications`**: Hứng toàn bộ 6 luồng sự kiện từ RabbitMQ, phục vụ chuông thông báo trên Header Web/Mobile.
 >    - Bảng **`customer_requests`**: Lưu toàn bộ phiếu yêu cầu hỗ trợ khách hàng và đăng ký mở gian hàng đối tác nhà xe.
 > 2. **Hai bảng đã dựng sẵn Schema chuẩn mực cho giai đoạn sau MVP (`templates` & `delivery_attempts`)**:
->    - Trong code hiện tại, [NotificationEventHandlers.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/notification/BusTicketPlatform.Notification.Infrastructure/NotificationEventHandlers.cs#L19-L28) biên dịch tiêu đề và nội dung thông báo trực tiếp bằng biểu thức `switch` gọn nhẹ trong C#, chưa đọc mẫu động từ bảng `templates` và chưa chạy background worker gửi email hàng loạt qua bảng `delivery_attempts` (các email khẩn cấp mang tính bảo mật như OTP đăng ký/quên mật khẩu đã được `ChallengeNotifier` của `Identity Service` gửi trực tiếp qua SMTP/Mailpit). Việc tạo sẵn `templates` (có Partial Unique Index đảm bảo chỉ 1 version đang `active`) và `delivery_attempts` giúp hệ thống sẵn sàng nâng cấp lên đa kênh Email/Push mà không cần migration phá vỡ cấu trúc bảng!
+>    - Trong code hiện tại, [NotificationEventHandlers.cs](../../../src/services/notification/BusTicketPlatform.Notification.Infrastructure/NotificationEventHandlers.cs#L19-L28) biên dịch tiêu đề và nội dung thông báo trực tiếp bằng biểu thức `switch` gọn nhẹ trong C#, chưa đọc mẫu động từ bảng `templates` và chưa chạy background worker gửi email hàng loạt qua bảng `delivery_attempts` (các email khẩn cấp mang tính bảo mật như OTP đăng ký/quên mật khẩu đã được `ChallengeNotifier` của `Identity Service` gửi trực tiếp qua SMTP/Mailpit). Việc tạo sẵn `templates` (có Partial Unique Index đảm bảo chỉ 1 version đang `active`) và `delivery_attempts` giúp hệ thống sẵn sàng nâng cấp lên đa kênh Email/Push mà không cần migration phá vỡ cấu trúc bảng!
 
 ---
 
@@ -148,7 +148,7 @@ Vì RabbitMQ vận hành theo ngữ nghĩa **At-Least-Once Delivery** (một s�
 
 ### 3.3. Tại sao dùng Keyset Cursor Pagination (`created_at < @cursor`) thay vì `OFFSET / LIMIT`?
 
-Hãy nhìn câu truy vấn phân trang tại [NotificationRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/notification/BusTicketPlatform.Notification.Infrastructure/Persistence/NotificationRepository.cs#L33-L50):
+Hãy nhìn câu truy vấn phân trang tại [NotificationRepository.cs](../../../src/services/notification/BusTicketPlatform.Notification.Infrastructure/Persistence/NotificationRepository.cs#L33-L50):
 
 ```sql
 SELECT id, notification_type, title, body, source_reference, read_at IS NOT NULL, created_at
@@ -223,7 +223,7 @@ flowchart LR
 ### 5.1. Cây thư mục đầy đủ của 4 Project con
 
 ```text
-workspace/src/services/reporting/
+src/services/reporting/
 ├── BusTicketPlatform.Reporting.Api/                    # Tầng Giao vận HTTP
 │   ├── Program.cs                                      # Định nghĩa 4 HTTP Endpoints (/reports/revenue, /bookings, /occupancy & /internal/...)
 │   ├── appsettings.json
@@ -334,7 +334,7 @@ Hãy tưởng tượng kịch bản thực tế sau:
 2. Lúc `10:00:01`, khách đổi ý hủy vé ngay hoặc đơn hết hạn -> `Payment` xử lý hoàn tiền xong và bắn `RefundSucceeded (amount = 200.000đ)` đến `Reporting` **trước**! Bảng `booking_projections` ghi nhận `refunded_amount = 200.000`, `status = 'REFUNDED'`.
 3. Lúc `10:00:02`, gói tin `BookingPaid` đến muộn (`refunded_amount = 0`, `status = 'PAID'`) mới đập vào `Reporting`! Nếu viết `ON CONFLICT DO UPDATE SET status = EXCLUDED.status, refunded_amount = EXCLUDED.refunded_amount` ngây thơ, gói tin cũ sẽ **xóa sạch 200.000đ tiền đã hoàn về `0` và kéo ngược đơn đã `REFUNDED` về lại `PAID`**, làm sai lệch hoàn toàn báo cáo tài chính!
 
-Hãy xem cách [ReportingRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/Persistence/ReportingRepository.cs#L43-L80) hóa giải triệt để trong `UpsertBookingAsync`:
+Hãy xem cách [ReportingRepository.cs](../../../src/services/reporting/BusTicketPlatform.Reporting.Infrastructure/Persistence/ReportingRepository.cs#L43-L80) hóa giải triệt để trong `UpsertBookingAsync`:
 
 ```sql
 INSERT INTO booking_projections ( ... )
@@ -389,7 +389,7 @@ Hàm `LEAST(@amount, b.gross_amount - current.old_refunded) AS applied` đảm b
 
 ## 7. Kiến Trúc Mở Rộng Hậu MVP — Power BI Embedded (`ADR-018`)
 
-Theo tài liệu thiết kế chi tiết [03-08-power-bi-analytics/README.md](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/detailed-design/03-08-power-bi-analytics/README.md) (`FR-REPORT-004`, trạng thái `Proposed` cho giai đoạn hậu MVP), toàn bộ `Reporting Service` và `reporting` DB hôm nay được thiết kế có chủ đích để cắm trực tiếp lớp phân tích quản trị **Microsoft Power BI Embedded** mà không làm xáo trộn bất kỳ microservice giao dịch nào:
+Theo tài liệu thiết kế chi tiết [03-08-power-bi-analytics/README.md](../../detailed-design/03-08-power-bi-analytics/README.md) (`FR-REPORT-004`, trạng thái `Proposed` cho giai đoạn hậu MVP), toàn bộ `Reporting Service` và `reporting` DB hôm nay được thiết kế có chủ đích để cắm trực tiếp lớp phân tích quản trị **Microsoft Power BI Embedded** mà không làm xáo trộn bất kỳ microservice giao dịch nào:
 
 ```mermaid
 flowchart LR

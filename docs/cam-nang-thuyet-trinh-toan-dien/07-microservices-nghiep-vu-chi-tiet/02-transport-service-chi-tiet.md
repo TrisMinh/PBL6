@@ -20,10 +20,10 @@
 
 ### 1.2. Cây thư mục đầy đủ của 4 Project con
 
-Mã nguồn đặt tại `workspace/src/services/transport/` gồm 4 project phân tầng rõ rệt:
+Mã nguồn đặt tại `src/services/transport/` gồm 4 project phân tầng rõ rệt:
 
 ```text
-workspace/src/services/transport/
+src/services/transport/
 ├── BusTicketPlatform.Transport.Api/                    # Tầng Giao vận HTTP (Minimal APIs, RBAC & Tenant Context)
 │   ├── Program.cs                                      # Khởi tạo DI, PlatformJwt, HealthChecks, đăng ký 3 cụm Endpoints
 │   ├── TransportEndpoints.cs                           # 30 HTTP Endpoints cốt lõi: Search, Explore, Admin Orgs, Operator Fleet/Route/Trip, Driver
@@ -59,7 +59,7 @@ workspace/src/services/transport/
 
 ## 2. Thiết Kế Cơ Sở Dữ Liệu & Sơ Đồ ERD (`transport` DB)
 
-Hệ cơ sở dữ liệu `transport` gồm **11 bảng nghiệp vụ** (9 bảng vận tải cốt lõi trong [001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql) + 2 bảng siêu dữ liệu/tệp đính kèm trong [002_operator_metadata.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/002_operator_metadata.sql)) cùng **5 bảng hạ tầng tích hợp** (`schema_migrations`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
+Hệ cơ sở dữ liệu `transport` gồm **11 bảng nghiệp vụ** (9 bảng vận tải cốt lõi trong [001_initial.sql](../../database/transport/001_initial.sql) + 2 bảng siêu dữ liệu/tệp đính kèm trong [002_operator_metadata.sql](../../database/transport/002_operator_metadata.sql)) cùng **5 bảng hạ tầng tích hợp** (`schema_migrations`, `outbox_messages`, `inbox_messages`, `idempotency_records`, `audit_logs`).
 
 ### 2.1. Sơ đồ Thực thể — Liên kết (Mermaid ERD) của 11 bảng nghiệp vụ
 
@@ -224,7 +224,7 @@ erDiagram
 ### 2.2. Những Ràng Buộc Vật Lý Cấp Cao Nhất Trong DB `transport`
 
 1. **Extension `btree_gist` và Cặp Ràng Buộc Loại Trừ Không-Thời Gian (`EXCLUDE USING gist`)**:
-   Đây là điểm sáng kỹ thuật bậc thầy trong [001_initial.sql](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/docs/database/transport/001_initial.sql#L190-L219). Nếu chỉ kiểm tra trùng lịch bằng lệnh `SELECT` trong C#, hai điều độ viên bấm mở bán cùng lúc 2 chuyến dùng chung 1 chiếc xe sẽ lọt qua (lỗi *Time-of-Check to Time-of-Use / Read Skew*). PostgreSQL chặn đứng hoàn toàn ở tầng vật lý bằng toán tử giao nhau khoảng thời gian `&&` trên kiểu `tstzrange`:
+   Đây là điểm sáng kỹ thuật bậc thầy trong [001_initial.sql](../../database/transport/001_initial.sql#L190-L219). Nếu chỉ kiểm tra trùng lịch bằng lệnh `SELECT` trong C#, hai điều độ viên bấm mở bán cùng lúc 2 chuyến dùng chung 1 chiếc xe sẽ lọt qua (lỗi *Time-of-Check to Time-of-Use / Read Skew*). PostgreSQL chặn đứng hoàn toàn ở tầng vật lý bằng toán tử giao nhau khoảng thời gian `&&` trên kiểu `tstzrange`:
    - **Chống phân thân Xe khách (`ex_bus_schedule`)**:
      ```sql
      ALTER TABLE trips ADD CONSTRAINT ex_bus_schedule
@@ -237,7 +237,7 @@ erDiagram
        EXCLUDE USING gist (driver_profile_id WITH =, assignment_window WITH &&)
        WHERE (active = true);
      ```
-   - Trong [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L889-L890), `operating_window` và `assignment_window` luôn được cộng khoảng đệm an toàn **1 giờ trước giờ khởi hành** và **1 giờ sau giờ đến** (`[departure_at - 1h, arrival_at + 1h)`), đảm bảo xe và tài xế có thời gian quay đầu/nghỉ ngơi tối thiểu giữa hai chuyến!
+   - Trong [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L889-L890), `operating_window` và `assignment_window` luôn được cộng khoảng đệm an toàn **1 giờ trước giờ khởi hành** và **1 giờ sau giờ đến** (`[departure_at - 1h, arrival_at + 1h)`), đảm bảo xe và tài xế có thời gian quay đầu/nghỉ ngơi tối thiểu giữa hai chuyến!
    - Khi chuyến còn là bản nháp (`DRAFT`), `trips.status = 'DRAFT'` và `driver_assignments.active = false` nên điều độ viên thoải mái nháp nhiều phương án lịch chạy. Chỉ khi bấm **Publish**, cả hai điều kiện `WHERE` mới bật sáng và nếu trùng lịch, PostgreSQL ném mã lỗi `SqlState = 23P01` được bắt gọn thành `409 SCHEDULE_CONFLICT`!
 
 2. **Covering Partial Index theo Múi Giờ Việt Nam (`ix_trips_public_search`)**:
@@ -251,8 +251,8 @@ erDiagram
 
 3. **Hai bảng mở rộng linh hoạt (`operator_resource_metadata` & `operator_driver_files`)**:
    - Thay vì phải sửa schema bảng `organizations`, `buses`, `routes`, `driver_profiles` mỗi khi giao diện cổng Nhà xe / Admin bổ sung trường hiển thị mới, bảng `operator_resource_metadata` dùng khóa chính tổ hợp `(organization_id, resource_kind, resource_id)` lưu tài liệu `JSONB` tối đa **128 KB**:
-     - Với `resource_kind = 'organization'`: [AdminOrganizationProfiles.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Api/AdminOrganizationProfiles.cs#L34-L36) lưu hồ sơ pháp lý doanh nghiệp gồm **Tên pháp nhân (`legalName`), Mã số thuế (`taxId`), Địa chỉ trụ sở (`address`), Người đại diện liên hệ (`contactName`)** và nối JSON không ghi đè mất trường cũ bằng toán tử PostgreSQL `data = operator_resource_metadata.data || EXCLUDED.data`.
-     - Với `resource_kind IN ('buses', 'routes', 'drivers')`: [TransportOperatorMetadata.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Api/TransportOperatorMetadata.cs#L32-L42) lưu danh sách URL/base64 ảnh nội thất xe, ảnh bìa chuyến/tuyến đường, ghi chú bảo dưỡng và tham chiếu ID tệp bằng lái tài xế. Câu lệnh `INSERT ... SELECT ... WHERE EXISTS(SELECT 1 FROM {table} WHERE id=@id AND organization_id=@org)` đảm bảo nhà xe A tuyệt đối không thể gắn metadata vào ID tài nguyên của nhà xe B!
+     - Với `resource_kind = 'organization'`: [AdminOrganizationProfiles.cs](../../../src/services/transport/BusTicketPlatform.Transport.Api/AdminOrganizationProfiles.cs#L34-L36) lưu hồ sơ pháp lý doanh nghiệp gồm **Tên pháp nhân (`legalName`), Mã số thuế (`taxId`), Địa chỉ trụ sở (`address`), Người đại diện liên hệ (`contactName`)** và nối JSON không ghi đè mất trường cũ bằng toán tử PostgreSQL `data = operator_resource_metadata.data || EXCLUDED.data`.
+     - Với `resource_kind IN ('buses', 'routes', 'drivers')`: [TransportOperatorMetadata.cs](../../../src/services/transport/BusTicketPlatform.Transport.Api/TransportOperatorMetadata.cs#L32-L42) lưu danh sách URL/base64 ảnh nội thất xe, ảnh bìa chuyến/tuyến đường, ghi chú bảo dưỡng và tham chiếu ID tệp bằng lái tài xế. Câu lệnh `INSERT ... SELECT ... WHERE EXISTS(SELECT 1 FROM {table} WHERE id=@id AND organization_id=@org)` đảm bảo nhà xe A tuyệt đối không thể gắn metadata vào ID tài nguyên của nhà xe B!
    - Bảng `operator_driver_files` lưu trực tiếp tệp nhị phân (`bytea`) của ảnh chụp / bản scan PDF Giấy phép lái xe tài xế với ràng buộc cứng ở cả tầng C# lẫn tầng SQL `CHECK (octet_length(content) BETWEEN 1 AND 10485760)` (**tối đa đúng 10 MB**) và whitelist cứng 3 kiểu MIME `image/jpeg`, `image/png`, `application/pdf`.
 
 ---
@@ -328,7 +328,7 @@ erDiagram
 
 ### 4.1. Bộ Máy Tìm Kiếm Chuyến Xe Đa Bộ Lọc (`SearchSellableAsync`)
 
-Khi khách hàng lọc chuyến trên trang tìm kiếm, `GET /api/v1/trips` gọi `TransportService.SearchAsync` (kiểm tra `passengerCount` trong `1..10`, `size <= 100` và whitelist 6 kiểu sắp xếp) rồi chuyển xuống [TransportRepository.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L642-L711). Hãy mổ xẻ câu lệnh SQL 14 tầng lọc cực kỳ tinh tế tại đây:
+Khi khách hàng lọc chuyến trên trang tìm kiếm, `GET /api/v1/trips` gọi `TransportService.SearchAsync` (kiểm tra `passengerCount` trong `1..10`, `size <= 100` và whitelist 6 kiểu sắp xếp) rồi chuyển xuống [TransportRepository.cs](../../../src/services/transport/BusTicketPlatform.Transport.Infrastructure/Persistence/TransportRepository.cs#L642-L711). Hãy mổ xẻ câu lệnh SQL 14 tầng lọc cực kỳ tinh tế tại đây:
 
 ```sql
 t.sellable = true AND t.status IN ('SCHEDULED','BOARDING')
@@ -373,7 +373,7 @@ t.sellable = true AND t.status IN ('SCHEDULED','BOARDING')
 
 ### 4.2. Thuật Toán Tạo Lịch Chuyến Lặp Theo Thứ Trong Tuần (`CreateRecurringTripsAsync`)
 
-Thực tế vận hành nhà xe tuyến cố định không bao giờ nhập tay từng chuyến cho 90 ngày liên tiếp. Endpoint `POST /api/v1/operator/trips/recurring` tại [TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L529-L608) giải quyết bài toán nhân bản lịch chạy định kỳ với **5 chốt chặn kỹ thuật cực kỳ chặt chẽ**:
+Thực tế vận hành nhà xe tuyến cố định không bao giờ nhập tay từng chuyến cho 90 ngày liên tiếp. Endpoint `POST /api/v1/operator/trips/recurring` tại [TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L529-L608) giải quyết bài toán nhân bản lịch chạy định kỳ với **5 chốt chặn kỹ thuật cực kỳ chặt chẽ**:
 
 ```mermaid
 flowchart TD
@@ -464,7 +464,7 @@ stateDiagram-v2
     BOARDING --> CANCELLED : CancelTripAsync (Phat TripCancelled)
 ```
 
-Tại [TransportService.cs](file:///C:/Users/minht/.gemini/antigravity/worktrees/PBL6/c_to_n_b/workspace/src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L825-L859) và dòng `942–950`, hàm `TransitionTripAsync` thực thi 4 quy tắc cốt lõi:
+Tại [TransportService.cs](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs#L825-L859) và dòng `942–950`, hàm `TransitionTripAsync` thực thi 4 quy tắc cốt lõi:
 1. **Chỉ cho phép chuyển tiến đơn hướng tuần tự (`IsAllowedTransition`)**:
    - `SCHEDULED -> BOARDING -> DEPARTED -> IN_TRANSIT -> ARRIVED -> COMPLETED`.
    - Mọi nỗ lực nhảy cóc (như `SCHEDULED -> COMPLETED`) hoặc lùi trạng thái (`DEPARTED -> BOARDING`) đều bị từ chối bằng mã lỗi `INVALID_STATE_TRANSITION`.
