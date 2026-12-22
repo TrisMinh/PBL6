@@ -2,13 +2,17 @@
   "name": "busticket-platform",
   "private": true,
   "workspaces": [
-    "src/apps/*",
+    "src/apps/admin-web",
+    "src/apps/customer-web",
+    "src/apps/operator-web",
     "src/packages/*"
   ],
   "scripts": {
     "dev:customer": "npm run dev --prefix src/apps/customer-web",
     "build:web": "npm run build --prefix src/apps/customer-web && npm run build --prefix src/apps/operator-web && npm run build --prefix src/apps/admin-web",
-    "build:mobile": "npm run typecheck -w @busticket/mobile && npm run build:android -w @busticket/mobile",
+    "install:mobile": "cd src/apps/mobile && corepack pnpm install --frozen-lockfile",
+    "dev:mobile": "cd src/apps/mobile && node --dns-result-order=ipv4first node_modules/expo/bin/cli start --go --localhost --android",
+    "build:mobile": "cd src/apps/mobile && corepack pnpm typecheck && corepack pnpm exec expo export --platform android --output-dir dist",
     "dev:host": "powershell -File scripts/dev-host.ps1",
     "dev:docker": "powershell -File scripts/dev-docker.ps1",
     "dev:operator": "npm run dev --prefix src/apps/operator-web",

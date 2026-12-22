@@ -7,6 +7,7 @@ Thư mục `docs/` chứa SRS cùng toàn bộ tài liệu kỹ thuật phục v
 - [Chạy dự án và kiểm thử](development.md)
 - [Tìm hiểu cấu trúc mã nguồn](project-structure.md)
 - [Kiến trúc web](web/technical/ARCHITECTURE.md) và [hướng dẫn sử dụng](web/user/USER_GUIDE.md)
+- [BLUE Mobile](../src/apps/mobile/README.md) và [sơ đồ các màn hình](../src/apps/mobile/docs/technical/SCREEN_FLOWS.md)
 - [Ghi chú nhóm](notes/)
 
 ## Bộ tài liệu hiện hành

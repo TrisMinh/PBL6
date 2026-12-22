@@ -18,18 +18,18 @@ pnpm dev --port 8081
 
 `EXPO_PUBLIC_API_MODE=production` chọn repository HTTP. Guest tìm chuyến qua API public; Driver dùng API phân công chuyến, manifest và soát/check-in vé. Guest tra cứu vé bằng mã booking/mã vé và số điện thoại đã nối API backend; quét QR hiện chưa hoàn tất tra cứu vì cần token xác minh booking. Những thao tác khác không có API production sẽ báo `notImplemented`, không dùng dữ liệu mock khi đang ở chế độ này. Nếu đổi `.env`, khởi động lại Metro để Expo nạp cấu hình mới.
 
-## 0. Lấy mã nguồn
+## 0. Chạy bản tích hợp PBL6 bằng Expo Go
 
-Cài Git nếu máy chưa có, clone repo PBL6 rồi chuyển vào thư mục app:
+Từ thư mục chứa `Setup-PBL6.ps1`, dùng Node.js 24 và Corepack. Mobile có lockfile pnpm riêng. Mở máy ảo Android đã cài Expo Go cho SDK 57 rồi chạy các lệnh sau.
 
 ```powershell
-git clone https://github.com/TrisMinh/PBL6.git
-cd PBL6
-git switch feat/mobile-app-in-apps-mobile
-cd workspace\src\apps\mobile
+npm run install:mobile
+npm run dev:mobile
 ```
 
-Các lệnh bên dưới chạy tại **thư mục gốc dự án** (nơi có package.json). Khi mở terminal thứ hai, mở tại cùng thư mục này. Có thể đặt project ở bất kỳ ổ đĩa/thư mục nào; không cần dùng đường dẫn của người phát triển ban đầu.
+Mặc định ứng dụng dùng dữ liệu mô phỏng. Expo Go giới hạn quyền truy cập thư viện ảnh trên Android. Lệnh `npm run build:mobile` ở gốc repo kiểm tra TypeScript và xuất bundle vào `src/apps/mobile/dist`. Để tạo APK, dùng quy trình native bên dưới.
+
+Các lệnh pnpm và cấu hình `.env` trong tài liệu này dùng thư mục `src/apps/mobile`. Nhánh nguồn chưa có thư mục `scripts/` cho các tiện ích kiểm thử native và đồng bộ nhận diện thương hiệu. Nếu thiếu `scripts/sync-android-branding.mjs`, bỏ qua bước `pnpm android:branding` và dùng icon từ `app.config.ts`.
 
 ## 1. Chạy nhanh khi máy đã cài đủ và app đã có trên emulator
 
@@ -156,7 +156,7 @@ Sau đó mới ghi `android/local.properties` như trên. Không chạy `prebuil
 Emulator phải đang mở. Trong PowerShell tại Mobile, sau khi đặt `JAVA_HOME` đúng:
 
 ```powershell
-pnpm android:branding
+if (Test-Path .\scripts\sync-android-branding.mjs) { pnpm android:branding }
 .\android\gradlew.bat -p android :app:assembleDebug --max-workers=2 -PreactNativeArchitectures=x86_64 --console=plain
 ```
 
@@ -196,7 +196,7 @@ File generated `android/gradle.properties` trên môi trường đã kiểm th�
 
 ```powershell
 # Debug cho điện thoại ARM64; vẫn dùng Metro.
-pnpm android:branding
+if (Test-Path .\scripts\sync-android-branding.mjs) { pnpm android:branding }
 .\android\gradlew.bat -p android :app:assembleDebug --max-workers=2 -PreactNativeArchitectures=arm64-v8a --console=plain
 ```
 
@@ -241,7 +241,7 @@ Trước khi phát hành:
 Sau khi chuẩn bị cấu hình release/signing và SDK, lệnh tham chiếu cho APK ARM64:
 
 ```powershell
-pnpm android:branding
+if (Test-Path .\scripts\sync-android-branding.mjs) { pnpm android:branding }
 .\android\gradlew.bat -p android :app:assembleRelease --max-workers=2 -PreactNativeArchitectures=arm64-v8a --console=plain
 ```
 

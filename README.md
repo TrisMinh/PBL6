@@ -51,7 +51,7 @@ Docker Compose khởi động ba cổng web và các dịch vụ .NET 10 dùng b
 
 - Để demo Power BI nhúng bằng phiên của nhà xe, cấu hình Reporting và kiểm tra quyền truy cập dữ liệu theo tổ chức. [Hướng dẫn Power BI](analytics/power-bi/README.md)
 - Khi demo thanh toán và xác thực điện thoại, đối chiếu cổng thanh toán, chế độ sandbox và cấu hình OTP của môi trường. [Cấu hình mẫu](./.env.example)
-- Ứng dụng React Native có lệnh `npm run build:mobile` từ thư mục gốc. Cần kiểm tra luồng giữ ghế và thanh toán trên thiết bị với cổng thanh toán của môi trường demo. [Hướng dẫn phát triển](docs/development.md)
+- [BLUE Mobile](src/apps/mobile/README.md) dành cho khách hàng và tài xế. Từ gốc repo, chạy `npm run install:mobile` lần đầu rồi `npm run dev:mobile` để mở giao diện demo Android. Chạy `npm run build:mobile` để kiểm tra TypeScript và xuất bundle Android.
 - Các yêu cầu về Docker và bộ công cụ phát triển nằm trong [hướng dẫn chuẩn bị môi trường](./docs/implementation/05-development-prerequisites.md).
 
 ## System Architecture

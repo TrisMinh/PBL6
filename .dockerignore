@@ -13,7 +13,10 @@
 agent-transcripts
 **/*.user
 **/coverage
-src/apps/mobile/node_modules
+src/apps/mobile/.cache
+src/apps/mobile/.expo
+src/apps/mobile/android
+src/apps/mobile/ios
 src/data-backup
 .env
 .env.*
