@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1940" width="1440" height="1940" role="img" aria-labelledby="title"><title id="title">Container · Online Bus Ticket Platform</title><rect width="100%" height="100%" fill="white"/>
+<rect x="13" y="28" width="1414" height="1896" rx="14" fill="#F7FAFE" stroke="none" stroke-width="2.5"/>
+<polyline points="13,28 1427,28 1427,1924 13,1924 13,28" stroke="#708EAF" stroke-width="2.5" fill="none" stroke-dasharray="11 8"/>
+<rect x="35" y="8" width="601.484375" height="40" rx="6" fill="#FFFFFF" stroke="none" stroke-width="2.5"/>
+<text x="51" y="35.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="start">Online Bus Ticket Platform  /  Software System</text>
+<rect x="42" y="69" width="316" height="111" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="200.0" y="115.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Customer Web</text>
+<text x="200.0" y="153.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">React</text>
+<polyline points="200,180 200,260" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="200,260 208.0,243.0 192.0,243.0" fill="#486685"/>
+<text x="284" y="227.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="388" y="69" width="316" height="111" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="546.0" y="115.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Operator Web</text>
+<text x="546.0" y="153.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">React</text>
+<polyline points="546,180 546,260" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="546,260 554.0,243.0 538.0,243.0" fill="#486685"/>
+<text x="630" y="227.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="734" y="69" width="316" height="111" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="892.0" y="115.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Admin Web</text>
+<text x="892.0" y="153.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">React</text>
+<polyline points="892,180 892,260" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="892,260 900.0,243.0 884.0,243.0" fill="#486685"/>
+<text x="976" y="227.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="1080" y="69" width="316" height="111" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="1238.0" y="115.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Mobile App</text>
+<text x="1238.0" y="153.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">React Native</text>
+<polyline points="1238,180 1238,260" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1238,260 1246.0,243.0 1230.0,243.0" fill="#486685"/>
+<text x="1322" y="227.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="42" y="260" width="1354" height="115" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<text x="719.0" y="308.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#FFFFFF" text-anchor="middle">API Gateway</text>
+<text x="719.0" y="346.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#BFDDFB" text-anchor="middle">ASP.NET Core  /  YARP</text>
+<polyline points="80,375 80,1615" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polyline points="1360,594 1360,1773" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<rect x="278" y="418" width="456" height="136" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="506.0" y="459.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Identity Service</text>
+<text x="506.0" y="496.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="534.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Tài khoản và quyền</text>
+<polyline points="80,485 278,485" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,485 261.0,477.0 261.0,493.0" fill="#225895"/>
+<ellipse cx="80" cy="485" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="464.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,485 981,485" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,485 964.0,477.0 964.0,493.0" fill="#486685"/>
+<text x="856" y="464.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="432" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="523" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="500" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="432" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="485.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">identity</text>
+<text x="1146.0" y="517.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<polyline points="655,554 655,594 1360,594" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1360,594 1343.0,586.0 1343.0,602.0" fill="#117768"/>
+<text x="1020" y="578.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">UserRegistered</text>
+<rect x="278" y="628" width="456" height="136" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="506.0" y="669.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Transport Service</text>
+<text x="506.0" y="706.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="744.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Xe, tuyến và chuyến</text>
+<polyline points="80,695 278,695" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,695 261.0,687.0 261.0,703.0" fill="#225895"/>
+<ellipse cx="80" cy="695" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="674.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,695 981,695" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,695 964.0,687.0 964.0,703.0" fill="#486685"/>
+<text x="856" y="674.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="642" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="733" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="710" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="642" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="695.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">transport</text>
+<text x="1146.0" y="727.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<rect x="981" y="777" width="330" height="51" rx="8" fill="#E5F6F0" stroke="#60A999" stroke-width="2.5"/>
+<text x="1146" y="809.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#117768" text-anchor="middle">Redis  ·  bộ nhớ đệm</text>
+<polyline points="734,738 858,738 858,802 981,802" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,802 964.0,794.0 964.0,810.0" fill="#486685"/>
+<text x="917" y="783.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">RESP</text>
+<polyline points="655,764 655,859 1360,859" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1360,859 1343.0,851.0 1343.0,867.0" fill="#117768"/>
+<polygon points="655,764 647.0,781.0 663.0,781.0" fill="#117768"/>
+<text x="1020" y="887.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">Phát TripPublished  ·  Nhận TripInventoryReady</text>
+<rect x="278" y="918" width="456" height="136" rx="12" fill="#225895" stroke="#225895" stroke-width="2.5"/>
+<text x="506.0" y="959.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#FFFFFF" text-anchor="middle">Booking Service</text>
+<text x="506.0" y="996.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#D4E9FF" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="1034.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#FFFFFF" text-anchor="middle">Ghế, đơn và vé</text>
+<polyline points="80,985 278,985" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,985 261.0,977.0 261.0,993.0" fill="#225895"/>
+<ellipse cx="80" cy="985" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="964.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,985 981,985" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,985 964.0,977.0 964.0,993.0" fill="#486685"/>
+<text x="856" y="964.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="932" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1023" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="1000" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="932" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="985.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">booking</text>
+<text x="1146.0" y="1017.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<polyline points="655,1054 655,1094 1360,1094" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1360,1094 1343.0,1086.0 1343.0,1102.0" fill="#117768"/>
+<polygon points="655,1054 647.0,1071.0 663.0,1071.0" fill="#117768"/>
+<text x="1020" y="1078.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">Phát BookingCreated  ·  Nhận PaymentSucceeded</text>
+<rect x="278" y="1128" width="456" height="136" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="506.0" y="1169.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Payment Service</text>
+<text x="506.0" y="1206.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="1244.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Thu tiền và hoàn tiền</text>
+<polyline points="80,1195 278,1195" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,1195 261.0,1187.0 261.0,1203.0" fill="#225895"/>
+<ellipse cx="80" cy="1195" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="1174.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,1195 981,1195" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,1195 964.0,1187.0 964.0,1203.0" fill="#486685"/>
+<text x="856" y="1174.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="1142" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1233" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="1210" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1142" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="1195.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">payment</text>
+<text x="1146.0" y="1227.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<polyline points="655,1264 655,1304 1360,1304" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1360,1304 1343.0,1296.0 1343.0,1312.0" fill="#117768"/>
+<polygon points="655,1264 647.0,1281.0 663.0,1281.0" fill="#117768"/>
+<text x="1020" y="1288.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">Phát PaymentSucceeded  ·  Nhận RefundRequested</text>
+<rect x="278" y="1338" width="456" height="136" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="506.0" y="1379.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Notification Service</text>
+<text x="506.0" y="1416.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="1454.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Thông báo và trạng thái đọc</text>
+<polyline points="80,1405 278,1405" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,1405 261.0,1397.0 261.0,1413.0" fill="#225895"/>
+<ellipse cx="80" cy="1405" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="1384.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,1405 981,1405" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,1405 964.0,1397.0 964.0,1413.0" fill="#486685"/>
+<text x="856" y="1384.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="1352" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1443" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="1420" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1352" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="1405.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">notification</text>
+<text x="1146.0" y="1437.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<polyline points="1360,1514 655,1514 655,1474" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="655,1474 647.0,1491.0 663.0,1491.0" fill="#117768"/>
+<text x="1020" y="1498.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">TicketIssued  /  BookingCancelled</text>
+<rect x="278" y="1548" width="456" height="136" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="506.0" y="1589.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Reporting Service</text>
+<text x="506.0" y="1626.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">ASP.NET Core</text>
+<text x="506.0" y="1664.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Doanh thu và tỷ lệ lấp đầy</text>
+<polyline points="80,1615 278,1615" stroke="#225895" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="278,1615 261.0,1607.0 261.0,1623.0" fill="#225895"/>
+<ellipse cx="80" cy="1615" rx="6" ry="6" fill="#225895" stroke="none" stroke-width="2"/>
+<text x="176" y="1594.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="middle">HTTP</text>
+<polyline points="734,1615 981,1615" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="981,1615 964.0,1607.0 964.0,1623.0" fill="#486685"/>
+<text x="856" y="1594.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<rect x="981" y="1562" width="330" height="91" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1653" rx="165.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="983.5" y="1630" width="325" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="1146.0" cy="1562" rx="165.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="1146.0" y="1615.23" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">reporting</text>
+<text x="1146.0" y="1647.0" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">PostgreSQL</text>
+<polyline points="1360,1724 655,1724 655,1684" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="655,1684 647.0,1701.0 663.0,1701.0" fill="#117768"/>
+<text x="1020" y="1708.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="700" fill="#117768" text-anchor="middle">BookingPaid  /  RevenueMovementRecorded</text>
+<polyline points="1360,1731 1360,1773" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1360,1773 1368.0,1756.0 1352.0,1756.0" fill="#117768"/>
+<polygon points="1360,1731 1352.0,1748.0 1368.0,1748.0" fill="#117768"/>
+<rect x="42" y="1773" width="1354" height="119" rx="12" fill="#E5F6F0" stroke="#4B978B" stroke-width="2.5"/>
+<text x="719.0" y="1823.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">RabbitMQ</text>
+<text x="719.0" y="1861.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#117768" text-anchor="middle">Trao đổi sự kiện qua AMQP</text>
+</svg>

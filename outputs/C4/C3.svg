@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1480" width="1440" height="1480" role="img" aria-labelledby="title"><title id="title">Component · Booking Service</title><rect width="100%" height="100%" fill="white"/>
+<rect x="16" y="249" width="1408" height="1000" rx="14" fill="#F7FAFE" stroke="none" stroke-width="2.5"/>
+<polyline points="16,249 1424,249 1424,1249 16,1249 16,249" stroke="#708EAF" stroke-width="2.5" fill="none" stroke-dasharray="11 8"/>
+<rect x="427" y="229" width="436.453125" height="40" rx="6" fill="#FFFFFF" stroke="none" stroke-width="2.5"/>
+<text x="443" y="256.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#225895" text-anchor="start">Booking Service  /  ASP.NET Core</text>
+<rect x="75" y="18" width="474" height="132" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<text x="312.0" y="74.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#FFFFFF" text-anchor="middle">API Gateway</text>
+<text x="312.0" y="113.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#BFDDFB" text-anchor="middle">[Container · YARP]</text>
+<rect x="870" y="18" width="500" height="132" rx="12" fill="#E5F6F0" stroke="#4B978B" stroke-width="2.5"/>
+<text x="1120.0" y="74.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">RabbitMQ</text>
+<text x="1120.0" y="113.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#117768" text-anchor="middle">[Container · AMQP]</text>
+<rect x="75" y="316" width="474" height="145" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="312.0" y="362.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">BookingEndpoints</text>
+<text x="312.0" y="398.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">API · Minimal API</text>
+<text x="312.0" y="437.41" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Kiểm tra yêu cầu và quyền</text>
+<rect x="780" y="316" width="475" height="145" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="1017.5" y="362.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">BookingEventHandlers</text>
+<text x="1017.5" y="398.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">Infrastructure · Consumer</text>
+<text x="1017.5" y="437.41" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Chuyến, thanh toán và hoàn tiền</text>
+<polyline points="312,150 312,316" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="312,316 320.0,299.0 304.0,299.0" fill="#486685"/>
+<text x="413" y="293.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">HTTP</text>
+<polyline points="1018,150 1018,316" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1018,316 1026.0,299.0 1010.0,299.0" fill="#117768"/>
+<text x="851" y="205.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#117768" text-anchor="middle">Sự kiện đầu vào</text>
+<rect x="466" y="572" width="521" height="158" rx="12" fill="#225895" stroke="#225895" stroke-width="2.5"/>
+<text x="726.5" y="624.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#FFFFFF" text-anchor="middle">BookingService</text>
+<text x="726.5" y="661.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#D4E9FF" text-anchor="middle">Application · C#</text>
+<text x="726.5" y="699.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#FFFFFF" text-anchor="middle">Giữ ghế, tạo đơn, hủy và cấp vé</text>
+<polyline points="420,461 420,517 565,517 565,572" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="565,572 573.0,555.0 557.0,555.0" fill="#486685"/>
+<text x="283" y="519.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Gọi nghiệp vụ</text>
+<polyline points="1018,461 1018,517 895,517 895,572" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="895,572 903.0,555.0 887.0,555.0" fill="#486685"/>
+<text x="1149" y="519.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#117768" text-anchor="middle">Xử lý sự kiện</text>
+<rect x="43" y="592" width="290" height="118" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="188.0" y="641.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">TicketQr</text>
+<text x="188.0" y="680.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">Application · C#</text>
+<polyline points="466,651 333,651" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="333,651 350.0,659.0 350.0,643.0" fill="#486685"/>
+<text x="399" y="624.59" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="700" fill="#486685" text-anchor="middle">Tạo, ký QR</text>
+<rect x="44" y="856" width="392" height="150" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="240.0" y="904.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">BookingRepository</text>
+<text x="240.0" y="941.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">IBookingRepository</text>
+<text x="240.0" y="979.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Đọc và ghi dữ liệu</text>
+<rect x="502" y="856" width="401" height="150" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="702.5" y="904.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">BookingEvents</text>
+<text x="702.5" y="941.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">IBookingEvents</text>
+<text x="702.5" y="979.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Tạo sự kiện nghiệp vụ</text>
+<polyline points="576,730 576,785 240,785 240,856" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="240,856 248.0,839.0 232.0,839.0" fill="#486685"/>
+<text x="390" y="763.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Truy cập dữ liệu</text>
+<polyline points="702,730 702,856" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="702,856 710.0,839.0 694.0,839.0" fill="#486685"/>
+<text x="857" y="803.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Ghi nhận sự kiện</text>
+<rect x="502" y="1073" width="401" height="132" rx="12" fill="#EAF3FF" stroke="#5987BB" stroke-width="2.5"/>
+<text x="702.5" y="1129.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">OutboxWriter</text>
+<text x="702.5" y="1168.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#225895" text-anchor="middle">Infrastructure · Npgsql</text>
+<polyline points="702,1006 702,1073" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="702,1073 710.0,1056.0 694.0,1056.0" fill="#486685"/>
+<text x="797" y="1047.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Ghi sự kiện</text>
+<rect x="963" y="1030" width="342" height="175" rx="12" fill="#E5F6F0" stroke="#4B978B" stroke-width="2.5"/>
+<text x="1134.0" y="1091.39" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">OutboxRelay</text>
+<text x="1134.0" y="1127.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#117768" text-anchor="middle">Infrastructure · AMQP</text>
+<text x="1134.0" y="1166.41" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Chuyển sự kiện đã lưu</text>
+<polyline points="1134,1030 1134,795 1343,795 1343,150" stroke="#117768" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polygon points="1343,150 1335.0,167.0 1351.0,167.0" fill="#117768"/>
+<text x="1225" y="766.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#117768" text-anchor="middle">Phát sự kiện</text>
+<rect x="106" y="1337" width="1184" height="112" rx="0" fill="#F1F4F8" stroke="#708EAF" stroke-width="2.5"/>
+<ellipse cx="698.0" cy="1449" rx="592.0" ry="17" fill="#F1F4F8" stroke="#708EAF" stroke-width="2"/>
+<rect x="108.5" y="1426" width="1179" height="23" rx="0" fill="#F1F4F8" stroke="none" stroke-width="2.5"/>
+<ellipse cx="698.0" cy="1337" rx="592.0" ry="17" fill="#E2EAF4" stroke="#708EAF" stroke-width="2"/>
+<text x="698.0" y="1400.31" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="700" fill="#102E4A" text-anchor="middle">booking</text>
+<text x="698.0" y="1437.75" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">[Container · PostgreSQL]</text>
+<polyline points="240,1006 240,1324" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="240,1324 248.0,1307.0 232.0,1307.0" fill="#486685"/>
+<text x="331" y="1172.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">SQL</text>
+<polyline points="702,1205 702,1320" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="702,1320 710.0,1303.0 694.0,1303.0" fill="#486685"/>
+<text x="830" y="1290.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Ghi outbox</text>
+<polyline points="1134,1205 1134,1324" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1134,1324 1142.0,1307.0 1126.0,1307.0" fill="#486685"/>
+<text x="1263" y="1290.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Đọc và đánh dấu</text>
+</svg>

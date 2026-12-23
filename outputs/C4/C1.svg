@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" role="img" aria-labelledby="title"><title id="title">System Context · Online Bus Ticket Platform</title><rect width="100%" height="100%" fill="white"/>
+<text x="179" y="39.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#486685" text-anchor="middle">NGƯỜI SỬ DỤNG</text>
+<text x="710" y="39.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#486685" text-anchor="middle">HỆ THỐNG</text>
+<text x="1250" y="39.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#486685" text-anchor="middle">TÍCH HỢP BÊN NGOÀI</text>
+<rect x="558" y="94" width="316" height="793" rx="15" fill="#225895" stroke="#225895" stroke-width="2.5"/>
+<rect x="18" y="95" width="322" height="112" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<ellipse cx="58" cy="135" rx="14" ry="14" fill="#DBECFF" stroke="none" stroke-width="2"/>
+<rect x="34" y="154" width="48" height="27" rx="13" fill="#DBECFF" stroke="none" stroke-width="2.5"/>
+<rect x="32" y="173" width="52" height="11" rx="0" fill="#102E4A" stroke="none" stroke-width="2.5"/>
+<text x="98" y="140.57" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700" fill="#FFFFFF" text-anchor="start">Guest</text>
+<text x="98" y="178.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#BFDDFB" text-anchor="start">[Person]</text>
+<polyline points="340,151 558,151" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="558,151 541.0,143.0 541.0,159.0" fill="#486685"/>
+<text x="449" y="126.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Tìm chuyến,</text>
+<text x="449" y="186.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">tra cứu vé</text>
+<rect x="18" y="265" width="322" height="112" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<ellipse cx="58" cy="305" rx="14" ry="14" fill="#DBECFF" stroke="none" stroke-width="2"/>
+<rect x="34" y="324" width="48" height="27" rx="13" fill="#DBECFF" stroke="none" stroke-width="2.5"/>
+<rect x="32" y="343" width="52" height="11" rx="0" fill="#102E4A" stroke="none" stroke-width="2.5"/>
+<text x="98" y="310.57" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700" fill="#FFFFFF" text-anchor="start">Customer</text>
+<text x="98" y="348.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#BFDDFB" text-anchor="start">[Person]</text>
+<polyline points="340,321 558,321" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="558,321 541.0,313.0 541.0,329.0" fill="#486685"/>
+<text x="449" y="296.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Đặt vé,</text>
+<text x="449" y="356.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">yêu cầu hủy</text>
+<rect x="18" y="435" width="322" height="112" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<ellipse cx="58" cy="475" rx="14" ry="14" fill="#DBECFF" stroke="none" stroke-width="2"/>
+<rect x="34" y="494" width="48" height="27" rx="13" fill="#DBECFF" stroke="none" stroke-width="2.5"/>
+<rect x="32" y="513" width="52" height="11" rx="0" fill="#102E4A" stroke="none" stroke-width="2.5"/>
+<text x="98" y="480.57" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700" fill="#FFFFFF" text-anchor="start">Operator Staff</text>
+<text x="98" y="518.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#BFDDFB" text-anchor="start">[Person]</text>
+<polyline points="340,491 558,491" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="558,491 541.0,483.0 541.0,499.0" fill="#486685"/>
+<text x="449" y="466.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Quản lý xe,</text>
+<text x="449" y="526.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">lịch và đơn</text>
+<rect x="18" y="605" width="322" height="112" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<ellipse cx="58" cy="645" rx="14" ry="14" fill="#DBECFF" stroke="none" stroke-width="2"/>
+<rect x="34" y="664" width="48" height="27" rx="13" fill="#DBECFF" stroke="none" stroke-width="2.5"/>
+<rect x="32" y="683" width="52" height="11" rx="0" fill="#102E4A" stroke="none" stroke-width="2.5"/>
+<text x="98" y="650.57" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700" fill="#FFFFFF" text-anchor="start">Driver</text>
+<text x="98" y="688.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#BFDDFB" text-anchor="start">[Person]</text>
+<polyline points="340,661 558,661" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="558,661 541.0,653.0 541.0,669.0" fill="#486685"/>
+<text x="449" y="636.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Kiểm vé,</text>
+<text x="449" y="696.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">chạy chuyến</text>
+<rect x="18" y="775" width="322" height="112" rx="12" fill="#102E4A" stroke="#102E4A" stroke-width="2.5"/>
+<ellipse cx="58" cy="815" rx="14" ry="14" fill="#DBECFF" stroke="none" stroke-width="2"/>
+<rect x="34" y="834" width="48" height="27" rx="13" fill="#DBECFF" stroke="none" stroke-width="2.5"/>
+<rect x="32" y="853" width="52" height="11" rx="0" fill="#102E4A" stroke="none" stroke-width="2.5"/>
+<text x="98" y="820.57" font-family="Segoe UI,Arial,sans-serif" font-size="29" font-weight="700" fill="#FFFFFF" text-anchor="start">Administrator</text>
+<text x="98" y="858.92" font-family="Segoe UI,Arial,sans-serif" font-size="24" font-weight="400" fill="#BFDDFB" text-anchor="start">[Person]</text>
+<polyline points="340,831 558,831" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="558,831 541.0,823.0 541.0,839.0" fill="#486685"/>
+<text x="449" y="806.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Phân quyền,</text>
+<text x="449" y="866.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">đối soát</text>
+<rect x="1080" y="94" width="342" height="154" rx="12" fill="#F1F4F8" stroke="#8295A9" stroke-width="2.5"/>
+<text x="1251.0" y="144.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">SePay</text>
+<text x="1251.0" y="181.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">[External System]</text>
+<text x="1251.0" y="219.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Xử lý thanh toán</text>
+<polyline points="874,149 1080,149" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1080,149 1063.0,141.0 1063.0,157.0" fill="#486685"/>
+<text x="977" y="126.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Tra soát</text>
+<polyline points="1080,206 874,206" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="874,206 891.0,214.0 891.0,198.0" fill="#486685"/>
+<text x="977" y="185.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Gửi IPN</text>
+<rect x="1080" y="307" width="342" height="154" rx="12" fill="#F1F4F8" stroke="#8295A9" stroke-width="2.5"/>
+<text x="1251.0" y="357.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Email Provider</text>
+<text x="1251.0" y="394.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">[External System]</text>
+<text x="1251.0" y="432.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Gửi thư xác minh</text>
+<polyline points="874,384 1080,384" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1080,384 1063.0,376.0 1063.0,392.0" fill="#486685"/>
+<text x="977" y="359.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Gửi email</text>
+<text x="977" y="418.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">SMTP</text>
+<rect x="1080" y="520" width="342" height="154" rx="12" fill="#F1F4F8" stroke="#8295A9" stroke-width="2.5"/>
+<text x="1251.0" y="570.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">SMS Provider</text>
+<text x="1251.0" y="607.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">[External System]</text>
+<text x="1251.0" y="645.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Gửi mã xác minh</text>
+<polyline points="874,597 1080,597" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1080,597 1063.0,589.0 1063.0,605.0" fill="#486685"/>
+<text x="977" y="572.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Gửi OTP</text>
+<text x="977" y="631.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="1080" y="733" width="342" height="154" rx="12" fill="#F1F4F8" stroke="#8295A9" stroke-width="2.5"/>
+<text x="1251.0" y="783.89" font-family="Segoe UI,Arial,sans-serif" font-size="33" font-weight="700" fill="#102E4A" text-anchor="middle">Power BI</text>
+<text x="1251.0" y="820.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">[External System]</text>
+<text x="1251.0" y="858.91" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="400" fill="#102E4A" text-anchor="middle">Nhúng báo cáo</text>
+<polyline points="874,810 1080,810" stroke="#486685" stroke-width="3" fill="none" stroke-dasharray="none"/>
+<polygon points="1080,810 1063.0,802.0 1063.0,818.0" fill="#486685"/>
+<text x="977" y="785.58" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#486685" text-anchor="middle">Yêu cầu nhúng</text>
+<text x="977" y="844.25" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="400" fill="#486685" text-anchor="middle">HTTPS</text>
+<rect x="639" y="192" width="154" height="84" rx="12" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+<ellipse cx="639" cy="234" rx="13" ry="13" fill="#225895" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="622" y="216" width="17" height="36" rx="0" fill="#225895" stroke="none" stroke-width="2.5"/>
+<ellipse cx="793" cy="234" rx="13" ry="13" fill="#225895" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="793" y="216" width="17" height="36" rx="0" fill="#225895" stroke="none" stroke-width="2.5"/>
+<polyline points="746,194 746,274" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-dasharray="11 8"/>
+<polyline points="667,224 722,224" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-dasharray="none"/>
+<polyline points="667,245 705,245" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-dasharray="none"/>
+<text x="716" y="342.21" font-family="Segoe UI,Arial,sans-serif" font-size="37" font-weight="700" fill="#FFFFFF" text-anchor="middle">Online Bus</text>
+<text x="716" y="390.21" font-family="Segoe UI,Arial,sans-serif" font-size="37" font-weight="700" fill="#FFFFFF" text-anchor="middle">Ticket Platform</text>
+<text x="716" y="448.24" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="400" fill="#E1EEFF" text-anchor="middle">[Software System]</text>
+<polyline points="598,490 834,490" stroke="#80AEDD" stroke-width="2" fill="none" stroke-dasharray="none"/>
+<text x="716" y="559.24" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="400" fill="#FFFFFF" text-anchor="middle">Đặt vé xe trực tuyến,</text>
+<text x="716" y="602.24" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="400" fill="#FFFFFF" text-anchor="middle">vận hành chuyến</text>
+<text x="716" y="645.24" font-family="Segoe UI,Arial,sans-serif" font-size="28" font-weight="400" fill="#FFFFFF" text-anchor="middle">và quản lý doanh thu</text>
+</svg>
