@@ -1,13 +1,16 @@
 import { bookingTrip, INITIAL_BOOKING, type BookingState } from './bookingModel';
-import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTicketPages } from './useTicketPages';
+import type { TicketScope } from '../../repositories/contracts/TravelRepository';
+import React, { useEffect, useRef, useState } from 'react';
+import { FlatList, ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomerBottomNav, type CustomerTab } from '../../shared/components/CustomerBottomNav';
 import { useSession } from '../auth/useSession';
 import { useAppDependencies } from '../../app/providers/AppProviders';
 import type { Ticket, Trip } from '../../domain/types';
 import type { BookingReview } from '../../domain/types';
-import type { SearchTrip } from '../search/searchModel';
+import { useIsFocused } from '@react-navigation/native';
+import { vehicleLabel, type SearchTrip } from '../search/searchModel';
 import { getDemoTickets, type DemoIssuedBooking } from './demoTicketRepository';
 import { TicketScreen } from './TicketScreen';
 import { BookingBackground, BookingHeader } from './BookingShared';
@@ -17,10 +20,17 @@ import { SearchIcon, searchAssets } from '../search/searchAssets';
 import { tripDisplayCode } from '../search/searchModel';
 import { getTicketPassengerInfo, type TicketPassengerInfo } from './ticketPassengerStorage';
 
+function ticketTime(value?: string): string {
+  return value ? new Date(value).toLocaleTimeString('vi-VN', {
+    hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh',
+  }) : '—';
+}
+
 function apiTripCode(ticket: Ticket, trip?: Trip): string {
+  if (!trip) return ticket.code;
   return tripDisplayCode({
     id: ticket.tripId,
-    operator: trip?.operatorName ?? 'BLUE Express',
+    operator: trip?.operatorName ?? 'Nhà xe',
     initials: '',
     departure: trip
       ? new Date(trip.departureAt).toLocaleTimeString('vi-VN', {
@@ -39,15 +49,15 @@ function toSearchTrip(trip: Trip | undefined, tripId: string): SearchTrip {
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'Asia/Ho_Chi_Minh',
-    }) ?? '00:00';
+    }) ?? '—';
   return {
     id: tripId,
-    operator: trip?.operatorName ?? 'BLUE Express',
+    operator: trip?.operatorName ?? 'Nhà xe',
     initials: '',
     color: '#2463EB',
     departure: formatTime(departure),
     arrival: formatTime(arrival),
-    vehicle: trip?.vehicleType ?? 'Theo chuyến',
+    vehicle: vehicleLabel(trip?.vehicleType),
     fare: trip?.fareVnd ?? 0,
     seats: trip?.availableSeatCount ?? null,
     pickup: trip?.pickupStops[0]?.name ?? '',
@@ -76,72 +86,55 @@ export function MyDemoTicketsScreen({
 }): React.ReactElement {
   const { session } = useSession();
   const { repository } = useAppDependencies();
-  const [apiTickets, setApiTickets] = useState<Ticket[]>([]);
-  const [apiTrips, setApiTrips] = useState<Record<string, Trip>>({});
-  const [apiLoading, setApiLoading] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const focused = useIsFocused();
+  const [filter, setFilter] = useState<TicketScope>('all');
+  const pages = useTicketPages(repository, session, focused, filter);
+  const { tickets: apiTickets, trips: apiTrips, counts } = pages;
+  const scrolled = useRef(false);
+  const [details, setDetails] = useState<Ticket[]>([]);
+  const [detailError, setDetailError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [selectedApiTicket, setSelectedApiTicket] = useState<Ticket | null>(null);
   const [selectedBookingReview, setSelectedBookingReview] = useState<BookingReview | null>(null);
   const [selectedPassengerInfo, setSelectedPassengerInfo] = useState<TicketPassengerInfo[]>([]);
+  useEffect(() => {
+    setSelectedApiTicket(null);
+    setFilter('all');
+  }, [session?.accountId]);
+  useEffect(() => {
+    if (!focused || !session || !selectedApiTicket || repository.kind !== 'http') return;
+    let active = true;
+    const { bookingId } = selectedApiTicket;
+    setDetails([]);
+    setDetailError(false);
+    void repository.getBookingTickets?.(session, bookingId).then((result) => {
+      if (!active) return;
+      if (result.ok && result.value.length) setDetails(result.value);
+      else setDetailError(true);
+    });
+    setSelectedBookingReview(null);
+    setSelectedPassengerInfo([]);
+    void repository.getBookingReview(bookingId, session).then((result) => {
+      if (active && result.ok) setSelectedBookingReview(result.value);
+    });
+    void getTicketPassengerInfo(session.accountId, bookingId).then((info) => {
+      if (active) setSelectedPassengerInfo(info);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [selectedApiTicket, focused, session, repository, retry]);
   const tickets = reviewTickets ?? (session ? getDemoTickets(session.accountId) : []);
   const [selected, setSelected] = useState<DemoIssuedBooking | null>(null);
-  const [filter, setFilter] = useState('all');
   const past = tickets.filter((t) => t.journeyStatus === 'past');
   const upcoming = tickets.filter((t) => t.journeyStatus !== 'past');
   const visible = filter === 'past' ? past : filter === 'upcoming' ? upcoming : tickets;
-  useEffect(() => {
-    if (repository.kind !== 'http' || !session || session.role !== 'customer') return;
-    let active = true;
-    setApiLoading(true);
-    void repository
-      .getTickets(session)
-      .then(async (result) => {
-        if (!active) return;
-        if (!result.ok) {
-          setApiError(result.message);
-          return;
-        }
-        setApiTickets(result.value);
-        const tripIds = [...new Set(result.value.map((ticket) => ticket.tripId))];
-        const trips = await Promise.all(
-          tripIds.map(async (id) => [id, await repository.getTrip(id)] as const),
-        );
-        if (!active) return;
-        setApiTrips(
-          Object.fromEntries(trips.flatMap(([id, trip]) => (trip.ok ? [[id, trip.value]] : []))),
-        );
-        setApiError(null);
-      })
-      .catch((error: unknown) => {
-        if (active)
-          setApiError(error instanceof Error ? error.message : 'Không tải được danh sách vé.');
-      })
-      .finally(() => {
-        if (active) setApiLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [repository, session]);
   if (repository.kind === 'http') {
-    const apiPast = apiTickets.filter((ticket) => {
-      const trip = apiTrips[ticket.tripId];
-      return Boolean(trip && Date.parse(trip.arrivalAt) < Date.now());
-    });
-    const apiUpcoming = apiTickets.filter((ticket) => !apiPast.includes(ticket));
-    const apiVisible =
-      filter === 'past' ? apiPast : filter === 'upcoming' ? apiUpcoming : apiTickets;
-    const visibleBookings = [
-      ...new Map(
-        apiVisible.map((ticket) => [
-          ticket.bookingId,
-          apiVisible.filter((item) => item.bookingId === ticket.bookingId),
-        ]),
-      ).values(),
-    ];
-    const selectedBookingTickets = selectedApiTicket
-      ? apiTickets.filter((ticket) => ticket.bookingId === selectedApiTicket.bookingId)
-      : [];
+    const grouped = new Map<string, Ticket[]>();
+    for (const ticket of apiTickets) {
+      const group = grouped.get(ticket.bookingId);
+      if (group) group.push(ticket);
+      else grouped.set(ticket.bookingId, [ticket]);
+    }
+    const selectedBookingTickets = details;
     const selectedTrip = selectedApiTicket ? apiTrips[selectedApiTicket.tripId] : undefined;
     const ticketPassengers = Object.fromEntries(
       selectedBookingTickets.map((ticket) => {
@@ -150,13 +143,13 @@ export function MyDemoTicketsScreen({
         );
         const reviewed = selectedBookingReview?.passengers.find(
           (passenger) =>
-            passenger.seatId === ticket.seatId || passenger.fullName === ticket.passengerName,
+            ticket.journey ? passenger.seatId === ticket.journey.seatId : passenger.fullName === ticket.passengerName,
         );
         return [
           ticket.seatId,
           {
             fullName:
-              cached?.fullName ?? ticket.passengerName ?? reviewed?.fullName ?? 'Hành khách',
+              ticket.passengerName ?? reviewed?.fullName ?? cached?.fullName ?? 'Hành khách',
             phone: cached?.phone ?? reviewed?.phone ?? ticket.bookingPhone ?? '',
           },
         ];
@@ -170,8 +163,8 @@ export function MyDemoTicketsScreen({
       apiTickets: selectedBookingTickets,
       seats: selectedBookingTickets.map((ticket) => ticket.seatId),
       passengers: ticketPassengers,
-      pickup: selectedTrip?.pickupStops[0]?.name ?? 'Theo xác nhận booking',
-      dropoff: selectedTrip?.dropoffStops.at(-1)?.name ?? 'Theo xác nhận booking',
+      pickup: 'Theo xác nhận đặt vé',
+      dropoff: 'Theo xác nhận đặt vé',
     };
     return (
       <View style={s.root}>
@@ -181,18 +174,20 @@ export function MyDemoTicketsScreen({
             {selectedApiTicket ? (
               <>
                 <BookingHeader title="Vé điện tử" blue onBack={() => setSelectedApiTicket(null)} />
-                <TicketScreen
+                {detailError ? (
+                  <Pressable style={s.button} accessibilityRole="button" onPress={() => setRetry((value) => value + 1)}>
+                    <Text style={s.buttonText}>Tải lại chi tiết vé</Text>
+                  </Pressable>
+                ) : !details.length ? <ActivityIndicator /> : <TicketScreen
                   key={selectedApiTicket.bookingId}
                   state={apiDetailState}
                   apiTrip={selectedTrip}
                   onReturnToList={() => setSelectedApiTicket(null)}
                   onTicketsUpdated={() => {
-                    if (!session) return;
-                    void repository.getTickets(session).then((result) => {
-                      if (result.ok) setApiTickets(result.value);
-                    });
+                    pages.reset();
+                    setRetry((value) => value + 1);
                   }}
-                />
+                />}
               </>
             ) : (
               <>
@@ -200,13 +195,13 @@ export function MyDemoTicketsScreen({
                   <View style={s.spread}>
                     <View style={{ width: 40 }} />
                     <Text style={styles.title}>Vé</Text>
-                    <Text style={styles.white}>{apiTickets.length} vé</Text>
+                    <Text style={styles.white}>{counts.all} vé</Text>
                   </View>
                   <View style={s.row}>
                     {[
-                      ['all', 'Tất cả', apiTickets.length],
-                      ['upcoming', 'Sắp tới', apiUpcoming.length],
-                      ['past', 'Đã đi', apiPast.length],
+                      ['all', 'Tất cả', counts.all],
+                      ['upcoming', 'Sắp tới', counts.upcoming],
+                      ['past', 'Lịch sử', counts.past],
                     ].map(([key, label, count]) => (
                       <Pressable
                         key={key}
@@ -214,7 +209,7 @@ export function MyDemoTicketsScreen({
                         accessibilityRole="tab"
                         accessibilityState={{ selected: filter === key }}
                         style={[styles.filter, filter === key && { backgroundColor: 'white' }]}
-                        onPress={() => setFilter(String(key))}
+                        onPress={() => setFilter(key as TicketScope)}
                       >
                         <Text style={[styles.white, filter === key && { color: '#164AAB' }]}>
                           {label} {count}
@@ -223,19 +218,52 @@ export function MyDemoTicketsScreen({
                     ))}
                   </View>
                 </View>
-                <ScrollView testID="screen.FIGMA-635-45" contentContainerStyle={styles.list}>
-                  {!session ? (
+                <FlatList
+                  key={filter}
+                  testID="screen.FIGMA-635-45"
+                  contentContainerStyle={styles.list}
+                  data={[...grouped.values()]}
+                  keyExtractor={(items) => items[0]!.bookingId}
+                  initialNumToRender={5}
+                  windowSize={5}
+                  onScrollBeginDrag={({ nativeEvent }) => {
+                    const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+                    const remaining = contentSize.height - contentOffset.y - layoutMeasurement.height;
+                    scrolled.current = remaining < 80;
+                    if (remaining <= 8 && pages.hasMore && !pages.loading && !pages.error) {
+                      scrolled.current = false;
+                      void pages.load();
+                    }
+                  }}
+                  scrollEventThrottle={32}
+                  onScroll={({ nativeEvent }) => {
+                    if (!scrolled.current || !pages.hasMore || pages.loading || pages.error) return;
+                    const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+                    if (contentSize.height - contentOffset.y - layoutMeasurement.height > 8) return;
+                    scrolled.current = false;
+                    void pages.load();
+                  }}
+                  ListEmptyComponent={!session ? (
                     <Pressable accessibilityRole="button" onPress={onLogin} style={s.button}>
                       <Text style={s.buttonText}>Đăng nhập để xem vé</Text>
                     </Pressable>
-                  ) : apiLoading ? (
-                    <Text style={s.body}>Đang tải vé…</Text>
-                  ) : apiError ? (
-                    <Text accessibilityRole="alert" style={s.body}>
-                      {apiError}
-                    </Text>
-                  ) : apiVisible.length ? (
-                    visibleBookings.map((bookingTickets) => {
+                  ) : pages.loading || pages.error ? null : (
+                    <View style={styles.card}><Text style={s.title}>Chưa có vé</Text></View>
+                  )}
+                  ListFooterComponent={pages.loading ? (
+                    <ActivityIndicator accessibilityLabel="Đang tải vé" color="#164AAB" style={styles.spinner} />
+                  ) : pages.error || pages.hasMore ? (
+                    <View style={{ gap: 10 }}>
+                      {pages.error && <Text accessibilityRole="alert" style={s.body}>{pages.error}</Text>}
+                      <Pressable accessibilityRole="button" testID="tickets.more" style={styles.more}
+                        onPress={() => { scrolled.current = false; void pages.load(); }}>
+                        <Text style={styles.moreText}>
+                          {pages.error ? 'Thử lại' : `Xem thêm · ${apiTickets.length}/${counts[filter]} vé`}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                  renderItem={({ item: bookingTickets }) => {
                       const ticket = bookingTickets[0]!;
                       const trip = apiTrips[ticket.tripId];
                       return (
@@ -244,22 +272,12 @@ export function MyDemoTicketsScreen({
                           testID={`tickets.open.${ticket.id}`}
                           accessibilityRole="button"
                           style={styles.card}
-                          onPress={async () => {
-                            if (!session) return;
-                            const detail = await repository.getTicket(ticket.id, session);
-                            setSelectedApiTicket(detail.ok ? detail.value : ticket);
-                            const ticketDetail = detail.ok ? detail.value : ticket;
-                            const bookingReview = await repository.getBookingReview(
-                              ticketDetail.bookingId,
-                              session,
-                            );
-                            setSelectedBookingReview(bookingReview.ok ? bookingReview.value : null);
-                            setSelectedPassengerInfo(
-                              await getTicketPassengerInfo(
-                                session.accountId,
-                                ticketDetail.bookingId,
-                              ),
-                            );
+                          onPress={() => {
+                            setSelectedBookingReview(null);
+                            setSelectedPassengerInfo([]);
+                            setDetails([]);
+                            setDetailError(false);
+                            setSelectedApiTicket(ticket);
                           }}
                         >
                           <View style={s.spread}>
@@ -283,43 +301,35 @@ export function MyDemoTicketsScreen({
                                   { color: ticket.status === 'issued' ? '#16864A' : '#637894' },
                                 ]}
                               >
-                                {ticket.status === 'issued' ? 'Sắp đi' : ticket.status}
+                                {({
+                                  issued: trip && Date.parse(trip.arrivalAt) < Date.now() ? 'Đã qua' : 'Sắp đi',
+                                  checkedIn: 'Đã lên xe', used: 'Đã sử dụng',
+                                  cancelled: 'Đã hủy', refunded: 'Đã hoàn tiền',
+                                })[ticket.status]}
                               </Text>
                             </View>
                           </View>
-                          <View style={s.row}>
+                          <View style={styles.routeRow}>
                             <View style={s.flex}>
-                              <Text style={s.body}>
-                                {trip
-                                  ? new Date(trip.departureAt).toLocaleTimeString('vi-VN', {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })
-                                  : '—'}
+                              <Text style={s.body}>{ticketTime(trip?.departureAt)}</Text>
+                              <Text style={styles.city} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                                {trip?.origin ?? 'Điểm đi'}
                               </Text>
-                              <Text style={s.routeTitle}>{trip?.origin ?? 'Điểm đi'}</Text>
                             </View>
                             <View style={styles.ticketRoute}>
                               <View style={styles.ticketRouteLine} />
                               <SearchIcon source={searchAssets.bus} width={25} height={17} />
                             </View>
                             <View style={s.flex}>
-                              <Text style={[s.body, s.right]}>
-                                {trip
-                                  ? new Date(trip.arrivalAt).toLocaleTimeString('vi-VN', {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })
-                                  : '—'}
-                              </Text>
-                              <Text style={[s.routeTitle, s.right]}>
+                              <Text style={[s.body, s.right]}>{ticketTime(trip?.arrivalAt)}</Text>
+                              <Text style={[styles.city, s.right]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
                                 {trip?.destination ?? 'Điểm đến'}
                               </Text>
                             </View>
                           </View>
                           <View style={styles.divider} />
                           <View style={s.spread}>
-                            <Text style={s.body}>{apiTripCode(ticket, trip)}</Text>
+                            <Text style={s.body}>{ticket.journey?.bookingCode ?? apiTripCode(ticket, trip)}</Text>
                             <Text style={s.small}>
                               {trip ? new Date(trip.departureAt).toLocaleDateString('vi-VN') : ''}
                             </Text>
@@ -329,13 +339,8 @@ export function MyDemoTicketsScreen({
                           </View>
                         </Pressable>
                       );
-                    })
-                  ) : (
-                    <View style={styles.card}>
-                      <Text style={s.title}>Chưa có vé</Text>
-                    </View>
-                  )}
-                </ScrollView>
+                  }}
+                />
               </>
             )}
             <View style={s.footerNav}>
@@ -387,7 +392,7 @@ export function MyDemoTicketsScreen({
                       accessibilityRole="tab"
                       accessibilityState={{ selected: filter === key }}
                       style={[styles.filter, filter === key && { backgroundColor: 'white' }]}
-                      onPress={() => setFilter(String(key))}
+                      onPress={() => setFilter(key as TicketScope)}
                     >
                       <Text style={[styles.white, filter === key && { color: '#164AAB' }]}>
                         {label} {count}
@@ -429,8 +434,8 @@ export function MyDemoTicketsScreen({
                       <View style={s.row}>
                         <View style={s.flex}>
                           <Text style={s.body}>{bookingTrip(t.booking).departure}</Text>
-                          <Text style={s.routeTitle}>TP.HCM</Text>
-                          <Text style={s.small}>Miền Đông mới</Text>
+                          <Text style={s.routeTitle}>{t.booking.trip?.origin ?? 'TP.HCM'}</Text>
+                          <Text style={s.small}>{t.booking.pickup}</Text>
                         </View>
                         <Image
                           source={a.route}
@@ -439,14 +444,14 @@ export function MyDemoTicketsScreen({
                         />
                         <View style={s.flex}>
                           <Text style={[s.body, s.right]}>{bookingTrip(t.booking).arrival}</Text>
-                          <Text style={[s.routeTitle, s.right]}>Lâm Đồng</Text>
-                          <Text style={[s.small, s.right]}>Trung tâm Lâm Đồng</Text>
+                          <Text style={[s.routeTitle, s.right]}>{t.booking.trip?.destination ?? 'Lâm Đồng'}</Text>
+                          <Text style={[s.small, s.right]}>{t.booking.dropoff}</Text>
                         </View>
                       </View>
                       <View style={styles.divider} />
                       <View style={s.spread}>
                         <Text style={s.body}>{bookingTrip(t.booking).id}</Text>
-                        <Text style={s.small}>28/08/2026</Text>
+                        <Text style={s.small}>{t.booking.trip?.departureDate ?? 'Theo lịch chuyến'}</Text>
                         <Text style={styles.seats}>Ghế {t.booking.seats.join(' · ')}</Text>
                       </View>
                     </Pressable>
@@ -523,10 +528,15 @@ const styles = StyleSheet.create({
   },
   divider: { borderBottomWidth: 1, borderStyle: 'dashed', borderColor: '#D5E2F5' },
   seats: { fontFamily: 'Be Vietnam Pro SemiBold', fontSize: 10, color: '#2C6BED', flexShrink: 1 },
-  ticketRoute: { width: 76, height: 28, alignItems: 'center', justifyContent: 'center' },
+  spinner: { paddingVertical: 16 },
+  more: { backgroundColor: 'white', paddingVertical: 14, alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#C9DAFF' },
+  moreText: { fontFamily: 'Be Vietnam Pro SemiBold', color: '#164AAB', fontSize: 14 },
+  routeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  city: { ...s.routeTitle, fontSize: 18, lineHeight: 24, marginTop: 3 },
+  ticketRoute: { width: 54, marginTop: 9, height: 28, alignItems: 'center', justifyContent: 'center' },
   ticketRouteLine: {
     position: 'absolute',
-    width: 68,
+    width: 54,
     borderBottomWidth: 1,
     borderStyle: 'dashed',
     borderColor: '#7EA8F5',

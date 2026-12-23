@@ -1,8 +1,11 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useRegisterForm, type RegisterValues } from './useRegisterForm';
 const mockRegister = jest.fn();
+jest.mock('../../app/providers/AppProviders', () => ({
+  useAppDependencies: () => ({ repository: { kind: 'http' } }),
+}));
 jest.mock('./useSession', () => ({
-  useSession: () => ({ register: mockRegister, isLoading: false }),
+  useSession: () => ({ requestRegistration: mockRegister, isLoading: false }),
 }));
 const valid: RegisterValues = {
   fullName: 'Khách thử nghiệm',
@@ -48,7 +51,7 @@ test('valid consent submits account without confirmation and prevents repeated s
   await act(async () => result.current.submit());
   expect(mockRegister).toHaveBeenCalledWith({
     fullName: valid.fullName,
-    phone: valid.phone,
+    phone: '+84901234567',
     email: valid.email,
     password: valid.password,
   });

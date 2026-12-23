@@ -23,20 +23,39 @@ import type {
   TripStatus,
 } from '../../domain/types';
 
+export type TicketScope = 'all' | 'upcoming' | 'past';
+export interface TicketPage {
+  items: Ticket[];
+  totalElements: number;
+  totalPages: number;
+  upcomingCount: number;
+  pastCount: number;
+}
+
+export interface AccountPreferences {
+  province: string;
+  journey: boolean;
+  reminder: boolean;
+  offers: boolean;
+}
+
 export interface AccountProfile {
   accountId: string;
   fullName: string;
   email?: string;
   phone?: string;
+  rowVersion?: number;
+  preferences?: AccountPreferences;
   avatarUri?: string;
   dateOfBirth?: string;
 }
 
 export interface TravelRepository {
+  savePreferences?(session: Session, changes: Partial<AccountPreferences>): Promise<Result<AccountPreferences>>;
   getAccountProfile(session: Session): Promise<Result<AccountProfile>>;
   updateAccountProfile(
     session: Session,
-    input: { email?: string; phone?: string; dateOfBirth?: string },
+    input: { fullName?: string; expectedVersion?: number; email?: string; phone?: string; dateOfBirth?: string },
   ): Promise<Result<AccountProfile>>;
   updateAccountAvatar(session: Session, avatarUri: string): Promise<Result<AccountProfile>>;
   changePassword(
@@ -65,7 +84,9 @@ export interface TravelRepository {
   resetPassword(input: { challengeId: string; code: string; newPassword: string }): Promise<Result<void>>;
   logout(session: Session): Promise<void>;
   validateSession(session: Session): Promise<Result<Session>>;
+  listRoutes?(): Promise<Result<Array<{ origin: string; destination: string; tripCount: number }>>>;
   search(input: SearchInput): Promise<Result<Trip[]>>;
+  getTripsByIds?(ids: string[]): Promise<Result<Trip[]>>;
   getTrip(tripId: string): Promise<Result<Trip>>;
   getSeats(tripId: string, session?: Session): Promise<Result<Seat[]>>;
   holdSeats(input: {
@@ -119,6 +140,8 @@ export interface TravelRepository {
   getPayment(attemptId: string, session: Session): Promise<Result<PaymentAttempt>>;
   reconcilePayment(attemptId: string, session: Session): Promise<Result<PaymentAttempt>>;
   cancelPayment(attemptId: string, session: Session, idempotencyKey: string): Promise<Result<{ operationId: string; status: string }>>;
+  getTicketPage?(session: Session, scope: TicketScope, page: number): Promise<Result<TicketPage>>;
+  getBookingTickets?(session: Session, bookingId: string): Promise<Result<Ticket[]>>;
   getTickets(session: Session): Promise<Result<Ticket[]>>;
   listNotifications(session: Session, input?: { cursor?: string; limit?: number }): Promise<Result<NotificationPage>>;
   markNotificationRead(session: Session, notificationId: string): Promise<Result<void>>;

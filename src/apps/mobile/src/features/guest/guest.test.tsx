@@ -3,6 +3,9 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GuestMenuScreen } from './GuestMenuScreen';
 import { GuestTicketLookupScreen } from './GuestTicketLookupScreen';
+jest.mock('../../app/providers/AppProviders', () => ({
+  useAppDependencies: () => ({ repository: { kind: 'mock' } }),
+}));
 function wrap(children: React.ReactNode): React.ReactElement {
   return (
     <SafeAreaProvider

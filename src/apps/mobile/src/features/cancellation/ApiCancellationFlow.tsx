@@ -72,6 +72,13 @@ export function ApiCancellationFlow({
     () => tickets.filter((ticket) => selectedIds.includes(ticket.id)),
     [tickets, selectedIds],
   );
+  const activeTickets = selectedTickets.length ? selectedTickets : tickets;
+  const pickupNames = [...new Set(activeTickets.map((ticket) =>
+    trip?.pickupStops.find((stop) => stop.id === ticket.journey?.pickupStopId)?.name,
+  ).filter(Boolean))].join(', ');
+  const dropoffNames = [...new Set(activeTickets.map((ticket) =>
+    trip?.dropoffStops.find((stop) => stop.id === ticket.journey?.dropoffStopId)?.name,
+  ).filter(Boolean))].join(', ');
   const refundableTickets = tickets.filter((ticket) => ticket.status === 'issued');
   const totalFare = selectedTickets.reduce(
     (total, ticket) => total + (ticket.fareVnd ?? trip?.fareVnd ?? 0),
@@ -250,12 +257,12 @@ export function ApiCancellationFlow({
               <View style={s.ticket}>
                 <View style={s.spread}>
                   <Image source={a.logo} style={s.logo} resizeMode="contain" />
-                  <Text style={s.small}>{trip?.id ?? tickets[0]?.tripId}</Text>
+                  <Text style={s.small}>{tickets[0]?.journey?.bookingCode ?? tickets[0]?.code}</Text>
                 </View>
                 <View style={s.row}>
                   <View style={s.route}>
                     <Text style={s.routeTitle}>{trip?.origin ?? 'Điểm đi'}</Text>
-                    <Text style={s.small}>{trip?.pickupStops[0]?.name ?? ''}</Text>
+                    <Text style={s.small}>{pickupNames}</Text>
                   </View>
                   <View style={s.routeCenter}>
                     <SearchIcon source={searchAssets.line} width={94} height={2} />
@@ -268,7 +275,7 @@ export function ApiCancellationFlow({
                   </View>
                   <View style={s.route}>
                     <Text style={[s.routeTitle, s.right]}>{trip?.destination ?? 'Điểm đến'}</Text>
-                    <Text style={[s.small, s.right]}>{trip?.dropoffStops.at(-1)?.name ?? ''}</Text>
+                    <Text style={[s.small, s.right]}>{dropoffNames}</Text>
                   </View>
                 </View>
                 <View style={s.detailGrid}>
@@ -351,7 +358,7 @@ export function ApiCancellationFlow({
                   <View style={s.flex}>
                     <Text style={s.small}>Điểm đón</Text>
                     <Text style={s.body}>
-                      {trip?.pickupStops[0]?.name ?? 'Theo xác nhận booking'}
+                      {pickupNames || 'Theo xác nhận đặt vé'}
                     </Text>
                   </View>
                 </View>

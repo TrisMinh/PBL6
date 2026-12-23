@@ -1,4 +1,4 @@
-import { bookingTrip } from './bookingModel';
+import { bookingTrip, tripDuration } from './bookingModel';
 import React, { forwardRef } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { bookingAssets as a } from './bookingAssets';
@@ -15,23 +15,23 @@ export const DownloadableTicket = forwardRef<View, { state: BookingState }>(
           <Text style={s.green}>ĐÃ PHÁT HÀNH · VÉ MÔ PHỎNG</Text>
           <Text style={[s.label, { marginLeft: 'auto' }]}>CHUYẾN {bookingTrip(state).id}</Text>
         </View>
-        <Text style={s.title}>TP. Hồ Chí Minh → Lâm Đồng</Text>
-        <Text style={s.text}>Thứ Sáu, 28/08/2026 · Khởi hành {bookingTrip(state).departure}</Text>
+        <Text style={s.title}>{bookingTrip(state).origin ?? 'TP.HCM'} → {bookingTrip(state).destination ?? 'Lâm Đồng'}</Text>
+        <Text style={s.text}>{bookingTrip(state).departureDate ?? 'Theo lịch chuyến'} · Khởi hành {bookingTrip(state).departure}</Text>
         <View style={s.body}>
           <View style={s.left}>
             <Text style={s.blue}>LỘ TRÌNH</Text>
             <View style={s.route}>
               <View>
                 <Text style={s.time}>{bookingTrip(state).departure}</Text>
-                <Text style={s.text}>Bến xe Miền Đông mới</Text>
+                <Text style={s.text}>{state.pickup}</Text>
               </View>
               <View style={{ alignItems: 'center', gap: 8 }}>
-                <Text style={s.text}>6 giờ 15 · Đi thẳng</Text>
+                <Text style={s.text}>{tripDuration(bookingTrip(state).departure, bookingTrip(state).arrival)} · Đi thẳng</Text>
                 <Image source={a.route} style={{ width: 180, height: 44 }} resizeMode="contain" />
               </View>
               <View>
                 <Text style={s.time}>{bookingTrip(state).arrival}</Text>
-                <Text style={s.text}>Lâm Đồng</Text>
+                <Text style={s.text}>{state.dropoff}</Text>
               </View>
             </View>
             <View style={s.grid}>

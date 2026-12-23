@@ -5,17 +5,20 @@ import { guestStyles as styles } from './guest.styles';
 import { useGuestLookupForm } from './useGuestLookupForm';
 import { colors } from '../../shared/theme/tokens';
 export function GuestTicketLookupScreen({
+  scannedCode,
   onScanQr,
   onBack,
 }: {
+  scannedCode?: string;
   onScanQr?: () => void;
   onBack?: () => void;
 }): React.ReactElement {
-  const form = useGuestLookupForm();
+  const form = useGuestLookupForm(scannedCode);
+  const signed = form.ticketCode.startsWith('BT1.');
   return (
     <GuestScreenLayout
       title="Tra cứu vé của bạn."
-      subtitle="Nhập mã vé và số điện thoại đã dùng khi đặt vé để tra cứu."
+      subtitle="Xác nhận số điện thoại hoặc email đã dùng khi đặt vé."
       testID="screen.NEW-GUEST-LOOKUP"
       onBack={onBack}
     >
@@ -27,24 +30,28 @@ export function GuestTicketLookupScreen({
           accessibilityLabel="Mã vé"
           placeholder="Nhập mã vé"
           placeholderTextColor={colors.textSecondary}
-          value={form.ticketCode}
+          value={signed ? 'Đã quét QR vé BLUE' : form.ticketCode}
+          editable={!signed}
           onChangeText={form.setTicketCode}
           autoCapitalize="characters"
           autoCorrect={false}
           returnKeyType="next"
         />
+        {signed && <Pressable onPress={() => form.setTicketCode('')} accessibilityRole="button">
+          <Text>Nhập mã khác</Text>
+        </Pressable>}
       </View>
       <View style={styles.field}>
-        <Text style={styles.label}>Số điện thoại đặt vé</Text>
+        <Text style={styles.label}>Số điện thoại hoặc email đặt vé</Text>
         <TextInput
           style={styles.input}
           testID="guest.lookup.bookingPhone"
           accessibilityLabel="Số điện thoại đặt vé"
-          placeholder="Nhập số điện thoại"
+          placeholder="Nhập số điện thoại hoặc email"
           placeholderTextColor={colors.textSecondary}
           value={form.bookingPhone}
           onChangeText={form.setBookingPhone}
-          keyboardType="phone-pad"
+          autoCapitalize="none"
           autoCorrect={false}
         />
       </View>

@@ -86,7 +86,7 @@ export function LoginScreen({
     setErrorMessage(null);
     setNoticeMessage(null);
 
-    const result = await login(trimmedIdentifier, password);
+    const result = await login(trimmedIdentifier, password, rememberMe);
     if (!result.ok) {
       setErrorMessage(result.message || 'Tài khoản hoặc mật khẩu không chính xác');
     } else {
@@ -393,7 +393,7 @@ export function LoginScreen({
             </Pressable>
 
             {/* Register Link */}
-            <Pressable
+            {onNavigateToRegister && <Pressable
               style={[styles.registerLinkContainer, contentWidth, reflow && styles.registerReflow]}
               testID="auth.login.registerLink"
               accessibilityRole="button"
@@ -403,10 +403,9 @@ export function LoginScreen({
             >
               <Text style={styles.registerPrompt}>Chưa có tài khoản?</Text>
               <Text style={styles.registerAction}> Đăng ký</Text>
-            </Pressable>
-
+            </Pressable>}
             {/* Continue as Guest Button */}
-            <Pressable
+            {onNavigateToGuest && <Pressable
               style={[styles.guestButton, contentWidth, reflow && styles.buttonReflow]}
               testID="auth.login.guestButton"
               accessibilityRole="button"
@@ -417,8 +416,7 @@ export function LoginScreen({
               <Text style={[styles.guestButtonText, reflow && styles.centeredWrappingText]}>
                 Tiếp tục với tư cách khách
               </Text>
-            </Pressable>
-
+            </Pressable>}
             {/* Terms Footer */}
             <Text
               style={[styles.footerText, contentWidth, reflow && styles.footerReflow]}

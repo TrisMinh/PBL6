@@ -948,11 +948,34 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
     public Task<IReadOnlyList<TicketRecord>> ListTicketsForBookingAsync(Guid bookingId, CancellationToken cancellationToken) =>
         QueryTickets(" WHERE b.id = @id ORDER BY i.seat_code", bookingId, 0, 100, cancellationToken);
 
-    public Task<IReadOnlyList<TicketRecord>> ListTicketsForCustomerAsync(Guid customerId, int page, int size, CancellationToken cancellationToken) =>
-        QueryTickets(" WHERE b.customer_id_external = @id ORDER BY t.issued_at DESC OFFSET @offset LIMIT @limit", customerId, page, size, cancellationToken);
+    private const string UpcomingTicket = "(t.status IN ('ISSUED','CHECKED_IN') AND COALESCE(ts.arrival_at >= NOW(), TRUE))";
 
-    public Task<long> CountTicketsForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
-        CountAsync("SELECT COUNT(*) FROM tickets t JOIN bookings b ON b.id = t.booking_id WHERE b.customer_id_external = @id", customerId, cancellationToken);
+    public Task<IReadOnlyList<TicketRecord>> ListTicketsForCustomerAsync(Guid customerId, int page, int size, string scope, CancellationToken cancellationToken)
+    {
+        var filter = scope switch
+        {
+            "upcoming" => " AND " + UpcomingTicket,
+            "past" => " AND NOT " + UpcomingTicket,
+            _ => ""
+        };
+        return QueryTickets(" LEFT JOIN trip_snapshots ts ON ts.trip_id = b.trip_id WHERE b.customer_id_external = @id" +
+            filter + " ORDER BY t.issued_at DESC, t.booking_id, t.id OFFSET @offset LIMIT @limit", customerId, page, size, cancellationToken);
+    }
+
+    public async Task<(long Total, long Upcoming)> CountTicketsForCustomerAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand($"""
+            SELECT COUNT(*), COUNT(*) FILTER (WHERE {UpcomingTicket})
+            FROM tickets t JOIN bookings b ON b.id = t.booking_id
+            LEFT JOIN trip_snapshots ts ON ts.trip_id = b.trip_id
+            WHERE b.customer_id_external = @id
+            """, connection);
+        command.Parameters.AddWithValue("id", customerId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        return (reader.GetInt64(0), reader.GetInt64(1));
+    }
 
     public async Task<TicketRecord?> GetTicketAsync(Guid ticketId, CancellationToken cancellationToken)
     {

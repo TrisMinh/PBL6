@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDependencies } from '../../app/providers/AppProviders';
 import type { Ticket } from '../../domain/types';
-export function useGuestLookupForm(): {
+export function useGuestLookupForm(scannedCode = ''): {
   ticketCode: string;
   bookingPhone: string;
   message: string | null;
@@ -20,9 +20,14 @@ export function useGuestLookupForm(): {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<Ticket | null>(null);
   const clear = (): void => {
+    setResult(null);
     setMessage(null);
     setHasError(false);
   };
+  useEffect(() => {
+    updateCode(scannedCode);
+    clear();
+  }, [scannedCode]);
   const submit = (): void => {
     if (!ticketCode.trim() || !bookingPhone.trim()) {
       setHasError(true);
@@ -33,6 +38,7 @@ export function useGuestLookupForm(): {
     setMessage('Bạn đã nhập đủ thông tin. Kết quả tra cứu sẽ được bổ sung ở bước tiếp theo.');
   };
   const submitApi = async (): Promise<void> => {
+    if (isLoading) return;
     if (!ticketCode.trim() || !bookingPhone.trim()) {
       submit();
       return;

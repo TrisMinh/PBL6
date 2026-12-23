@@ -39,6 +39,7 @@ test('duplicate barcode callbacks submit exactly once and unknown query does not
   expect(manifest.repo.check).toHaveBeenCalledTimes(1);
   expect(result.current.view).toBe('success');
   act(() => result.current.reset());
+  jest.mocked(manifest.repo.check).mockResolvedValueOnce({ outcome: 'unknown' });
   await act(async () => result.current.submit('TVL-TIME-0001'));
   expect(result.current.view).toBe('unknown');
   await act(async () => result.current.query());

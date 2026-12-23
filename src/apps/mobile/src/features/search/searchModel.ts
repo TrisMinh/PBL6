@@ -1,3 +1,11 @@
+export function vehicleLabel(code?: string): string {
+  const labels: Record<string, string> = {
+    SLEEPER_34: 'Giường nằm 34 chỗ', CABIN_22: 'Cabin 22 chỗ',
+    SLEEPER: 'Xe giường nằm', LIMOUSINE: 'Xe limousine', STANDARD: 'Xe ghế ngồi',
+  };
+  return code ? labels[code] ?? code : 'Theo chuyến';
+}
+
 export interface SearchTrip {
   id: string;
   operator: string;
@@ -135,6 +143,24 @@ export const SEARCH_TRIPS: SearchTrip[] = [
     dropoff: i % 2 ? 'Trung tâm Lâm Đồng' : 'Bến xe Lâm Đồng',
   })),
 ];
+export function demoTripsFor({ origin, destination, departureDate }: import('../../shared/components/TripSearchPickers').TripSelection): SearchTrip[] {
+  const date = departureDate.split('-').reverse().join('/');
+  if (['TP.HCM', 'Hồ Chí Minh'].includes(origin) && ['Đà Lạt', 'Lâm Đồng'].includes(destination)) {
+    return SEARCH_TRIPS.map((trip) => ({ ...trip, origin, destination, departureDate: date }));
+  }
+  const route = [
+    { id: 'SP301', origin: 'Hà Nội', destination: 'Sa Pa', pickup: 'Mỹ Đình', dropoff: 'Bến xe Sa Pa', fare: 320000, arrival: '13:45' },
+    { id: 'HU302', origin: 'Đà Nẵng', destination: 'Huế', pickup: 'Bến xe Đà Nẵng', dropoff: 'Bến xe phía Nam Huế', fare: 150000, arrival: '10:00' },
+  ].find((item) => item.origin === origin && item.destination === destination);
+  if (!route) return [];
+  return [{
+    ...route, departureDate: date, operator: 'BLUE Express', initials: 'BL', color: '#2E65E4',
+    departure: '07:30', vehicle: VEHICLES[0], seats: 18,
+    pickupStopOptions: [{ id: route.id + '-from', name: route.pickup }],
+    dropoffStopOptions: [{ id: route.id + '-to', name: route.dropoff }],
+  }];
+}
+
 export function filterTrips(trips: readonly SearchTrip[], filters: SearchFilters): SearchTrip[] {
   const min = filters.minFare ? Number(filters.minFare) : 0;
   const max = filters.maxFare ? Number(filters.maxFare) : Infinity;

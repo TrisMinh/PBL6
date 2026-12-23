@@ -118,11 +118,11 @@ export function SeatMapScreen({
         <View style={s.strip}>
           <View style={s.flex}>
             <Text style={s.body}>{bookingTrip(state).origin ?? 'TP.HCM'} → {bookingTrip(state).destination ?? 'Lâm Đồng'}</Text>
-            <Text style={s.small}>{bookingTrip(state).departure} · {bookingTrip(state).departureDate ?? 'Thứ Sáu, 28/08/2026'}</Text>
+            <Text style={s.small}>{bookingTrip(state).departure} · {bookingTrip(state).departureDate ?? 'Theo lịch chuyến'}</Text>
           </View>
-          <View>
+          <View style={s.flex}>
             <Text style={[s.small, { color: '#1F63E8' }, s.right]}>{bookingTrip(state).operator}</Text>
-            <Text style={[s.small, s.right]}>{bookingTrip(state).pickup} → {bookingTrip(state).dropoff}</Text>
+            <Text numberOfLines={2} style={[s.small, s.right]}>{state.pickup} → {state.dropoff}</Text>
           </View>
         </View>
 

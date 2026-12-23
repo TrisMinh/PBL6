@@ -25,7 +25,7 @@ export const homeStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   initials: { fontFamily: bold, fontSize: 11, color: '#246BEB' },
-  badge: { position: 'absolute', right: 0, top: 4 },
+  badge: { position: 'absolute', right: 5, top: 5, width: 9, height: 9, borderRadius: 5, backgroundColor: '#DF334A' },
   badgeText: {
     position: 'absolute',
     right: 0,

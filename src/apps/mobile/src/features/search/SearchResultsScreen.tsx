@@ -1,6 +1,7 @@
+import { useLiveRoutes } from '../../shared/components/useLiveRoutes';
 import {
   TripSearchPickers,
-  DEFAULT_SELECTION,
+  initialSelection as getInitialSelection,
   type TripSelection,
 } from '../../shared/components/TripSearchPickers';
 import { CustomerBottomNav } from '../../shared/components/CustomerBottomNav';
@@ -11,7 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   INITIAL_FILTERS,
-  SEARCH_TRIPS,
+  demoTripsFor,
+  vehicleLabel,
   filterTrips,
   tripDisplayCode,
   formatFare,
@@ -138,7 +140,7 @@ export function SearchResultsScreen({
   const { session } = useSession();
   const [filters, setFilters] = useState({ ...INITIAL_FILTERS });
   const [sheet, setSheet] = useState<'all' | 'vehicle' | null>(initialFilterOpen ? 'all' : null);
-  const [selection, setSelection] = useState(initialSelection ?? { ...DEFAULT_SELECTION });
+  const [selection, setSelection] = useState(() => initialSelection ?? getInitialSelection(repository.kind === 'http'));
   const [apiTrips, setApiTrips] = useState<SearchTrip[]>([]);
   const [seatCountUnavailable, setSeatCountUnavailable] = useState<Record<string, boolean>>({});
   const [apiLoading, setApiLoading] = useState(false);
@@ -151,7 +153,7 @@ export function SearchResultsScreen({
   const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 10 }).current;
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const { repository: currentRepository, session: currentSession } = viewContext.current;
-    if (currentRepository.kind !== 'http') return;
+    if (currentRepository.kind !== 'http' || !currentSession) return;
     for (const token of viewableItems) {
       const visibleTrip = token.item as SearchTrip | undefined;
       if (!visibleTrip?.id || seatCountRequests.current.has(visibleTrip.id)) continue;
@@ -167,6 +169,7 @@ export function SearchResultsScreen({
     }
   }).current;
   const [picker, setPicker] = useState<'origin' | 'destination' | 'date' | null>(null);
+  const catalogue = useLiveRoutes(repository, selection.origin, picker === 'destination');
   const isProductionApi = repository.kind === 'http';
   const isFocused = useIsFocused();
   useEffect(() => {
@@ -201,10 +204,7 @@ export function SearchResultsScreen({
         const dropoffStop = trip.dropoffStops.at(-1);
         const pickupAddress = pickupStop?.address || pickupStop?.name || trip.origin;
         const dropoffAddress = dropoffStop?.address || dropoffStop?.name || trip.destination;
-        const vehicle = trip.vehicleType === 'SLEEPER' ? 'Xe gi\u01b0\u1eddng n\u1eb1m'
-          : trip.vehicleType === 'LIMOUSINE' ? 'Xe limousine'
-            : trip.vehicleType === 'STANDARD' ? 'Xe gh\u1ebf ng\u1ed3i'
-              : trip.vehicleType ?? 'Unknown vehicle type';
+        const vehicle = vehicleLabel(trip.vehicleType);
         if (trip.vehicleType) apiFilterIds.current.vehicles.set(vehicle, trip.vehicleType);
         if (trip.organizationId && trip.operatorName) apiFilterIds.current.operators.set(trip.operatorName, trip.organizationId);
         return {
@@ -236,9 +236,7 @@ export function SearchResultsScreen({
     }).finally(() => { if (active) setApiLoading(false); });
     return () => { active = false; };
   }, [repository, isProductionApi, isFocused, session, selection.origin, selection.destination, selection.departureDate, filters.minFare, filters.maxFare, filters.period, filters.vehicle, filters.operator, filters.pickup, filters.dropoff]);
-  const staticAvailable =
-    selection.origin === 'Hồ Chí Minh' && selection.destination === 'Lâm Đồng' ? SEARCH_TRIPS : [];
-  const available = isProductionApi ? apiTrips : staticAvailable;
+  const available = isProductionApi ? apiTrips : demoTripsFor(selection);
   const trips = filterTrips(available, filters);
   useEffect(() => {
     resultsListRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -340,7 +338,7 @@ export function SearchResultsScreen({
             >
               <View style={s.catalogText}>
                 <Text style={s.label}>DANH MỤC XE</Text>
-                <Text style={s.value}>{filters.vehicle || 'Tất cả 15 loại xe'}</Text>
+                <Text style={s.value}>{filters.vehicle || (isProductionApi ? 'Tất cả loại xe' : 'Tất cả 15 loại xe')}</Text>
               </View>
               <SearchIcon source={a.catalogChevron} width={10} height={7} />
             </Pressable>
@@ -357,7 +355,7 @@ export function SearchResultsScreen({
                 trip={item}
                 originLabel={selection.origin}
                 destinationLabel={selection.destination}
-                seatCountUnavailable={seatCountUnavailable[item.id] ?? false}
+                seatCountUnavailable={!session || !!seatCountUnavailable[item.id]}
                 onSelect={onSelectTrip}
               />
             )}
@@ -403,6 +401,7 @@ export function SearchResultsScreen({
       </SafeAreaView>
       <TripSearchPickers
         field={picker}
+        places={catalogue.places}
         value={selection}
         onSelect={setSelection}
         onClose={() => setPicker(null)}
@@ -411,7 +410,7 @@ export function SearchResultsScreen({
         <SearchFilterSheet
           initial={filters}
           initialSection={sheet === 'vehicle' ? 'vehicle' : null}
-          availableTrips={available}
+          availableTrips={isProductionApi ? available : undefined}
           onClose={() => setSheet(null)}
           onApply={(next) => {
             setFilters(next);

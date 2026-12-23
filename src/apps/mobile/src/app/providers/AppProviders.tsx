@@ -1,6 +1,6 @@
 import { clearDemoTickets } from '../../features/booking/demoTicketRepository';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Font from 'expo-font';
 import * as ExpoLegacyFileSystem from 'expo-file-system/legacy';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -154,9 +154,9 @@ export function AppProviders({
 
   const repository = useMemo(() => {
     if (injectedRepository) return injectedRepository;
-    if (process.env.EXPO_PUBLIC_API_MODE === 'production') {
+    if (!__DEV__ || process.env.EXPO_PUBLIC_API_MODE !== 'mock') {
       return createProductionApiRepository(
-        process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:5080/api/v1',
+        process.env.EXPO_PUBLIC_API_BASE_URL ?? (Platform.OS === 'android' ? 'http://10.0.2.2:5080/api/v1' : 'http://127.0.0.1:5080/api/v1'),
       );
     }
     return createMockRepository({

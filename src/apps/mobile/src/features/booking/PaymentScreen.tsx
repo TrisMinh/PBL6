@@ -299,9 +299,9 @@ export function PaymentScreen({
           <View style={s.row}>
             <Image source={a.bus} style={{ width: 34, height: 34 }} />
             <View style={s.flex}>
-              <Text style={s.body}>TP.HCM → Lâm Đồng</Text>
+              <Text style={s.body}>{bookingTrip(state).origin ?? 'TP.HCM'} → {bookingTrip(state).destination ?? 'Lâm Đồng'}</Text>
               <Text style={s.small}>
-                {bookingTrip(state).operator} · 28/08 · {bookingTrip(state).departure}
+                {bookingTrip(state).operator} · {bookingTrip(state).departureDate ?? 'Theo lịch chuyến'} · {bookingTrip(state).departure}
               </Text>
             </View>
             <Text style={[s.body, s.bold]}>{formatFare(total)}</Text>

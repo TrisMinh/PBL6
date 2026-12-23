@@ -72,7 +72,7 @@ export function useRegisterForm(): {
       return;
     }
     if (values.password.length < 10) {
-      setError('Mật khẩu cần ít nhất 8 ký tự');
+      setError('Mật khẩu cần ít nhất 10 ký tự');
       return;
     }
     if (values.password !== values.confirmPassword) {

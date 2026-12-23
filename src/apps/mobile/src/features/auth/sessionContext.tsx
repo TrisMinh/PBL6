@@ -19,7 +19,7 @@ import {
 export interface SessionContextValue {
   session: Session | null;
   isLoading: boolean;
-  login(identifier: string, password: string): Promise<Result<Session>>;
+  login(identifier: string, password: string, remember?: boolean): Promise<Result<Session>>;
   register(input: {
     fullName: string;
     phone?: string;
@@ -132,7 +132,7 @@ export function SessionProvider({
   }, [autoRestore, repository, nowFn]);
 
   const login = useCallback(
-    async (identifier: string, password: string): Promise<Result<Session>> => {
+    async (identifier: string, password: string, remember = true): Promise<Result<Session>> => {
       if (!repository) {
         return {
           ok: false,
@@ -165,7 +165,8 @@ export function SessionProvider({
             return validated;
           }
 
-          await saveStoredSession(validated.value);
+          if (remember) await saveStoredSession(validated.value);
+          else await clearStoredSession();
           if (opId !== opCounterRef.current) {
             // Superseded while saving (e.g. by logout)
             await clearStoredSession().catch(() => {});

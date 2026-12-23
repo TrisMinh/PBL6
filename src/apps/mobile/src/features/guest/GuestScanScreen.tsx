@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React, { useState } from 'react';
 import {
-  Alert,
   AppState,
   Image,
   Linking,
@@ -41,9 +40,11 @@ function Icon({
 }
 export function GuestScanScreen({
   onBack,
+  onLookup,
   isActive = true,
 }: {
   onBack?: () => void;
+  onLookup?: (code: string) => void;
   isActive?: boolean;
 }): React.ReactElement {
   const [permission, requestPermission] = useCameraPermissions();
@@ -188,7 +189,7 @@ export function GuestScanScreen({
                   style={styles.code}
                   testID="guest.scan.ticketCode"
                   accessibilityLabel="Mã vé đã quét"
-                  value={scanner.ticketCode}
+                  value={scanner.ticketCode.startsWith('BT1.') ? 'Đã quét QR vé BLUE' : scanner.ticketCode}
                   placeholder="Chưa quét được mã vé"
                   placeholderTextColor="#7487A3"
                   editable={false}
@@ -202,12 +203,7 @@ export function GuestScanScreen({
               accessibilityRole="button"
               accessibilityState={{ disabled: !scanner.ticketCode }}
               disabled={!scanner.ticketCode}
-              onPress={() =>
-                Alert.alert(
-                  'Kiểm tra vé',
-                  'Phần hiển thị kết quả vé sẽ được bổ sung ở bước tiếp theo.',
-                )
-              }
+              onPress={() => onLookup?.(scanner.ticketCode)}
             >
               <Text style={styles.buttonText}>Kiểm tra vé</Text>
             </Pressable>

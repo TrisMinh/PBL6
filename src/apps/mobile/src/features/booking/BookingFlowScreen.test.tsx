@@ -2,6 +2,11 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { BookingFlowScreen } from './BookingFlowScreen';
 import { CustomerBottomNav } from '../../shared/components/CustomerBottomNav';
+jest.mock('react-native-webview', () => ({ WebView: () => null }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('../../app/providers/AppProviders', () => ({
+  useAppDependencies: () => ({ repository: { kind: 'mock' } }),
+}));
 let mockSession: { accountId: string; role: string } | null = {
   accountId: 'TEST-CUSTOMER',
   role: 'customer',
@@ -40,6 +45,7 @@ test('customer tabs expose only four items with exactly one active', () => {
 });
 test('two selected seats have independent editable passengers and manual transfer waits for confirmation', () => {
   const v = render(<BookingFlowScreen onBack={jest.fn()} />);
+  fireEvent.press(v.getByTestId('booking.floor.B'));
   fireEvent.press(v.getByTestId('booking.seat.B01'));
   fireEvent.press(v.getByTestId('booking.seat.B02'));
   fireEvent.press(v.getByTestId('booking.seats.continue'));
@@ -55,6 +61,8 @@ test('two selected seats have independent editable passengers and manual transfe
     fireEvent.press(v.getByTestId('booking.passenger.save'));
   }
   fireEvent.press(v.getByTestId('booking.passengers.continue'));
+  expect(v.getByTestId('screen.booking.review')).toBeTruthy();
+  fireEvent.press(v.getByTestId('booking.review.pay'));
   expect(v.getByTestId('screen.NEW-SEPAY-CHECKOUT')).toBeTruthy();
   fireEvent.press(v.getByTestId('booking.payment.reported'));
   expect(v.queryByTestId('screen.FIGMA-31-183')).toBeNull();
@@ -67,6 +75,7 @@ test('two selected seats have independent editable passengers and manual transfe
 test('guest login preserves selected seats and does not reset hold', () => {
   mockSession = null;
   const v = render(<BookingFlowScreen onBack={jest.fn()} />);
+  fireEvent.press(v.getByTestId('booking.floor.B'));
   fireEvent.press(v.getByTestId('booking.seat.B01'));
   fireEvent.press(v.getByTestId('booking.seat.B02'));
   fireEvent.press(v.getByTestId('booking.seats.continue'));
@@ -87,6 +96,7 @@ test('active tickets tab routes to list from issued detail', () => {
 test('BLUE Express booking uses its own price and vehicle rather than Nguyen Kim', () => {
   const v = render(<BookingFlowScreen onBack={jest.fn()} tripId="BL201" />);
   expect(v.getByText('Giường nằm 40 chỗ')).toBeTruthy();
+  fireEvent.press(v.getByTestId('booking.floor.B'));
   fireEvent.press(v.getByTestId('booking.seat.B01'));
   expect(v.getByText('320.000đ')).toBeTruthy();
 });

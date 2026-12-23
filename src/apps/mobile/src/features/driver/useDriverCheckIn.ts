@@ -121,17 +121,16 @@ export function useDriverCheckIn(
       }
       const id = `check-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       operation.current = id;
-      const uncertain = __DEV__ && ticket.toUpperCase() === 'TVL-TIME-0001';
       const response = await manifest.repo.check(
         tripId,
-        uncertain ? 'TVL-AAAA-3N6H' : ticket,
+        ticket,
         manifest.data.version,
         id,
         session,
       );
       await new Promise((resolve) => setTimeout(resolve, 450));
       if (request !== generation.current) return;
-      apply(uncertain && response.outcome === 'success' ? { outcome: 'unknown' } : response);
+      apply(response);
     } catch {
       if (request === generation.current) apply({ outcome: 'unknown' });
     } finally {

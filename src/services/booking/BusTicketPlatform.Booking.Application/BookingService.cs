@@ -597,6 +597,18 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
 
     public async Task<Result<TicketLookupAccess>> LookupTicketsAsync(string code, string verification, CancellationToken cancellationToken)
     {
+        if (code.StartsWith(TicketQr.Prefix + ".", StringComparison.Ordinal))
+        {
+            if (!TicketQr.TryVerify(code, ticketQr.SigningKey, out var id) ||
+                await store.GetTicketAsync(id, cancellationToken) is not { } scanned)
+                return Result<TicketLookupAccess>.Failure(PlatformErrors.NotFound());
+            var owner = await store.GetBookingAsync(scanned.BookingId, cancellationToken);
+            if (owner is null || !MatchesContact(owner, verification))
+                return Result<TicketLookupAccess>.Failure(PlatformErrors.NotFound());
+            var expires = DateTimeOffset.UtcNow.AddMinutes(14);
+            return Result<TicketLookupAccess>.Success(new TicketLookupAccess(
+                TicketLookupToken.Create(owner.Id, expires, ticketQr.SigningKey), [scanned.PublicCode], expires));
+        }
         var booking = await store.GetBookingByCodeAsync(code, cancellationToken);
         if (booking is null && await store.GetTicketByPublicCodeAsync(code, cancellationToken) is { } ticket)
             booking = await store.GetBookingAsync(ticket.BookingId, cancellationToken);
@@ -671,7 +683,7 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
         return Result<IReadOnlyList<TicketDto>>.Success(tickets.Select(item => MapTicket(item)).ToArray());
     }
 
-    public async Task<Result<TicketPageDto>> ListTicketsAsync(Actor actor, int page, int size, CancellationToken cancellationToken)
+    public async Task<Result<TicketPageDto>> ListTicketsAsync(Actor actor, int page, int size, string scope, CancellationToken cancellationToken)
     {
         await store.ExpireHoldsAsync(cancellationToken);
         if (page < 0 || size is < 1 or > 100)
@@ -679,10 +691,13 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
             return Result<TicketPageDto>.Failure(PlatformErrors.Validation("Page bounds are invalid."));
         }
 
-        var items = await store.ListTicketsForCustomerAsync(actor.UserId, page, size, cancellationToken);
-        var total = await store.CountTicketsForCustomerAsync(actor.UserId, cancellationToken);
+        if (scope is not ("all" or "past" or "upcoming"))
+            return Result<TicketPageDto>.Failure(PlatformErrors.Validation("Invalid ticket scope."));
+        var items = await store.ListTicketsForCustomerAsync(actor.UserId, page, size, scope, cancellationToken);
+        var (all, upcoming) = await store.CountTicketsForCustomerAsync(actor.UserId, cancellationToken);
+        var total = scope switch { "past" => all - upcoming, "upcoming" => upcoming, _ => all };
         return Result<TicketPageDto>.Success(new TicketPageDto(page, size, total, Pages(total, size),
-            items.Select(item => MapTicket(item, includeQr: item.Status == "ISSUED") with { Journey = item.Journey }).ToArray()));
+            items.Select(item => MapTicket(item, includeQr: item.Status == "ISSUED") with { Journey = item.Journey }).ToArray(), upcoming, all - upcoming));
     }
 
     public async Task<Result<TicketDto>> GetTicketAsync(Actor actor, Guid ticketId, CancellationToken cancellationToken)

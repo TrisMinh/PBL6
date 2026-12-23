@@ -44,7 +44,7 @@ function GuestScanRoute({
   navigation: NativeStackNavigationProp<RootStackParamList, 'GuestScan'>;
 }): React.ReactElement {
   const focused = useIsFocused();
-  return <GuestScanScreen isActive={focused} onBack={() => navigation.goBack()} />;
+  return <GuestScanScreen onLookup={(scannedCode) => navigation.popTo('GuestTicketLookup', { scannedCode })} isActive={focused} onBack={() => navigation.goBack()} />;
 }
 
 export function RootNavigator(): React.ReactElement {
@@ -98,8 +98,10 @@ export function RootNavigator(): React.ReactElement {
           )}
         </Stack.Screen>
         <Stack.Screen name="GuestTicketLookup">
-          {({ navigation }) => (
+          {({ navigation, route }) => (
             <GuestTicketLookupScreen
+              key={route.key + (route.params?.scannedCode ? '-scan' : '')}
+              scannedCode={route.params?.scannedCode}
               onBack={() => navigation.goBack()}
               onScanQr={() => navigation.navigate('GuestScan')}
             />

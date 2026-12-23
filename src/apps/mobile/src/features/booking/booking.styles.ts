@@ -35,7 +35,7 @@ export const bookingStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#D9E5F5',
     borderRadius: 16,
-    height: 62,
+    minHeight: 62,
     paddingHorizontal: 13,
     paddingVertical: 8,
     flexDirection: 'row',

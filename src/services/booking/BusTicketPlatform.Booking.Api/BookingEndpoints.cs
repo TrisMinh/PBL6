@@ -118,7 +118,9 @@ public static class BookingEndpoints
     private static async Task<IResult> LookupTicketsAsync(HttpContext context, BookingService service, LookupInput input)
     {
         context.Response.Headers.CacheControl = "no-store";
-        var code = input.BookingCode?.Trim().ToUpperInvariant() ?? "";
+        var code = input.BookingCode?.Trim() ?? "";
+        if (!code.StartsWith(TicketQr.Prefix + ".", StringComparison.Ordinal))
+            code = code.ToUpperInvariant();
         var verification = input.VerificationValue?.Trim() ?? "";
         if (code.Length is < 1 or > 133 || verification.Length is < 1 or > 254)
             return PlatformHttp.Error(PlatformErrors.Validation("Lookup details are invalid."), context.CorrelationId());
@@ -256,12 +258,12 @@ public static class BookingEndpoints
         });
     }
 
-    private static async Task<IResult> ListTicketsAsync(HttpContext context, BookingService service, int page = 0, int size = 20)
+    private static async Task<IResult> ListTicketsAsync(HttpContext context, BookingService service, int page = 0, int size = 20, string scope = "all")
     {
         var actor = ActorOf(context);
         return actor is null
             ? PlatformHttp.Error(PlatformErrors.AuthenticationRequired(), context.CorrelationId())
-            : (await service.ListTicketsAsync(actor, page, size, context.RequestAborted)).ToHttp(context.CorrelationId());
+            : (await service.ListTicketsAsync(actor, page, size, scope, context.RequestAborted)).ToHttp(context.CorrelationId());
     }
 
     private static async Task<IResult> GetTicketAsync(HttpContext context, BookingService service, Guid ticketId)

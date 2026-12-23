@@ -90,7 +90,7 @@ export function PassengerScreen({
             </View>
             <View style={s.detail}>
               <Text style={s.small}>Đến nơi</Text>
-              <Text style={s.body}>{bookingTrip(state).arrival} · 28/08</Text>
+              <Text style={s.body}>{bookingTrip(state).arrival}</Text>
             </View>
           </View>
           <View style={s.divider} />
@@ -167,7 +167,7 @@ export function PassengerScreen({
         </View>
         {state.apiSeats === undefined && <View style={s.spread}>
           <Text style={s.small}>Mã tạm giữ</Text>
-          <Text style={s.small}>NK-DEMO-{state.seats.join('-')}</Text>
+          <Text style={s.small}>{bookingTrip(state).id}-DEMO-{state.seats.join('-')}</Text>
         </View>}
       </ScrollView>
       <Modal
@@ -230,13 +230,15 @@ export function PassengerScreen({
         <View style={s.modalScrim}>
           <View style={s.modal}>
             <Text style={s.title}>{location === 'pickup' ? 'Chọn điểm đón' : 'Chọn điểm trả'}</Text>
+            {state.apiSeats !== undefined && !(location === 'pickup' ? state.trip?.pickupStopOptions : state.trip?.dropoffStopOptions)?.length &&
+              <Text style={s.small}>Chuyến này chưa có điểm dừng phù hợp.</Text>}
             {(location === 'pickup'
               ? state.trip?.pickupStopOptions?.length
                 ? state.trip.pickupStopOptions
-                : ['Bến xe Miền Đông mới · 10:10', 'Bến xe An Sương · 09:45'].map((name) => ({ id: undefined as string | undefined, name }))
+                : state.apiSeats !== undefined ? [] : ['Bến xe Miền Đông mới · 10:10', 'Bến xe An Sương · 09:45'].map((name) => ({ id: undefined as string | undefined, name }))
               : state.trip?.dropoffStopOptions?.length
                 ? state.trip.dropoffStopOptions
-                : ['Trung tâm Lâm Đồng', 'Bến xe Lâm Đồng'].map((name) => ({ id: undefined as string | undefined, name }))
+                : state.apiSeats !== undefined ? [] : ['Trung tâm Lâm Đồng', 'Bến xe Lâm Đồng'].map((name) => ({ id: undefined as string | undefined, name }))
             ).map((stop) => (
               <Pressable
                 key={stop.id ?? stop.name}

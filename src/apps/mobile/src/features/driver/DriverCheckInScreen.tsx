@@ -72,7 +72,7 @@ export function DriverCheckInScreen({
       onBack={onBack}
       onNavigate={onNavigate}
       onLongPress={() => {
-        if (__DEV__) setMock(!mock);
+        if (__DEV__ && process.env.EXPO_PUBLIC_API_MODE === 'mock') setMock(!mock);
       }}
     >
       <View style={m.camera}>

@@ -42,11 +42,7 @@ export function BookingFlowScreen({
   const { session } = useSession();
   const { repository } = useAppDependencies();
   const isFocused = useIsFocused();
-  const usesApiTrip =
-    repository.kind === 'http' &&
-    !!tripId &&
-    !!trip &&
-    !SEARCH_TRIPS.some((item) => item.id === tripId);
+  const usesApiTrip = repository.kind === 'http';
   const [now, setNow] = useState(Date.now);
   const [apiBusy, setApiBusy] = useState(false);
   const [ownBookedTickets, setOwnBookedTickets] = useState<Ticket[]>([]);
@@ -82,21 +78,17 @@ export function BookingFlowScreen({
           ...INITIAL_BOOKING,
           ...(usesApiTrip ? { apiSeats: [] } : {}),
           trip: trip ?? SEARCH_TRIPS.find((t) => t.id === tripId),
+          pickup: trip?.pickup ?? INITIAL_BOOKING.pickup,
+          dropoff: trip?.dropoff ?? INITIAL_BOOKING.dropoff,
           pickupStopId: trip?.pickupStopOptions?.[0]?.id,
           dropoffStopId: trip?.dropoffStopOptions?.at(-1)?.id,
           stage: usesApiTrip && !session ? 'login' : INITIAL_BOOKING.stage,
         },
   );
   useEffect(() => {
-    console.warn('[seatmap] effect state', {
-      isFocused,
-      usesApiTrip,
-      hasTripId: !!tripId,
-      hasSession: !!session,
-    });
     // Native-stack can mount a route just before it reports focus. Start the
     // initial request on mount, and re-run it when this route becomes focused.
-    if (!usesApiTrip || !tripId) return;
+    if (!usesApiTrip || !tripId || !trip || trip.id !== tripId) return;
     if (!session || session.role !== 'customer') {
       dispatch({ type: 'stage', stage: 'login' });
       return;
@@ -117,11 +109,6 @@ export function BookingFlowScreen({
         );
       })
       .catch(() => undefined);
-    console.warn('[seatmap] requesting seats', {
-      tripId,
-      role: session.role,
-      sessionId: session.sessionId,
-    });
     const timeout = setTimeout(() => {
       if (active)
         dispatch({
@@ -134,17 +121,11 @@ export function BookingFlowScreen({
       .then((result) => {
         if (!active) return;
         clearTimeout(timeout);
-        console.warn('[seatmap] seat request completed', {
-          ok: result.ok,
-          count: result.ok ? result.value.length : 0,
-          error: result.ok ? undefined : result.message,
-        });
         if (result.ok) dispatch({ type: 'api-seats-loaded', seats: result.value });
         else dispatch({ type: 'api-seats-failed', message: result.message });
       })
       .catch((error: unknown) => {
         clearTimeout(timeout);
-        console.warn('[seatmap] seat request rejected', error);
         if (active)
           dispatch({
             type: 'api-seats-failed',
@@ -492,13 +473,22 @@ export function BookingFlowScreen({
     }
     await refreshApiPayment();
   }
+  if (usesApiTrip && (!trip || !tripId || trip.id !== tripId))
+    return (
+      <SafeAreaView style={s.root}>
+        <BookingHeader title="Chọn ghế" blue onBack={onBack} />
+        <Text style={s.body}>Không tải được chuyến. Vui lòng quay lại tìm kiếm.</Text>
+      </SafeAreaView>
+    );
   if (state.stage === 'login')
     return (
       <View style={{ flex: 1 }}>
         <LoginScreen
           onLoginSuccess={(role) =>
             role === 'customer'
-              ? dispatch({ type: 'stage', stage: 'seats' })
+              ? dispatch(!usesApiTrip && state.seats.length
+                  ? { type: 'continue', authenticated: true, now: Date.now() }
+                  : { type: 'stage', stage: 'seats' })
               : dispatch({
                   type: 'error',
                   message: 'Vui lòng dùng tài khoản khách hàng để đặt vé.',

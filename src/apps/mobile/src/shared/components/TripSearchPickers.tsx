@@ -26,13 +26,11 @@ export const PROVINCES = [
   'Hà Tĩnh',
   'Hải Phòng',
   'Hồ Chí Minh',
-  'TP.HCM',
   'Huế',
   'Hưng Yên',
   'Khánh Hòa',
   'Lai Châu',
   'Lâm Đồng',
-  'Đà Lạt',
   'Lạng Sơn',
   'Lào Cai',
   'Nghệ An',
@@ -67,18 +65,23 @@ export interface TripSelection {
 export const DEFAULT_SELECTION: TripSelection = {
   origin: 'TP.HCM',
   destination: 'Đà Lạt',
-  departureDate: '2026-12-01',
+  departureDate: localDate(),
 };
-if (__DEV__ && process.env.EXPO_PUBLIC_API_MODE === 'production') {
-  PROVINCES.push('Seed Origin Station', 'Seed Destination Station');
+const PLACES = [...PROVINCES, 'TP.HCM', 'Đà Lạt', 'Sa Pa'];
+export function initialSelection(live: boolean): TripSelection {
+  const date = new Date();
+  if (live) date.setDate(date.getDate() + 1);
+  return { ...DEFAULT_SELECTION, origin: live ? 'TP. Hồ Chí Minh' : DEFAULT_SELECTION.origin, departureDate: localDate(date) };
 }
 export function TripSearchPickers({
   field,
+  places = PLACES,
   value,
   onSelect,
   onClose,
 }: {
   field: 'origin' | 'destination' | 'date' | null;
+  places?: string[];
   value: TripSelection;
   onSelect: (next: TripSelection) => void;
   onClose: () => void;
@@ -137,13 +140,13 @@ export function TripSearchPickers({
               />
               <FlatList
                 keyboardShouldPersistTaps="handled"
-                data={PROVINCES.filter((p) => normalizePlace(p).includes(normalizePlace(query)))}
+                data={places.filter((p) => normalizePlace(p).includes(normalizePlace(query)))}
                 keyExtractor={(p) => p}
                 ListEmptyComponent={<Text style={s.text}>Không tìm thấy tỉnh/thành phố</Text>}
                 renderItem={({ item }) => (
                   <Pressable
                     accessibilityRole="button"
-                    testID={'tripPicker.province.' + PROVINCES.indexOf(item)}
+                    testID={'tripPicker.province.' + places.indexOf(item)}
                     style={s.option}
                     onPress={() => choose(item)}
                   >

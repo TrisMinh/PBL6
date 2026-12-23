@@ -2,6 +2,10 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { MyDemoTicketsScreen } from './MyDemoTicketsScreen';
 import { INITIAL_BOOKING } from './bookingModel';
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('../../app/providers/AppProviders', () => ({
+  useAppDependencies: () => ({ repository: { kind: 'mock' } }),
+}));
 jest.mock('../auth/useSession', () => ({
   useSession: () => ({ session: { accountId: 'TEST', role: 'customer' } }),
 }));

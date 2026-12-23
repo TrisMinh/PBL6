@@ -158,6 +158,8 @@ export type Ticket = {
   accountId?: string;
   code: string;
   bookingPhone: string;
+  paymentChannel?: string;
+  journey?: { bookingCode: string; seatId: string; pickupStopId: string; dropoffStopId: string; bookingStatus?: string };
   tripId: string;
   seatId: string;
   passengerName?: string;

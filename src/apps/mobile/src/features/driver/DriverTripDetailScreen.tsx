@@ -102,6 +102,7 @@ export function DriverTripDetailScreen({
     sending.current = false;
   };
   const [mockVisible, setMockVisible] = useState(false);
+  const departureDate = trip ? new Date(trip.departureAt).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '';
   const [manifestOpen, setManifestOpen] = useState(false);
   const [notice, setNotice] = useState<AppNoticeValue | null>(null);
   const node =
@@ -162,17 +163,13 @@ export function DriverTripDetailScreen({
         onBack={() => onClose(trip?.stage === 'completed')}
         onNavigate={(tab) => {
           if (tab === 'scan') {
-            setNotice({
-              title: 'Soát vé',
-              message: 'Chức năng soát vé sẽ được bổ sung ở bước tiếp theo.',
-              variant: 'error',
-            });
+            setManifestOpen(true);
             return;
           }
           onNavigate(tab);
         }}
         onLongPress={() => {
-          if (__DEV__) setMockVisible(!mockVisible);
+          if (__DEV__ && process.env.EXPO_PUBLIC_API_MODE === 'mock') setMockVisible(!mockVisible);
         }}
       >
         {mockVisible && (
@@ -285,7 +282,7 @@ export function DriverTripDetailScreen({
                     </View>
                   </View>
                   <View style={s.divider} />
-                  {infoRow('imgIconClock1', 'Ngày khởi hành', '28/08/2026')}
+                  {infoRow('imgIconClock1', 'Ngày khởi hành', departureDate)}
                   {infoRow('imgIconBus', 'Phương tiện', trip.plate)}
                   {infoRow('imgIconUser', 'Đã lên xe', `${trip.boarded} / ${trip.capacity} khách`)}
                   <Action
@@ -318,7 +315,7 @@ export function DriverTripDetailScreen({
                 {!detail.enabled && trip.stage !== 'completed' && (
                   <Text style={d.lockHint} accessibilityRole="text">
                     {trip.stage === 'boarding'
-                      ? `Chỉ xuất bến từ ${trip.departure} ngày 28/08/2026`
+                      ? `Chỉ xuất bến từ ${trip.departure} ngày ${departureDate}`
                       : `Chỉ xác nhận đến nơi từ ${new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(arrivalUnlockAt(trip))}`}
                   </Text>
                 )}
@@ -336,7 +333,7 @@ export function DriverTripDetailScreen({
                         }
                   }
                 />
-                {__DEV__ && (trip.stage === 'boarding' || trip.stage === 'travelling') && (
+                {__DEV__ && process.env.EXPO_PUBLIC_API_MODE === 'mock' && (trip.stage === 'boarding' || trip.stage === 'travelling') && (
                   <Action
                     label={
                       trip.stage === 'boarding'
@@ -352,7 +349,6 @@ export function DriverTripDetailScreen({
                     }
                   />
                 )}
-                <Text style={s.updated}>Cập nhật lúc 10:36 ngày 28/08/2026 (UTC+7)</Text>
               </View>
             </>
           )

@@ -44,7 +44,7 @@ public sealed record TicketDto(Guid Id, string PublicCode, Guid BookingId, Guid 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public TicketJourney? Journey { get; init; }
 }
-public sealed record TicketPageDto(int Page, int Size, long TotalElements, int TotalPages, IReadOnlyList<TicketDto> Items);
+public sealed record TicketPageDto(int Page, int Size, long TotalElements, int TotalPages, IReadOnlyList<TicketDto> Items, long UpcomingCount, long PastCount);
 public sealed record TicketScanRequest(Guid TripId, string ScannedToken, long ExpectedVersion);
 public sealed record TicketValidationDto(bool Valid, string? ReasonCode, TicketDto? Ticket);
 public sealed record ManifestPassengerDto(Guid TicketId, string PassengerName, string SeatCode, string PickupStopName, string Status);
@@ -104,9 +104,9 @@ public interface IBookingRepository
     Task<CancellationPreviewRecord?> GetPreviewAsync(Guid previewId, CancellationToken cancellationToken);
     Task CancelAsync(Guid bookingId, IReadOnlyList<Guid> ticketIds, long fee, long refund, Guid? refundRequestId, CancellationToken cancellationToken);
     Task CompleteCancellationRefundAsync(Guid bookingId, Guid requestEventId, long amount, string currency, CancellationToken cancellationToken);
-    Task<IReadOnlyList<TicketRecord>> ListTicketsForCustomerAsync(Guid customerId, int page, int size, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TicketRecord>> ListTicketsForCustomerAsync(Guid customerId, int page, int size, string scope, CancellationToken cancellationToken);
     Task<IReadOnlyList<TicketRecord>> ListTicketsForBookingAsync(Guid bookingId, CancellationToken cancellationToken);
-    Task<long> CountTicketsForCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<(long Total, long Upcoming)> CountTicketsForCustomerAsync(Guid customerId, CancellationToken cancellationToken);
     Task<TicketRecord?> GetTicketAsync(Guid ticketId, CancellationToken cancellationToken);
     Task<TicketRecord?> GetTicketByHashAsync(string tokenHash, CancellationToken cancellationToken);
     Task<TicketRecord?> GetTicketByPublicCodeAsync(string publicCode, CancellationToken cancellationToken);

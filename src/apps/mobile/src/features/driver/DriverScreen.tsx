@@ -161,6 +161,10 @@ export function DriverScreen({
   const isAccount = section === 'account';
   const isHome = section === 'home' && !schedule.selected;
   const bodyHeight = Math.max(510, height - insets.top - insets.bottom - 200);
+  const todayLabel = new Date().toLocaleDateString('vi-VN', {
+    weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
+  });
+  const driverName = schedule.displayName || 'tài xế';
   const nextDepartureDate = schedule.trips[0]?.departureAt
     ? new Intl.DateTimeFormat('vi-VN', {
         day: '2-digit',
@@ -168,7 +172,7 @@ export function DriverScreen({
         year: 'numeric',
         timeZone: 'Asia/Ho_Chi_Minh',
       }).format(new Date(schedule.trips[0].departureAt))
-    : '28/08/2026';
+    : 'Chưa có lịch';
   const goHome = (): void => {
     setSection('home');
     schedule.clearSelection();
@@ -216,14 +220,7 @@ export function DriverScreen({
             onLogout();
             return;
           }
-          if (tab === 'scan') {
-            setNotice({
-              title: 'Soát vé',
-              message: 'Chức năng soát vé sẽ được bổ sung ở bước tiếp theo.',
-              variant: 'error',
-            });
-            return;
-          }
+          if (tab === 'scan') return;
           setDetailTripId(null);
           schedule.clearSelection();
           setSection(tab);
@@ -319,7 +316,7 @@ export function DriverScreen({
             </View>
             {!isHome && (
               <Text style={s.date}>
-                {isMessage || state === 'loading' ? 'Chuyến được phân công' : 'Thứ Sáu, 28/08/2026'}
+                {isMessage || state === 'loading' ? 'Chuyến được phân công' : todayLabel}
               </Text>
             )}
             <View style={[s.body, { minHeight: bodyHeight }]}>
@@ -416,7 +413,7 @@ export function DriverScreen({
                     hideAction
                   />
                   <View style={s.footer}>
-                    <Text style={s.stateNote}>Chuyến được phân công · 28/08/2026</Text>
+                    <Text style={s.stateNote}>Chuyến được phân công · {nextDepartureDate}</Text>
                     <Action
                       label="Tải lại thông tin chuyến"
                       testID="driver.refreshSelected"
@@ -452,15 +449,15 @@ export function DriverScreen({
                   ) : (
                     <View style={s.greeting} testID="driver.home.greeting">
                       <View style={s.avatar}>
-                        <Text style={s.initials}>HN</Text>
+                        <Text style={s.initials}>{driverName.split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()}</Text>
                       </View>
                       <View style={s.greetingCopy}>
-                        <Text style={s.greetingTitle}>Chào {schedule.displayName ?? 'anh Nam'}</Text>
+                        <Text style={s.greetingTitle}>Chào {driverName}</Text>
                         <Text style={s.intro}>
-                          Hôm nay anh có {schedule.trips.length} chuyến được giao
+                          Hôm nay bạn có {schedule.trips.length} chuyến được giao
                         </Text>
                         <Text style={s.homeDate} testID="driver.home.date">
-                          Thứ Sáu, 28/08/2026
+                          {todayLabel}
                         </Text>
                       </View>
                     </View>
@@ -502,7 +499,6 @@ export function DriverScreen({
                           }}
                         />
                       )}
-                      <Text style={s.updated}>Cập nhật lúc 10:36 ngày 28/08/2026 (UTC+7)</Text>
                     </View>
                   )}
                 </>

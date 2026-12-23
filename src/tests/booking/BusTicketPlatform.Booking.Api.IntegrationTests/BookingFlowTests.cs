@@ -113,6 +113,13 @@ public sealed class BookingFlowTests
         var ticketId = tickets.Body.GetProperty("items")[0].GetProperty("id").GetGuid();
         var ticket = await Send(client, HttpMethod.Get, $"/api/v1/tickets/{ticketId}", null, token);
         Assert.True(ticket.Response.IsSuccessStatusCode, ticket.Body.ToString());
+        var firstPage = await Send(client, HttpMethod.Get, "/api/v1/tickets?scope=upcoming&page=0&size=10", null, token);
+        Assert.Equal(10, firstPage.Body.GetProperty("size").GetInt32());
+        Assert.Equal(ticketId, firstPage.Body.GetProperty("items")[0].GetProperty("id").GetGuid());
+        Assert.Equal(tickets.Body.GetProperty("totalElements").GetInt64(),
+            firstPage.Body.GetProperty("upcomingCount").GetInt64() + firstPage.Body.GetProperty("pastCount").GetInt64());
+        var pastPage = await Send(client, HttpMethod.Get, "/api/v1/tickets?scope=past&page=0&size=10", null, token);
+        Assert.Equal(pastPage.Body.GetProperty("pastCount").GetInt64(), pastPage.Body.GetProperty("totalElements").GetInt64());
         var qrPayload = ticket.Body.GetProperty("qrPayload").GetString();
         Assert.StartsWith("BT1.", qrPayload);
         Assert.True(TicketQr.TryVerify(qrPayload!, TestJwt.SigningKey, out var signedId));
@@ -136,6 +143,18 @@ public sealed class BookingFlowTests
             bookingCode, verificationValue = "wrong@example.test"
         });
         Assert.Equal(HttpStatusCode.NotFound, deniedLookup.StatusCode);
+        var qrDenied = await client.PostAsJsonAsync("/api/v1/tickets/lookup", new
+        {
+            bookingCode = qrPayload, verificationValue = "wrong@example.test"
+        });
+        Assert.Equal(HttpStatusCode.NotFound, qrDenied.StatusCode);
+        var qrAccess = await client.PostAsJsonAsync("/api/v1/tickets/lookup", new
+        {
+            bookingCode = qrPayload, verificationValue = "0911111111"
+        });
+        Assert.Equal(HttpStatusCode.OK, qrAccess.StatusCode);
+        var qrResult = await qrAccess.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(ticketCode, qrResult.GetProperty("ticketCodes")[0].GetString());
         var lookup = await client.PostAsJsonAsync("/api/v1/tickets/lookup", new
         {
             bookingCode, verificationValue = "0911111111"

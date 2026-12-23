@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -16,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomerBottomNav, type CustomerTab } from '../../shared/components/CustomerBottomNav';
 import { AppNotice } from '../../shared/components/AppNotice';
 import { accountStyles as s } from './account.styles';
+import { useIsFocused } from '@react-navigation/native';
 import { AccountProfileForm } from './AccountProfileForm';
 import { useAccount } from './useAccount';
 const logo = require('../../shared/assets/home/logo.png') as number;
@@ -76,7 +78,7 @@ export function AccountScreen({
   onLogout: () => void;
   bottomNavigation?: React.ReactNode;
 }): React.ReactElement {
-  const account = useAccount();
+  const account = useAccount(useIsFocused());
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const profile = account.profile;
   const initials = (profile?.fullName ?? '')
@@ -94,6 +96,9 @@ export function AccountScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          refreshControl={account.live && account.session ? (
+            <RefreshControl refreshing={account.loading} enabled={!account.busy} onRefresh={account.retry} />
+          ) : undefined}
           contentContainerStyle={s.scroll}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
@@ -197,7 +202,7 @@ export function AccountScreen({
                 <View style={s.card}>
                   <Text style={s.section}>Đổi mật khẩu</Text>
                   <Text style={s.hint}>
-                    Sử dụng mật khẩu có ít nhất 8 ký tự để bảo vệ tài khoản của bạn.
+                    Mật khẩu cần 10–128 ký tự, gồm cả chữ và số. Sau khi đổi, bạn cần đăng nhập lại.
                   </Text>
                   <PasswordField
                     label="Mật khẩu hiện tại"

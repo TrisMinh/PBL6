@@ -54,7 +54,8 @@ export function TicketScreen({
   const qrRef = useRef<View>(null);
   const [saving, setSaving] = useState(false);
   const [apiCancelling, setApiCancelling] = useState(false);
-  const hasCancelledApiTicket = Boolean(
+  const channel = incomingState.apiTickets?.[0]?.paymentChannel;
+  const hasCancelledApiTicket = channel !== 'PAY_LATER' && Boolean(
     incomingState.apiTickets?.some(
       (ticket) => ticket.status === 'cancelled' || ticket.status === 'refunded',
     ),
@@ -101,6 +102,8 @@ export function TicketScreen({
   // status is still pending; otherwise the screen falls through to demo UI.
   if (incomingState.apiBookingId && incomingState.apiTickets !== undefined) {
     const trip = bookingTrip(incomingState);
+    const paymentText = channel === 'PAY_LATER' ? 'Thanh toán khi lên xe'
+      : channel === 'PREPAID' ? 'Trả trước' : 'Chưa có thông tin thanh toán';
     const issuedAt = trip.departureDate ?? 'Theo lịch chuyến';
     const allTicketsCancelled =
       incomingState.apiTickets.length > 0 &&
@@ -114,7 +117,9 @@ export function TicketScreen({
         ? '● Đã hủy'
         : hasCancelledApiTicket
           ? '● Một phần vé đã hủy'
-          : '● Đã phát hành';
+          : incomingState.apiTickets.length && incomingState.apiTickets.every((ticket) => ticket.status === 'used')
+            ? '● Đã sử dụng'
+            : '● Đã phát hành';
     const ticketStatusColor = allTicketsCancelled && !allTicketsRefunded ? '#B42318' : '#16864A';
     return (
       <>
@@ -209,7 +214,7 @@ export function TicketScreen({
                         <Text style={[s.small, { textAlign: 'center' }]}>
                           {ticket.status === 'cancelled' || ticket.status === 'refunded'
                             ? 'Hết hiệu lực'
-                            : ticket.status === 'checkedIn'
+                            : ticket.status === 'checkedIn' || ticket.status === 'used'
                               ? 'Đã sử dụng'
                               : 'QR chưa khả dụng'}
                         </Text>
@@ -222,22 +227,19 @@ export function TicketScreen({
                   <View style={[s.flex, { gap: 14 }]}>
                     <View>
                       <Text style={s.small}>Điểm đón</Text>
-                      <Text style={s.body}>{incomingState.pickup}</Text>
+                      <Text style={s.body}>{apiTrip?.pickupStops.find((stop) => stop.id === ticket.journey?.pickupStopId)?.name ?? trip.pickupStopOptions?.find((stop) => stop.id === ticket.journey?.pickupStopId)?.name ?? incomingState.pickup}</Text>
                     </View>
                     <View>
                       <Text style={s.small}>Điểm trả</Text>
-                      <Text style={s.body}>{incomingState.dropoff}</Text>
+                      <Text style={s.body}>{apiTrip?.dropoffStops.find((stop) => stop.id === ticket.journey?.dropoffStopId)?.name ?? trip.dropoffStopOptions?.find((stop) => stop.id === ticket.journey?.dropoffStopId)?.name ?? incomingState.dropoff}</Text>
                     </View>
                   </View>
                 </View>
               </React.Fragment>
             ))}
             <View style={s.divider} />
-            <View style={[s.field, { backgroundColor: '#EAF8F0', borderWidth: 0 }]}>
-              <Text style={[s.body, { color: '#16864A', flex: 1 }]}>
-                Thanh toán SePay · Thành công
-              </Text>
-              <Text style={[s.body, { color: '#16864A' }]}>✓</Text>
+            <View style={s.field}>
+              <Text style={s.body}>{paymentText}</Text>
             </View>
             {hasCancelledApiTicket ? (
               <View
@@ -287,7 +289,7 @@ export function TicketScreen({
                 </View>
               </View>
             ) : null}
-            <Text style={s.small}>Mã đặt chỗ: {incomingState.apiBookingId}</Text>
+            <Text style={s.small}>Mã đặt chỗ: {incomingState.apiTickets[0]?.journey?.bookingCode ?? incomingState.apiBookingId}</Text>
           </View>
           <PrimaryButton
             testID="booking.ticket.returnList"
@@ -386,7 +388,7 @@ export function TicketScreen({
             </View>
             <View style={s.detail}>
               <Text style={s.small}>Khởi hành</Text>
-              <Text style={s.body}>28/08 · {bookingTrip(state).departure}</Text>
+              <Text style={s.body}>{bookingTrip(state).departureDate ?? 'Theo lịch chuyến'} · {bookingTrip(state).departure}</Text>
             </View>
             <View style={s.detail}>
               <Text style={s.small}>Hành khách</Text>

@@ -10,7 +10,7 @@ export type RootStackParamList = {
     | undefined;
   Register: undefined;
   GuestMenu: undefined;
-  GuestTicketLookup: undefined;
+  GuestTicketLookup: { scannedCode: string } | undefined;
   GuestScan: undefined;
   GuestTicketResult: { lookupId: string };
   CustomerHome: undefined;

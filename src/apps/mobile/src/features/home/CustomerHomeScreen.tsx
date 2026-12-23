@@ -1,13 +1,14 @@
+import { useLiveRoutes } from '../../shared/components/useLiveRoutes';
 import {
   TripSearchPickers,
-  DEFAULT_SELECTION,
+  initialSelection as getInitialSelection,
   type TripSelection,
 } from '../../shared/components/TripSearchPickers';
 /* eslint-disable @typescript-eslint/no-require-imports */
 import { CustomerBottomNav } from '../../shared/components/CustomerBottomNav';
-import React, { useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Image,
   Modal,
   Pressable,
@@ -50,17 +51,13 @@ function Icon({ source, size = 20 }: { source: number; size?: number }): React.R
 const recommendations = [
   {
     id: 'da-lat',
-    route: 'TP.HCM → Lâm Đồng',
-    date: '28/08',
+    origin: 'TP.HCM', destination: 'Lâm Đồng',
     price: '280.000đ',
     image: assets.daLat,
   },
-  { id: 'sa-pa', route: 'Hà Nội → Sa Pa', date: '30/08', price: '320.000đ', image: assets.saPa },
-  { id: 'hue', route: 'Đà Nẵng → Huế', date: '01/09', price: '150.000đ', image: assets.hue },
+  { id: 'sa-pa', origin: 'Hà Nội', destination: 'Sa Pa', price: '320.000đ', image: assets.saPa },
+  { id: 'hue', origin: 'Đà Nẵng', destination: 'Huế', price: '150.000đ', image: assets.hue },
 ];
-function pending(title: string): void {
-  Alert.alert(title, 'Màn hình này sẽ được bổ sung ở bước tiếp theo.');
-}
 export function CustomerHomeScreen({
   onSearch,
   onTickets,
@@ -78,8 +75,33 @@ export function CustomerHomeScreen({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
-  const [selection, setSelection] = useState({ ...DEFAULT_SELECTION });
+  const [selection, setSelection] = useState(() => getInitialSelection(repository.kind === 'http'));
   const [picker, setPicker] = useState<'origin' | 'destination' | 'date' | null>(null);
+  const catalogue = useLiveRoutes(repository, selection.origin, picker === 'destination');
+  const live = repository.kind === 'http';
+  const focused = useIsFocused();
+  const [avatar, setAvatar] = useState<string>();
+  const [profileName, setProfileName] = useState('');
+  useEffect(() => {
+    if (!live || !focused || !session) return;
+    let active = true;
+    void repository.getAccountProfile(session).then((result) => {
+      if (!active) return;
+      setProfileName(result.ok ? result.value.fullName.trim() : '');
+      setAvatar(result.ok ? result.value.avatarUri : undefined);
+    });
+    return () => { active = false; };
+  }, [live, focused, session, repository]);
+  const name = live ? profileName || 'bạn' : 'Minh Anh';
+  const initials = name.split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase();
+  const suggestions = live
+    ? catalogue.routes.slice().sort((a, b) => b.tripCount - a.tripCount).slice(0, 12).map((route, i) => ({
+        ...route,
+        id: route.origin + '-' + route.destination,
+        image: recommendations[i % recommendations.length]!.image,
+        price: route.tripCount + ' chuyến sắp tới',
+      }))
+    : recommendations;
   const origin = selection.origin,
     destination = selection.destination;
   const featuredDate = new Intl.DateTimeFormat('vi-VN', {
@@ -88,19 +110,41 @@ export function CustomerHomeScreen({
     month: '2-digit',
   }).format(new Date(`${selection.departureDate}T12:00:00`));
   const openSearch = (): void => onSearch?.(selection);
-  const openNotifications = async (): Promise<void> => {
-    setNotificationsOpen(true);
-    if (!session || repository.kind !== 'http') {
-      setNotificationsError('Đăng nhập để xem thông báo.');
-      return;
-    }
+  const [cursor, setCursor] = useState<string | null>(null);
+  useEffect(() => {
+    setNotifications([]);
+    setCursor(null);
+    setNotificationsOpen(false);
+    setProfileName('');
+    setAvatar(undefined);
+  }, [session?.accountId]);
+  useEffect(() => {
+    if (!live || !focused || !session) return;
+    let active = true;
     setNotificationsLoading(true);
-    const result = await repository.listNotifications(session);
-    setNotificationsLoading(false);
-    if (result.ok) {
-      setNotifications(result.value.items);
+    void repository.listNotifications(session).then((result) => {
+      if (!active) return;
+      setNotificationsLoading(false);
+      if (!result.ok) return setNotificationsError(result.message);
       setNotificationsError(null);
-    } else setNotificationsError(result.message);
+      setNotifications(result.value.items);
+      setCursor(result.value.nextCursor ?? null);
+    });
+    return () => { active = false; };
+  }, [live, focused, session, repository, notificationsOpen]);
+  const openNotifications = (): void => {
+    if (!live || !session) setNotificationsError('Đăng nhập để xem thông báo.');
+    setNotificationsOpen(true);
+  };
+  const loadOlder = async (): Promise<void> => {
+    if (!session || !cursor || notificationsLoading) return;
+    setNotificationsLoading(true);
+    const result = await repository.listNotifications(session, { cursor });
+    setNotificationsLoading(false);
+    if (!result.ok) return setNotificationsError(result.message);
+    setNotificationsError(null);
+    setNotifications((items) => [...new Map([...items, ...result.value.items].map((item) => [item.id, item])).values()]);
+    setCursor(result.value.nextCursor ?? null);
   };
   const readNotification = async (item: NotificationItem): Promise<void> => {
     if (!session || item.read) return;
@@ -146,10 +190,11 @@ export function CustomerHomeScreen({
                 style={styles.square}
                 accessibilityRole="button"
                 testID="home.account"
-                accessibilityLabel="Tài khoản Minh Anh"
+                accessibilityLabel={'Tài khoản ' + name}
                 onPress={() => onAccount?.()}
               >
-                <Text style={styles.initials}>MA</Text>
+                {avatar ? <Image source={{ uri: avatar }} style={{ width: 40, height: 40, borderRadius: 12 }} />
+                  : <Text style={styles.initials}>{initials}</Text>}
               </Pressable>
               <Pressable style={styles.square} accessibilityRole="button" testID="home.notifications" accessibilityLabel="Thông báo" onPress={() => void openNotifications()}>
                 <Icon source={assets.bell} size={20} />
@@ -158,7 +203,7 @@ export function CustomerHomeScreen({
             </View>
             <View style={styles.greetingRow}>
               <View>
-                <Text style={styles.greeting}>Chào Minh Anh</Text>
+                <Text style={styles.greeting} numberOfLines={1} adjustsFontSizeToFit>Chào {name}</Text>
                 <Text style={styles.intro}>Hôm nay bạn muốn đi đâu?</Text>
               </View>
               <Pressable
@@ -227,7 +272,7 @@ export function CustomerHomeScreen({
             <Pressable
               style={styles.upcoming}
               accessibilityRole="button"
-              onPress={() => pending('Chi tiết hành trình')}
+              onPress={openSearch}
             >
               <Image source={assets.bus} style={styles.bus} resizeMode="cover" />
               <View style={StyleSheet.absoluteFill}>
@@ -248,12 +293,12 @@ export function CustomerHomeScreen({
                   <View style={styles.tripLogo}>
                     <Image source={assets.logo} style={styles.tripLogoImage} resizeMode="contain" />
                   </View>
-                  <Text style={styles.operator}>BLUE Express</Text>
+                  <Text style={styles.operator}>{live ? 'Tìm chuyến' : 'BLUE Express'}</Text>
                   <Text style={styles.recommend}>ĐỀ XUẤT</Text>
                 </View>
                 <Text style={styles.tripTitle}>{origin} → {destination}</Text>
-                <Text style={styles.tripInfo}>{featuredDate} · 07:30</Text>
-                <Text style={styles.tripInfo}>Ghế A01 · Cổng 3</Text>
+                <Text style={styles.tripInfo}>{featuredDate}</Text>
+                <Text style={styles.tripInfo}>Tìm chuyến và đặt chỗ →</Text>
               </View>
             </Pressable>
             <View style={styles.section}>
@@ -262,7 +307,8 @@ export function CustomerHomeScreen({
                 <Text style={styles.link}>Xem tất cả</Text>
               </Pressable>
             </View>
-            <ScrollView
+            {live && catalogue.error && <Text>{catalogue.error}</Text>}
+            {!live && <ScrollView
               horizontal
               contentContainerStyle={styles.filters}
               showsHorizontalScrollIndicator={false}
@@ -280,25 +326,25 @@ export function CustomerHomeScreen({
                   </Text>
                 </Pressable>
               ))}
-            </ScrollView>
+            </ScrollView>}
             <ScrollView
               horizontal
               contentContainerStyle={styles.carousel}
               showsHorizontalScrollIndicator={false}
             >
-              {recommendations.map((item) => (
+              {suggestions.map((item) => (
                 <Pressable
                   key={item.id}
                   style={styles.destinationCard}
                   accessibilityRole="button"
-                  onPress={() => pending(item.route)}
+                  onPress={() => onSearch?.({ ...selection, origin: item.origin, destination: item.destination })}
                 >
                   <Image source={item.image} style={styles.destinationImage} resizeMode="cover" />
-                  <Text style={styles.destinationTitle}>{item.route}</Text>
+                  <Text style={styles.destinationTitle}>{item.origin} → {item.destination}</Text>
                   <View style={styles.priceRow}>
                     <Icon source={assets.calendar} size={14} />
                     <Text style={styles.price}>
-                      {item.date} · từ {item.price}
+                      {live ? item.price : selection.departureDate.slice(8) + '/' + selection.departureDate.slice(5, 7) + ' · từ ' + item.price}
                     </Text>
                   </View>
                 </Pressable>
@@ -338,6 +384,11 @@ export function CustomerHomeScreen({
                   <Text style={{ color: '#8492A6', fontSize: 12, marginTop: 4 }}>{new Date(item.createdAt).toLocaleString('vi-VN')}</Text>
                 </Pressable>
               ))}
+              {cursor && !notificationsLoading && (
+                <Pressable accessibilityRole="button" onPress={() => void loadOlder()} style={{ paddingVertical: 14 }}>
+                  <Text style={styles.link}>Xem thông báo trước</Text>
+                </Pressable>
+              )}
               {!notificationsLoading && !notificationsError && notifications.length === 0 ? <Text>Bạn chưa có thông báo.</Text> : null}
             </ScrollView>
           </View>
@@ -345,6 +396,7 @@ export function CustomerHomeScreen({
       </Modal>
       <TripSearchPickers
         field={picker}
+        places={catalogue.places}
         value={selection}
         onSelect={setSelection}
         onClose={() => setPicker(null)}

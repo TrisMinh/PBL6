@@ -2,21 +2,22 @@
 
 **Đọc trước:** [Sơ đồ và luồng màn hình](docs/technical/SCREEN_FLOWS.md) · [Yêu cầu người dùng và quy tắc khóa/mở](docs/technical/USER_REQUIREMENTS.md).
 
-Ứng dụng frontend **React Native + TypeScript + Expo Development Build**, một app cho Customer và Driver. Hiện chạy với dữ liệu mock phía app; không cần dựng BE, SQL hoặc database để xem giao diện. Hướng dẫn dưới đây dùng **Windows PowerShell và Android Emulator**. Đây là bản development cần Metro, chưa phải APK production phát hành độc lập.
+Ứng dụng React Native + TypeScript + Expo cho khách hàng và tài xế. Có thể dùng chung tài khoản, chuyến xe, ghế và vé với web qua Gateway Docker.
 
-### Dùng API production cho Guest và Driver
+### Kết nối Android Emulator với dữ liệu web
 
-Tạo `.env` từ `.env.example`, bật Docker Compose backend ở repo `PBL6`, rồi nối cổng gateway vào emulator trước khi mở Metro:
+Chạy các lệnh sau từ thư mục gốc PBL6 trên Windows. Script dùng dự án Docker `pbl6-operating` và giữ dữ liệu đã nạp.
 
 ```powershell
-Copy-Item .env.example .env
-$sdkDir = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-$adb = Join-Path $sdkDir 'platform-tools\adb.exe'
-& $adb reverse tcp:5080 tcp:5080
-pnpm dev --port 8081
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev-docker.ps1
+Set-Location src/apps/mobile
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+node.exe node_modules/expo/bin/cli start --go --localhost --port 8083 --android
 ```
 
-`EXPO_PUBLIC_API_MODE=production` chọn repository HTTP. Guest tìm chuyến qua API public; Driver dùng API phân công chuyến, manifest và soát/check-in vé. Guest tra cứu vé bằng mã booking/mã vé và số điện thoại đã nối API backend; quét QR hiện chưa hoàn tất tra cứu vì cần token xác minh booking. Những thao tác khác không có API production sẽ báo `notImplemented`, không dùng dữ liệu mock khi đang ở chế độ này. Nếu đổi `.env`, khởi động lại Metro để Expo nạp cấu hình mới.
+Trong `.env.local`, đặt `EXPO_PUBLIC_API_MODE=production` và `EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:5080/api/v1`. Android Emulator dùng `10.0.2.2` để truy cập máy Windows. Web dùng cùng Gateway qua `http://localhost:5080`. Đăng nhập bằng [tài khoản demo của web](../../../README.md). Dữ liệu vé mô phỏng cũ chỉ có trong chế độ mock.
+
+Trong bản phát triển, đổi chế độ bằng cách đặt `EXPO_PUBLIC_API_MODE=mock` trong `.env.local` rồi khởi động lại Metro. Các hướng dẫn dùng tài khoản và thanh toán mô phỏng bên dưới chỉ áp dụng ở chế độ mock.
 
 ## 0. Chạy bản tích hợp PBL6 bằng Expo Go
 
@@ -27,7 +28,7 @@ npm run install:mobile
 npm run dev:mobile
 ```
 
-Mặc định ứng dụng dùng dữ liệu mô phỏng. Expo Go giới hạn quyền truy cập thư viện ảnh trên Android. Lệnh `npm run build:mobile` ở gốc repo kiểm tra TypeScript và xuất bundle vào `src/apps/mobile/dist`. Để tạo APK, dùng quy trình native bên dưới.
+Mặc định ứng dụng gọi API. Dữ liệu mô phỏng chỉ bật khi chạy bản phát triển với `EXPO_PUBLIC_API_MODE=mock`. Expo Go giới hạn quyền truy cập thư viện ảnh trên Android. Lệnh `npm run build:mobile` ở gốc repo kiểm tra TypeScript và xuất bundle vào `src/apps/mobile/dist`. Để tạo APK, dùng quy trình native bên dưới.
 
 Các lệnh pnpm và cấu hình `.env` trong tài liệu này dùng thư mục `src/apps/mobile`. Nhánh nguồn chưa có thư mục `scripts/` cho các tiện ích kiểm thử native và đồng bộ nhận diện thương hiệu. Nếu thiếu `scripts/sync-android-branding.mjs`, bỏ qua bước `pnpm android:branding` và dùng icon từ `app.config.ts`.
 

@@ -81,9 +81,13 @@ export function DriverManifestScreen({
         subtitle={`${data?.trip.origin ?? 'Chuyến xe'} → ${data?.trip.destination ?? ''} · ${departureDate ?? 'Ngày khởi hành'}`}
         assetMap={driverManifestAssets}
         onBack={onBack}
-        onNavigate={onNavigate}
+        onNavigate={(tab) => {
+          if (tab === 'scan') {
+            if (boarding && state === 'ready') setScan(true);
+          } else onNavigate(tab);
+        }}
         onLongPress={() => {
-          if (__DEV__) setTools(!tools);
+          if (__DEV__ && process.env.EXPO_PUBLIC_API_MODE === 'mock') setTools(!tools);
         }}
       >
         <View style={m.summary}>
@@ -284,7 +288,6 @@ export function DriverManifestScreen({
               onPress={() => setScan(true)}
             />
           )}
-          <Text style={m.note}>Cập nhật lúc 10:36 ngày 28/08/2026 (UTC+7)</Text>
         </View>
       </DriverDetailFrame>
       <Modal

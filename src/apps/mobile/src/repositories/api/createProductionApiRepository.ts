@@ -52,6 +52,8 @@ type ApiTicket = {
   publicCode: string;
   passengerName: string;
   bookingPhone?: string | null;
+  journey?: Ticket['journey'];
+  unitPrice?: number;
   seatCode: string;
   status: string;
   qrPayload?: string | null;
@@ -128,7 +130,7 @@ const failure = <T>(code: ErrorCode, message: string): Result<T> => ({
   message,
 });
 const unsupported = <T>(operation: string): Result<T> =>
-  failure('notImplemented', `Production API khÃ´ng cÃ³ endpoint cho ${operation}.`);
+  failure('notImplemented', `Production API không có endpoint cho ${operation}.`);
 
 function roleOf(roles: string[]): Session['role'] | null {
   if (roles.some((role) => role.toUpperCase() === 'CUSTOMER')) return 'customer';
@@ -187,12 +189,15 @@ function mapTicket(raw: ApiTicket): Ticket {
         ? 'refunded'
         : raw.status === 'CHECKED_IN'
           ? 'checkedIn'
-          : 'issued';
+          : raw.status === 'USED' ? 'used' : 'issued';
   return {
     id: raw.id,
     bookingId: raw.bookingId,
     code: raw.publicCode,
     bookingPhone: raw.bookingPhone ?? '',
+    journey: raw.journey,
+    paymentChannel: raw.paymentChannel,
+    fareVnd: raw.unitPrice,
     tripId: raw.tripId,
     seatId: raw.seatCode,
     passengerName: raw.passengerName,
@@ -285,7 +290,9 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
   const cancellationContext = new Map<string, { bookingId: string; version: number }>();
   const paymentKeys = new Map<string, string>();
   const api = async <T>(path: string, options: RequestInit = {}, session?: Session): Promise<T> => {
-    const authSession = session ?? activeSession ?? undefined;
+    const authSession = session && activeSession && session.accountId === activeSession.accountId
+      && session.sessionId === activeSession.sessionId && activeSession.expiresAt >= session.expiresAt
+      ? activeSession : session ?? activeSession ?? undefined;
     const send = async (
       currentSession: Session | undefined,
       mayRefresh: boolean,
@@ -364,6 +371,27 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     if (response.status === 204) return undefined as T;
     return response.json() as Promise<T>;
   };
+  type UserProfile = { id: string; fullName: string; email: string; phone: string; rowVersion: number };
+  type Preferences = import('../contracts/TravelRepository').AccountPreferences & { avatar: string };
+  const preferencesPath = '/users/me/preferences';
+  const toProfile = (user: UserProfile): AccountProfile => ({
+    accountId: user.id, fullName: user.fullName, email: user.email, phone: user.phone,
+    rowVersion: user.rowVersion,
+  });
+  const readProfile = async (session: Session, saved?: Preferences): Promise<AccountProfile> => {
+    const [user, preferences] = await Promise.all([
+      api<UserProfile>('/users/me', {}, session),
+      saved ?? api<Preferences>(preferencesPath, {}, session),
+    ]);
+    const { avatar, province, journey, reminder, offers } = preferences;
+    return { ...toProfile(user), avatarUri: avatar || undefined, preferences: { province, journey, reminder, offers } };
+  };
+  const changePreferences = async (session: Session, changes: Partial<Preferences>) => {
+    const latest = await api<Preferences>(preferencesPath, {}, session);
+    return api<Preferences>(preferencesPath, {
+      method: 'PUT', body: JSON.stringify({ ...latest, ...changes }),
+    }, session);
+  };
   const resultOf = async <T>(work: () => Promise<T>): Promise<Result<T>> => {
     try {
       return { ok: true, value: await work() };
@@ -371,7 +399,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       const typed = error as Error & { code?: ReturnType<typeof mapApiError> };
       return failure(
         typed.code ?? 'network',
-        typed.message || 'KhÃ´ng káº¿t ná»‘i Ä‘Æ°á»£c production API.',
+        typed.message || 'Không kết nối được production API.',
       );
     }
   };
@@ -386,7 +414,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       return resultOf(async () => {
         const healthUrl = root.replace(/\/api\/v1$/, '') + '/live';
         const response = await fetch(healthUrl);
-        if (!response.ok) throw new Error(`Backend health check tráº£ HTTP ${response.status}.`);
+        if (!response.ok) throw new Error(`Backend health check trả HTTP ${response.status}.`);
       });
     },
     async login(input) {
@@ -412,7 +440,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
           ),
         ]);
         if (!role)
-          throw Object.assign(new Error('TÃ i khoáº£n khÃ´ng cÃ³ quyá»n Customer hoáº·c Driver.'), {
+          throw Object.assign(new Error('Tài khoản không có quyền Customer hoặc Driver.'), {
             code: 'forbidden' as const,
           });
         const session: Session = {
@@ -535,62 +563,52 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     },
     async validateSession(session) {
       return resultOf(async () => {
-        activeSession = session;
+        if (!activeSession || activeSession.sessionId !== session.sessionId) activeSession = session;
         await api('/users/me/', {}, session);
         const current = activeSession ?? session;
         if (current.expiresAt <= Date.now())
-          throw Object.assign(new Error('PhiÃªn Ä‘Äƒng nháº­p Ä‘Ã£ háº¿t háº¡n.'), {
+          throw Object.assign(new Error('Phiên đăng nhập đã hết hạn.'), {
             code: 'unauthorized' as const,
           });
         return current;
       });
     },
-    async getAccountProfile(session) {
+    async changePassword(session, currentPassword, newPassword) {
       return resultOf(async () => {
-        const user = await api<{
-          id: string;
-          fullName: string;
-          email: string;
-          phone: string;
-          rowVersion: number;
-        }>('/users/me/', {}, session);
-        return {
-          accountId: user.id,
-          fullName: user.fullName,
-          email: user.email,
-          phone: user.phone,
-        } satisfies AccountProfile;
+        await api<void>('/users/me/password', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        }, session);
+        activeSession = null;
       });
     },
-    async updateAccountProfile(session, input) {
-      if (input.dateOfBirth !== undefined) return unsupported('cập nhật ngày sinh hồ sơ');
+    async updateAccountAvatar(session, avatar) {
       return resultOf(async () => {
-        const current = await api<{
-          id: string;
-          fullName: string;
-          email: string;
-          phone: string;
-          rowVersion: number;
-        }>('/users/me/', {}, session);
-        const updated = await api<typeof current>(
-          '/users/me/',
-          {
-            method: 'PATCH',
-            body: JSON.stringify({
-              email: input.email,
-              phone: input.phone,
-              expectedVersion: current.rowVersion,
-            }),
-          },
-          session,
-        );
-        return {
-          accountId: updated.id,
-          fullName: updated.fullName,
-          email: updated.email,
-          phone: updated.phone,
-        } satisfies AccountProfile;
+        const preferences = await changePreferences(session, { avatar });
+        return readProfile(session, preferences);
       });
+    },
+    async savePreferences(session, changes) {
+      return resultOf(async () => {
+        const { province, journey, reminder, offers } = await changePreferences(session, changes);
+        return { province, journey, reminder, offers };
+      });
+    },
+    async getAccountProfile(session) {
+      return resultOf(() => readProfile(session));
+    },
+    async updateAccountProfile(session, input) {
+      return resultOf(async () => {
+        const { fullName, phone, expectedVersion } = input;
+        const updated = await api<UserProfile>('/users/me', {
+          method: 'PATCH',
+          body: JSON.stringify({ fullName, phone, expectedVersion }),
+        }, session);
+        return toProfile(updated);
+      });
+    },
+    async listRoutes() {
+      return resultOf(() => api<Array<{ origin: string; destination: string; tripCount: number }>>('/explore/routes'));
     },
     async search(input: SearchInput) {
       return resultOf(async () => {
@@ -621,6 +639,17 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
         }
         const page = await api<{ items: ApiTrip[] }>(`/trips?${query.toString()}`);
         return page.items.map(mapTrip);
+      });
+    },
+    async getTripsByIds(ids) {
+      return resultOf(async () => {
+        const trips: Trip[] = [];
+        for (let i = 0; i < ids.length; i += 100) {
+          const query = ids.slice(i, i + 100).map(encodeURIComponent).join(',');
+          const page = await api<ApiTrip[]>('/trips/details?ids=' + query);
+          trips.push(...page.map(mapTrip));
+        }
+        return trips;
       });
     },
     async getTrip(id) {
@@ -706,10 +735,30 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
         } satisfies SeatHold;
       });
     },
+    async getTicketPage(session, scope, page) {
+      return resultOf(async () => {
+        const data = await api<{
+          items: ApiTicket[]; totalElements: number; totalPages: number; upcomingCount: number; pastCount: number;
+        }>(`/tickets?page=${page}&size=10&scope=${scope}`, {}, session);
+        return { ...data, items: data.items.map(mapTicket) };
+      });
+    },
+    async getBookingTickets(session, bookingId) {
+      return resultOf(async () => {
+        const tickets = await api<ApiTicket[]>(`/bookings/${encodeURIComponent(bookingId)}/tickets`, {}, session);
+        return tickets.map(mapTicket);
+      });
+    },
     async getTickets(session) {
       return resultOf(async () => {
-        const response = await api<{ items: ApiTicket[] }>('/tickets?page=0&size=100', {}, session);
-        return response.items.map(mapTicket);
+        const tickets: Ticket[] = [];
+        for (let page = 0; ; page++) {
+          const response = await api<{ items: ApiTicket[]; totalPages: number }>(
+            `/tickets?page=${page}&size=100`, {}, session,
+          );
+          tickets.push(...response.items.map(mapTicket));
+          if (!response.items.length || !(page + 1 < response.totalPages)) return tickets;
+        }
       });
     },
     async listNotifications(session, input = {}) {
@@ -736,7 +785,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       );
     },
     async lookupTicket(input) {
-      if ('qrPayload' in input) return unsupported('tra cứu QR vé khách bằng token backend');
+      if ('qrPayload' in input) return failure('validation', 'Cần xác nhận số điện thoại hoặc email đặt vé.');
       return resultOf(async () => {
         const access = await api<{ token: string; ticketCodes: string[]; expiresAt: string }>(
           '/tickets/lookup',
@@ -935,7 +984,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       return resultOf(async () => {
         const firstTicketId = ticketIds[0];
         if (!firstTicketId)
-          throw Object.assign(new Error('Cáº§n chá»n Ã­t nháº¥t má»™t vÃ© Ä‘á»ƒ há»§y.'), {
+          throw Object.assign(new Error('Cần chọn ít nhất một vé để hủy.'), {
             code: 'validation' as const,
           });
         const first = await api<ApiTicket>(
@@ -986,7 +1035,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       if (!context)
         return failure(
           'expired',
-          'KhÃ´ng cÃ²n thÃ´ng tin booking cá»§a bÃ¡o giÃ¡ há»§y. HÃ£y táº¡o láº¡i bÃ¡o giÃ¡.',
+          'Không còn thông tin booking của báo giá hủy. Hãy tạo lại báo giá.',
         );
       if (context.version !== version)
         return failure(
@@ -1042,7 +1091,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       if (!assignments.value.some((item) => item.active && item.tripId === id))
         return failure(
           'forbidden',
-          'Chuyáº¿n nÃ y khÃ´ng Ä‘Æ°á»£c phÃ¢n cÃ´ng cho tÃ i khoáº£n Driver.',
+          'Chuyến này không được phân công cho tài khoản Driver.',
         );
       return getTrip(id, session);
     },
@@ -1093,7 +1142,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     },
     async checkIn(input) {
       const scannedToken = input.qrPayload ?? input.ticketCode ?? '';
-      if (!scannedToken) return failure('validation', 'Cáº§n mÃ£ vÃ© hoáº·c QR Ä‘á»ƒ kiá»ƒm tra.');
+      if (!scannedToken) return failure('validation', 'Cần mã vé hoặc QR để kiểm tra.');
       return resultOf(async () => {
         const request = { tripId: input.tripId, scannedToken, expectedVersion: 0 };
         const validation = await api<{

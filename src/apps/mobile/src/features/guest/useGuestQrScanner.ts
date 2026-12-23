@@ -15,6 +15,13 @@ export function useGuestQrScanner(): {
       setError('Mã QR không hợp lệ. Vui lòng thử lại.');
       return;
     }
+    const token = data.trim();
+    if (/^BT1\.[a-f0-9]{32}\.[A-Za-z0-9_=-]+$/i.test(token) && token.length <= 133) {
+      locked.current = true;
+      setTicketCode(token);
+      setError(null);
+      return;
+    }
     const parsed = parseTicketQr(data);
     const code = parsed.ok ? parsed.value.ticketCode : data.trim().toUpperCase();
     if (!/^[A-Z0-9][A-Z0-9-]{2,63}$/.test(code)) {
