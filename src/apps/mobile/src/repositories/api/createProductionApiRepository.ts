@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   CheckInResult,
   BookingReview,
   CancellationQuote,
@@ -386,7 +386,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     const { avatar, province, journey, reminder, offers } = preferences;
     return { ...toProfile(user), avatarUri: avatar || undefined, preferences: { province, journey, reminder, offers } };
   };
-  const changePreferences = async (session: Session, changes: Partial<Preferences>) => {
+  const changePreferences = async (session: Session, changes: Partial<Preferences>): Promise<Preferences> => {
     const latest = await api<Preferences>(preferencesPath, {}, session);
     return api<Preferences>(preferencesPath, {
       method: 'PUT', body: JSON.stringify({ ...latest, ...changes }),
@@ -407,6 +407,21 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     resultOf(async () =>
       mapTrip(await api<ApiTrip>(`/trips/${encodeURIComponent(id)}`, {}, session)),
     );
+
+  const driverPlates = async (session: Session): Promise<Map<string, string>> => {
+    const work = await api<Array<{tripId: string; plateNumber: string}>>('/driver/trips', {}, session);
+    return new Map(work.map(item => [item.tripId, item.plateNumber]));
+  };
+
+  const loadTripDetails = async (ids: string[], session?: Session): Promise<Trip[]> => {
+    const trips: Trip[] = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const query = ids.slice(i, i + 100).map(encodeURIComponent).join(',');
+      const page = await api<ApiTrip[]>('/trips/details?ids=' + query, {}, session);
+      trips.push(...page.map(mapTrip));
+    }
+    return trips;
+  };
 
   const implementations: Partial<TravelRepository> = {
     kind: 'http',
@@ -642,15 +657,7 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
       });
     },
     async getTripsByIds(ids) {
-      return resultOf(async () => {
-        const trips: Trip[] = [];
-        for (let i = 0; i < ids.length; i += 100) {
-          const query = ids.slice(i, i + 100).map(encodeURIComponent).join(',');
-          const page = await api<ApiTrip[]>('/trips/details?ids=' + query);
-          trips.push(...page.map(mapTrip));
-        }
-        return trips;
-      });
+      return resultOf(() => loadTripDetails(ids));
     },
     async getTrip(id) {
       return getTrip(id);
@@ -1072,15 +1079,14 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
           {},
           session,
         );
-        const trips = await Promise.all(
-          assignments.filter((item) => item.active).map((item) => getTrip(item.tripId, session)),
-        );
-        const failed = trips.find((item) => !item.ok);
-        if (failed && !failed.ok)
-          throw Object.assign(new Error(failed.message), { code: failed.code });
-        return trips
-          .map((item) => (item.ok ? item.value : null))
-          .filter((item): item is Trip => item !== null);
+        const ids = [...new Set(assignments.filter(a => a.active).map(a => a.tripId))];
+        if (!ids.length) return [];
+        const [trips, plates] = await Promise.all([loadTripDetails(ids, session), driverPlates(session)]);
+        const byId = new Map(trips.map(trip => [trip.id, trip]));
+        return ids.flatMap(id => {
+          const trip = byId.get(id);
+          return trip ? [{ ...trip, plateNumber: plates.get(id) }] : [];
+        });
       });
     },
     async getAssignedTrip(id, session) {
@@ -1093,7 +1099,9 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
           'forbidden',
           'Chuyến này không được phân công cho tài khoản Driver.',
         );
-      return getTrip(id, session);
+      const trip = await getTrip(id, session);
+      if (!trip.ok) return trip;
+      return resultOf(async () => ({ ...trip.value, plateNumber: (await driverPlates(session)).get(id) }));
     },
     async getDriverAccount(session) {
       return resultOf(async () => {
@@ -1134,51 +1142,33 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
               ? 'cancelled'
               : row.status === 'REFUNDED'
                 ? 'refunded'
-                : row.status === 'CHECKED_IN'
+                : row.status === 'USED' ? 'used' : row.status === 'CHECKED_IN'
                   ? 'checkedIn'
                   : 'issued',
         }));
       });
     },
+    async validateTicket(tripId, scannedToken, session) {
+      return resultOf(() => api<{valid: boolean; reasonCode?: string | null; ticket?: ApiTicket | null}>(
+        '/tickets/validate',
+        { method: 'POST', body: JSON.stringify({tripId, scannedToken, expectedVersion: 0}) },
+        session,
+      ));
+    },
     async checkIn(input) {
       const scannedToken = input.qrPayload ?? input.ticketCode ?? '';
-      if (!scannedToken) return failure('validation', 'Cần mã vé hoặc QR để kiểm tra.');
+      const ticket = input.confirmedTicket;
+      if (!scannedToken || !ticket?.id || !Number.isInteger(ticket.rowVersion)) {
+        return failure('validation', 'Vui lòng kiểm tra vé trước khi xác nhận.');
+      }
       return resultOf(async () => {
-        const request = { tripId: input.tripId, scannedToken, expectedVersion: 0 };
-        const validation = await api<{
-          valid: boolean;
-          reasonCode?: string | null;
-          ticket?: ApiTicket | null;
-        }>(
-          '/tickets/validate',
-          {
-            method: 'POST',
-            body: JSON.stringify(request),
-          },
-          input.session,
-        );
-        if (!validation.valid || !validation.ticket) {
-          const outcome =
-            validation.reasonCode === 'CANCELLED'
-              ? 'cancelled'
-              : validation.reasonCode === 'REFUNDED'
-                ? 'refunded'
-                : validation.reasonCode === 'CHECKED_IN'
-                  ? 'alreadyCheckedIn'
-                  : 'invalid';
-          return {
-            attemptId: validation.ticket?.id ?? '',
-            outcome,
-            ticketId: validation.ticket?.id,
-            idempotencyKey: input.idempotencyKey,
-          } satisfies CheckInResult;
-        }
+        const request = { tripId: input.tripId, scannedToken, expectedVersion: ticket.rowVersion };
         const checked = await api<ApiTicket>(
-          `/tickets/${encodeURIComponent(validation.ticket.id)}/check-in`,
+          `/tickets/${encodeURIComponent(ticket.id)}/check-in`,
           {
             method: 'POST',
             headers: { 'Idempotency-Key': input.idempotencyKey },
-            body: JSON.stringify({ ...request, expectedVersion: validation.ticket.rowVersion }),
+            body: JSON.stringify(request),
           },
           input.session,
         );

@@ -1,0 +1,63 @@
+{
+  "anchors": [
+    {
+      "id": "auth.login.form"
+    },
+    {
+      "id": "auth.login.brandLogo",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.title",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.subtitle",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.socialFacebook",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.socialGoogle",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.divider",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.identifierField",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.passwordField",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.rememberGroup",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.forgotPassword",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.submit",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.registerLink",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.guestButton",
+      "parentId": "auth.login.form"
+    },
+    {
+      "id": "auth.login.termsFooter",
+      "parentId": "auth.login.form"
+    }
+  ]
+}

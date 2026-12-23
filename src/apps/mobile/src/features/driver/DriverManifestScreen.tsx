@@ -71,8 +71,8 @@ export function DriverManifestScreen({
         onNavigate={onNavigate}
       />
     );
-  const count = data?.passengers.filter((p) => p.status === 'valid').length ?? 34;
-  const checked = data?.passengers.filter((p) => p.status === 'valid' && p.checkedIn).length ?? 13;
+  const count = data?.passengers.filter((p) => p.status === 'valid').length ?? 0;
+  const checked = data?.passengers.filter((p) => p.status === 'valid' && p.checkedIn).length ?? 0;
   return (
     <>
       <DriverDetailFrame
@@ -94,17 +94,17 @@ export function DriverManifestScreen({
           <View style={m.badge}>
             <Icon node={node} name="imgIconClock" size={14} />
             <Text style={m.badgeText}>
-              {data?.trip.departure ?? 'Chuyến xe'} · {STAGE_LABEL[data?.trip.stage ?? 'boarding']}
+              {data?.trip.departure ?? 'Chuyến xe'} · {STAGE_LABEL[data?.trip.stage ?? 'scheduled']}
             </Text>
           </View>
           <Text style={m.route}>
-            {data?.trip.origin ?? 'TP.HCM'} → {data?.trip.destination ?? 'Lâm Đồng'}
+            {data?.trip.origin ?? '—'} → {data?.trip.destination ?? '—'}
           </Text>
           <View style={m.row}>
             <Icon node={node} name="imgIconClock1" />
             <Text style={[m.copy, { flex: 1 }]}>Khởi hành</Text>
             <Text style={m.passengerName}>
-              {data?.trip.departure ?? '11:00'} · {departureDate ?? 'Ngày khởi hành'}
+              {data?.trip.departure ?? '—'} · {departureDate ?? 'Ngày khởi hành'}
             </Text>
           </View>
           <Text style={m.count}>

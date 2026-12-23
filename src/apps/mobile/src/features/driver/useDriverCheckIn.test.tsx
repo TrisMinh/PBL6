@@ -76,3 +76,28 @@ test('logout while awaiting check clears data and cannot be overwritten by late 
   expect(result.current.view).toBe('forbidden');
   expect(result.current.result).toBeNull();
 });
+test('preview can be cancelled and double confirmation writes once', async () => {
+  mockSession = {
+    accountId: 'driver',
+    sessionId: 's',
+    role: 'driver',
+    accessToken: 'test',
+    expiresAt: Date.now() + 60000,
+  };
+  const manifest = fixture();
+  manifest.repo.preview = jest
+    .fn()
+    .mockResolvedValue({ outcome: 'confirm', rowVersion: 3, passenger: { id: 't', seat: 'A01' } });
+  const { result } = renderHook(() => useDriverCheckIn('TR-204', manifest));
+  await act(async () => result.current.submit('code'));
+  expect(result.current.view).toBe('confirm');
+  act(() => result.current.reset());
+  await act(async () => result.current.confirm());
+  expect(manifest.repo.check).not.toHaveBeenCalled();
+  await act(async () => result.current.submit('code'));
+  await act(async () => {
+    await Promise.all([result.current.confirm(), result.current.confirm()]);
+  });
+  expect(manifest.repo.check).toHaveBeenCalledTimes(1);
+  expect(result.current.view).toBe('success');
+});

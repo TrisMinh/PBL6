@@ -16,13 +16,15 @@ describe('Production native Login layout collection', () => {
       { cwd: path.resolve(__dirname, '../../..'), encoding: 'utf8' },
     );
   }
-  it('collects actual canonical nodes and reports the newly required remember group absent from the old dump', () => {
+  it('collects live Android login nodes and rejects a missing remember group', () => {
     const res = run(`
-      const nodes=parseUiAutomatorXml(fs.readFileSync('artifacts/FIGMA-64-634/uiautomator-dump.xml','utf8'));
-      const geometry=JSON.parse(fs.readFileSync('artifacts/FIGMA-64-634/geometry.json','utf8'));
-      const result=collectLayoutElements('FIGMA-64-634',nodes,geometry);
-      if(result.elements.length!==15 || JSON.stringify(result.missingIds)!==JSON.stringify(['auth.login.rememberGroup'])) throw Error(JSON.stringify(result));
-      const evaluated=evaluateLayoutFixture({profiles:[{name:'actual',viewportWidth:390,viewportHeight:844,scrollable:true,...result}]});
+      const nodes=parseUiAutomatorXml(fs.readFileSync('tests/fixtures/login.xml','utf8'),420);
+      const geometry=JSON.parse(fs.readFileSync('tests/fixtures/login.json','utf8'));
+      const full=collectLayoutElements('FIGMA-64-634',nodes,geometry);
+      if(full.missingIds.length || full.elements.length!==15)throw Error(JSON.stringify(full));
+      const result=collectLayoutElements('FIGMA-64-634',nodes.filter(n=>n.id!=='auth.login.rememberGroup'),geometry);
+      if(result.elements.length!==14 || JSON.stringify(result.missingIds)!==JSON.stringify(['auth.login.rememberGroup'])) throw Error(JSON.stringify(result));
+      const evaluated=evaluateLayoutFixture({profiles:[{name:'actual',viewportWidth:1080*160/420,viewportHeight:2337*160/420,scrollable:true,...result}]});
       if(evaluated.verdict!=='FAIL' || !evaluated.findings.some(f=>f.code==='missing-profile-elements')) throw Error(JSON.stringify(evaluated));
     `);
     expect(res.stderr).toBe('');

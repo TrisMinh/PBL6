@@ -1,0 +1,24 @@
+<hierarchy density="420">
+  <node resource-id="auth.login.profile.w411.42857142857144.f1.bars1.top51.80952453613281" class="android.widget.ScrollView" bounds="[0,0][1080,2337]" />
+  <node resource-id="auth.login.form" class="android.view.ViewGroup" bounds="[42,53][1038,2169]" />
+  <node resource-id="auth.login.brandLogo" class="android.widget.ImageView" bounds="[430,127][650,195]" />
+  <node resource-id="auth.login.title" class="android.widget.TextView" bounds="[133,318][947,419]" />
+  <node resource-id="auth.login.subtitle" class="android.widget.TextView" bounds="[105,423][975,476]" />
+  <node resource-id="auth.login.socialRow" class="android.view.ViewGroup" bounds="[105,513][975,629]" />
+  <node resource-id="auth.login.socialFacebook" class="android.widget.Button" bounds="[105,513][499,629]" />
+  <node resource-id="auth.login.socialGoogle" class="android.widget.Button" bounds="[581,513][975,629]" />
+  <node resource-id="auth.login.divider" class="android.view.ViewGroup" bounds="[105,663][975,700]" />
+  <node resource-id="auth.login.identifierField" class="android.view.ViewGroup" bounds="[105,710][975,863]" />
+  <node resource-id="auth.login.identifierInput" class="android.widget.EditText" bounds="[213,734][941,839]" />
+  <node resource-id="auth.login.passwordField" class="android.view.ViewGroup" bounds="[105,909][975,1061]" />
+  <node resource-id="auth.login.passwordInput" class="android.widget.EditText" bounds="[213,933][867,1038]" />
+  <node resource-id="auth.login.togglePassword" class="android.widget.Button" bounds="[867,949][940,1023]" />
+  <node resource-id="auth.login.optionsRow" class="android.view.ViewGroup" bounds="[105,1109][975,1162]" />
+  <node resource-id="auth.login.rememberGroup" class="android.widget.CheckBox" bounds="[105,1109][420,1157]" />
+  <node resource-id="auth.login.rememberCheckbox" class="android.view.ViewGroup" bounds="[105,1109][152,1157]" />
+  <node resource-id="auth.login.forgotPassword" class="android.widget.Button" bounds="[757,1112][975,1153]" />
+  <node resource-id="auth.login.submit" class="android.widget.Button" bounds="[105,1230][975,1367]" />
+  <node resource-id="auth.login.registerLink" class="android.widget.Button" bounds="[105,1398][975,1498]" />
+  <node resource-id="auth.login.guestButton" class="android.widget.Button" bounds="[105,1524][975,1624]" />
+  <node resource-id="auth.login.termsFooter" class="android.widget.TextView" bounds="[105,2022][975,2106]" />
+</hierarchy>

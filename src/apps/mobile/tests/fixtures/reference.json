@@ -1,0 +1,37 @@
+{
+  "caseId": "FOUNDATION-SMOKE",
+  "source": "N/A-design-derived",
+  "reference": "test-harness-derived",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "density": 160,
+    "fontScale": 1
+  },
+  "styleProvenance": {
+    "officialLogoPath": "src/shared/assets/brand-blue-logo.png",
+    "officialLogoSha256": "2CAC4859C3DD975C669DEEC522E24F7DE74FFACBD0C973B8BF1DC938D35A3009",
+    "fonts": [
+      {
+        "family": "BeVietnamPro-Bold",
+        "path": "src/shared/assets/fonts/BeVietnamPro-Bold.ttf",
+        "sha256": "7F738FE5C43C8872807B20E2D30D42163618DE8A4DAF7F48A939ADAC32C16847"
+      },
+      {
+        "family": "BeVietnamPro-Medium",
+        "path": "src/shared/assets/fonts/BeVietnamPro-Medium.ttf",
+        "sha256": "B60832BFA0FCD015158112C64D7E3FDAD3B0C6287D1823F85A3103636E845268"
+      },
+      {
+        "family": "BeVietnamPro-Regular",
+        "path": "src/shared/assets/fonts/BeVietnamPro-Regular.ttf",
+        "sha256": "CD1EF6E9D7DB28AD5CDB88A65CCBE693870E60D340B791F349D248342B4FE4C3"
+      },
+      {
+        "family": "BeVietnamPro-SemiBold",
+        "path": "src/shared/assets/fonts/BeVietnamPro-SemiBold.ttf",
+        "sha256": "BD8E27EB02720B9D91E59E4F10A90878643219F25CE6A8D9A4F06A8A88D3BB71"
+      }
+    ]
+  }
+}

@@ -57,6 +57,7 @@ export function DriverCheckInScreen({
   }, []);
   const ready = view === 'scan';
   const manual = view === 'manual';
+  const confirming = view === 'confirm';
   const checking = view === 'checking';
   const success = view === 'success' || view === 'already';
   const uncertain = view === 'unknown';
@@ -89,13 +90,17 @@ export function DriverCheckInScreen({
           />
         )}
         <Text style={m.cameraTitle}>
-          {trip?.origin ?? 'TP.HCM'} → {trip?.destination ?? 'Đà Lạt'}
+          {trip?.origin ?? '—'} → {trip?.destination ?? '—'}
         </Text>
         <View pointerEvents="none" style={m.scanFrame}>
           <Icon node={node} name="imgIconScan" size={90} />
         </View>
         <Text style={m.cameraNote}>
-          {checking ? 'Đang kiểm tra mã vé…' : 'Đặt mã QR vào giữa khung hình'}
+          {confirming
+            ? 'Đối chiếu thông tin hành khách'
+            : checking
+              ? 'Đang kiểm tra mã vé…'
+              : 'Đặt mã QR vào giữa khung hình'}
         </Text>
       </View>
       {ready && (!permission?.granted || cameraError) && !reviewNode && (
@@ -127,7 +132,16 @@ export function DriverCheckInScreen({
           />
         </View>
       )}
-      {manual ? (
+      {confirming ? (
+        <View style={m.result} testID="driver.scan.preview">
+          <Text style={m.listTitle}>Vé hợp lệ</Text>
+          <Text style={m.passengerName}>{passenger?.name}</Text>
+          <Text style={m.copy}>
+            Ghế {passenger?.seat} · {passenger?.pickupName}
+          </Text>
+          <Text style={m.note}>Chỉ xác nhận khi hành khách đã lên xe.</Text>
+        </View>
+      ) : manual ? (
         <View style={m.result}>
           <View style={m.row}>
             <Icon node={node} name="imgIconTicket" />
@@ -172,8 +186,8 @@ export function DriverCheckInScreen({
             <Text style={[m.copy, { flex: 1 }]}>Đã lên xe</Text>
             <Text style={m.passengerName}>
               {manifest.data?.passengers.filter((p) => p.checkedIn && p.status === 'valid')
-                .length ?? 13}{' '}
-              / {trip?.capacity ?? 34} khách
+                .length ?? 0}{' '}
+              / {trip?.capacity ?? 0} khách
             </Text>
           </View>
         </View>
@@ -188,14 +202,14 @@ export function DriverCheckInScreen({
               <View style={m.row}>
                 <Icon node={node} name="imgIconUser" />
                 <Text style={[m.copy, { flex: 1 }]}>Hành khách</Text>
-                <Text style={m.passengerName}>{passenger?.name ?? 'Nguyễn A.'}</Text>
+                <Text style={m.passengerName}>{passenger?.name ?? '—'}</Text>
               </View>
               <View style={m.row}>
                 <Icon node={node} name="imgIconTicket" />
                 <Text style={[m.copy, { flex: 1 }]}>Ghế</Text>
-                <Text style={m.passengerName}>{passenger?.seat ?? 'A01'}</Text>
+                <Text style={m.passengerName}>{passenger?.seat ?? '—'}</Text>
               </View>
-              <Text style={m.note}>Hoàng Nam đã ghi nhận kiểm tra vé.</Text>
+              <Text style={m.note}>Vé đã được ghi nhận trên chuyến này.</Text>
               {view === 'already' && <Text style={m.copy}>Giữ nguyên lần check-in trước đó.</Text>}
             </>
           ) : (
@@ -208,7 +222,17 @@ export function DriverCheckInScreen({
       )}
       {!checking && (
         <View style={{ gap: 6 }}>
-          {manual ? (
+          {confirming ? (
+            <>
+              <Action
+                label="Xác nhận lên xe"
+                primary
+                testID="driver.scan.confirm"
+                onPress={() => void scanner.confirm()}
+              />
+              <Action label="Hủy và quét lại" testID="driver.scan.cancel" onPress={scanner.reset} />
+            </>
+          ) : manual ? (
             <>
               <Action
                 label="Kiểm tra vé"

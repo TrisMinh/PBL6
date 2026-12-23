@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import * as Network from 'expo-network';
 import { useSession } from '../auth/useSession';
 import { parseTicketQr } from '../../shared/native/cameraGateway';
-import { canCheckStage, type CheckResult, type CheckOutcome } from './driverManifestRepository';
+import {
+  canCheckStage,
+  type TicketPreview,
+  type CheckResult,
+  type CheckOutcome,
+} from './driverManifestRepository';
 import type { ManifestController } from './useDriverManifest';
-export type ScanView = 'scan' | 'manual' | 'checking' | CheckOutcome;
+export type ScanView = 'confirm' | 'scan' | 'manual' | 'checking' | CheckOutcome;
 export const OUTCOME_NODE: Record<CheckOutcome, string> = {
   success: '35:54',
   already: '1138:91',
@@ -27,8 +32,9 @@ export function useDriverCheckIn(
   node: string;
   code: string;
   setCode: (value: string) => void;
-  result: CheckResult | null;
+  result: CheckResult | TicketPreview | null;
   submit: (input?: string, qr?: boolean) => Promise<void>;
+  confirm: () => Promise<void>;
   query: () => Promise<void>;
   reset: () => void;
   manual: () => void;
@@ -44,7 +50,7 @@ export function useDriverCheckIn(
         : (first ?? 'scan'),
   );
   const [code, setCode] = useState(reviewNode === '1138:681' ? 'TVL-9K2C-7M4Q' : '');
-  const [result, setResult] = useState<CheckResult | null>(
+  const [result, setResult] = useState<CheckResult | TicketPreview | null>(
     first
       ? {
           outcome: first,
@@ -53,9 +59,25 @@ export function useDriverCheckIn(
         }
       : null,
   );
-  const busy = useRef(false);
   const generation = useRef(0);
   const operation = useRef<string | null>(null);
+  const pending = useRef<{
+    ticket: string;
+    preview: TicketPreview;
+    owner: string;
+    tripId: string;
+  } | null>(null);
+  const busy = useRef(false);
+  useEffect(() => {
+    pending.current = null;
+    operation.current = null;
+    generation.current++;
+    if (!reviewNode) {
+      setResult(null);
+      setView('scan');
+      setCode('');
+    }
+  }, [tripId, session?.accountId, reviewNode]);
   useEffect(
     () => () => {
       generation.current += 1;
@@ -64,6 +86,7 @@ export function useDriverCheckIn(
   );
   useEffect(() => {
     if (manifest.state === 'error') {
+      pending.current = null;
       generation.current += 1;
       setResult(null);
       setView('offline');
@@ -77,6 +100,7 @@ export function useDriverCheckIn(
     ) {
       generation.current += 1;
       setResult(null);
+      pending.current = null;
       setView('forbidden');
     }
   }, [session, manifest.state, manifest.data]);
@@ -84,7 +108,8 @@ export function useDriverCheckIn(
     setResult(value.outcome === 'forbidden' ? null : value);
     setView(value.outcome);
   };
-  const submit = async (input = code, qr = false): Promise<void> => {
+  const submit = async (input = code, qr = false, confirmation?: TicketPreview): Promise<void> => {
+    if ((view === 'confirm') !== !!confirmation) return;
     if (busy.current || view === 'checking' || view === 'unknown' || view === 'stale') return;
     let ticket = input.trim();
     if (qr && ticket.startsWith('{')) {
@@ -95,7 +120,7 @@ export function useDriverCheckIn(
       }
       ticket = parsed.value.ticketCode;
     }
-    if (ticket.length > 2048) {
+    if (!ticket || ticket.length > 2048) {
       apply({ outcome: 'invalid' });
       return;
     }
@@ -119,6 +144,19 @@ export function useDriverCheckIn(
         apply({ outcome: 'offline' });
         return;
       }
+      if (request !== generation.current) return;
+      if (manifest.repo.preview && !confirmation) {
+        const preview = await manifest.repo.preview(tripId, ticket, session);
+        if (request !== generation.current) return;
+        if (preview.outcome !== 'confirm') {
+          apply(preview);
+          return;
+        }
+        pending.current = { ticket, preview, owner: session.accountId, tripId };
+        setResult(preview);
+        setView('confirm');
+        return;
+      }
       const id = `check-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       operation.current = id;
       const response = await manifest.repo.check(
@@ -127,12 +165,14 @@ export function useDriverCheckIn(
         manifest.data.version,
         id,
         session,
+        confirmation,
       );
       await new Promise((resolve) => setTimeout(resolve, 450));
       if (request !== generation.current) return;
       apply(response);
     } catch {
-      if (request === generation.current) apply({ outcome: 'unknown' });
+      if (request === generation.current)
+        apply({ outcome: operation.current ? 'unknown' : 'offline' });
     } finally {
       busy.current = false;
     }
@@ -163,7 +203,7 @@ export function useDriverCheckIn(
   return {
     view,
     node:
-      view === 'scan'
+      view === 'scan' || view === 'confirm'
         ? '996:102'
         : view === 'manual'
           ? '1138:681'
@@ -174,6 +214,19 @@ export function useDriverCheckIn(
     setCode,
     result,
     submit,
+    confirm: async () => {
+      const value = pending.current;
+      if (
+        !value ||
+        value.owner !== session?.accountId ||
+        value.tripId !== tripId ||
+        view !== 'confirm' ||
+        busy.current
+      )
+        return;
+      pending.current = null;
+      await submit(value.ticket, false, value.preview);
+    },
     query,
     reset: () => {
       if (view === 'unknown' || view === 'stale' || (view === 'offline' && operation.current)) {
@@ -181,6 +234,7 @@ export function useDriverCheckIn(
         return;
       }
       operation.current = null;
+      pending.current = null;
       setResult(null);
       setCode('');
       setView('scan');

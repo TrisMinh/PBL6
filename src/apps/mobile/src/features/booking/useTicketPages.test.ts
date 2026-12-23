@@ -9,8 +9,8 @@ const session = {
 const base = 'http://localhost/api/v1';
 const original = global.fetch;
 afterEach(() => { global.fetch = original; });
-const response = (data: unknown) => ({ ok: true, json: async () => data });
-const page = (start: number, count: number) => response({
+const response = (data: unknown): {ok:boolean;json:()=>Promise<unknown>} => ({ ok: true, json: async () => data });
+const page = (start: number, count: number): ReturnType<typeof response> => response({
   totalElements: 18, totalPages: 2, upcomingCount: 3, pastCount: 15,
   items: Array.from({ length: count }, (_, i) => ({
     id: String(start + i), tripId: 'trip', seatCode: 'A' + i, status: 'ISSUED',

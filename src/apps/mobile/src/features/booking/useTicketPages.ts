@@ -3,7 +3,10 @@ import type { Session, Ticket, Trip } from '../../domain/types';
 import type { TicketScope, TravelRepository } from '../../repositories/contracts/TravelRepository';
 
 const emptyCounts = { all: 0, past: 0, upcoming: 0 };
-export function useTicketPages(repository: TravelRepository, session: Session | null, focused: boolean, scope: TicketScope) {
+export function useTicketPages(repository: TravelRepository, session: Session | null, focused: boolean, scope: TicketScope): {
+  tickets: Ticket[]; trips: Record<string, Trip>; counts: typeof emptyCounts;
+  loading: boolean; error: string | null; load: () => Promise<void>; reset: () => void; hasMore: boolean;
+} {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [trips, setTrips] = useState<Record<string, Trip>>({});
   const [counts, setCounts] = useState(emptyCounts);

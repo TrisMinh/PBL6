@@ -1,0 +1,6 @@
+<hierarchy>
+  <node resource-id="foundation.anchor" bounds="[20,20][120,70]"/>
+  <node resource-id="foundation.status" bounds="[20,86][140,108]"/>
+  <node resource-id="foundation.toggle" bounds="[20,121][140,169]"/>
+  <node class="androidx.compose.ui.platform.ComposeView" text="Tools" bounds="[310,10][376,51]"/>
+</hierarchy>

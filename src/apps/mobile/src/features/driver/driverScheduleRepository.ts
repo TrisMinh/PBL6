@@ -1,4 +1,6 @@
 import { getDriverTripRepository, STAGE_LABEL } from './driverTripRepository';
+import { manifestSummary } from './manifestSummary';
+import { vehicleLabel } from '../search/searchModel';
 import type { Result, Session } from '../../domain/types';
 import type { TravelRepository } from '../../repositories/contracts/TravelRepository';
 export type DriverScheduleTab = 'today' | 'upcoming' | 'completed';
@@ -65,10 +67,9 @@ export function createDriverScheduleRepository(authority: TravelRepository): {
           return tab === 'today' ? day === today : new Date(trip.departureAt).getTime() > now;
         });
         const rows = await Promise.all(selected.map(async (trip): Promise<DriverTrip> => {
-          const manifest = await authority.getManifest(trip.id, session);
-          const passengers = manifest.ok ? manifest.value : [];
+          const manifest = tab === 'upcoming' ? await authority.getManifest(trip.id, session) : null;
+          const counts = manifest?.ok ? manifestSummary(manifest.value) : null;
           const pickup = trip.pickupStops[0];
-          const dropoff = trip.dropoffStops.at(-1);
           const stage = trip.status === 'boarding' ? 'Đang đón khách'
             : trip.status === 'departed' || trip.status === 'inTransit' ? 'Đang di chuyển'
               : trip.status === 'arrived' || trip.status === 'completed' ? 'Đã hoàn thành'
@@ -81,10 +82,10 @@ export function createDriverScheduleRepository(authority: TravelRepository): {
             origin: trip.origin,
             destination: trip.destination,
             pickup: pickup?.address.split(',')[0]?.trim() || pickup?.name || trip.origin,
-            plate: trip.vehicleType ?? 'Thông tin xe chưa có từ API',
+            plate: trip.plateNumber || vehicleLabel(trip.vehicleType),
             status: stage,
-            ...(tab === 'upcoming' && manifest.ok
-              ? { boarded: `${passengers.filter((item) => item.checkedIn).length} / ${passengers.length} khách` }
+            ...(counts
+              ? { boarded: `${counts.boarded} / ${counts.capacity} khách` }
               : {}),
           };
         }));

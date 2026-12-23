@@ -67,6 +67,7 @@ export type Trip = {
   version: number;
   operatorName?: string;
   vehicleType?: string;
+  plateNumber?: string;
   availableSeatCount?: number | null;
   pickupStops: Stop[];
   dropoffStops: Stop[];

@@ -1,0 +1,14 @@
+{
+  "caseId": "FOUNDATION-SMOKE",
+  "before": "N/A-new-screen",
+  "toleranceDp": 2,
+  "anchors": [
+    {
+      "id": "foundation.anchor",
+      "x": 20,
+      "y": 20,
+      "width": 100,
+      "height": 50
+    }
+  ]
+}

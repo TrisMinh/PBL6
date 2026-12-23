@@ -70,8 +70,8 @@ describe('Case: FOUNDATION-SMOKE', () => {
 
   test('FOUNDATION-SMOKE: reference.json, geometry.json, official logo, and Be Vietnam Pro fonts match ASSET_LEDGER.md', () => {
     const rootDir = path.resolve(__dirname, '../../..');
-    const refPath = path.join(rootDir, 'artifacts', 'FOUNDATION-SMOKE', 'reference.json');
-    const geomPath = path.join(rootDir, 'artifacts', 'FOUNDATION-SMOKE', 'geometry.json');
+    const refPath = path.join(rootDir, 'tests', 'fixtures', 'reference.json');
+    const geomPath = path.join(rootDir, 'tests', 'fixtures', 'geometry.json');
     const ledgerPath = path.join(rootDir, 'docs', 'technical', 'ASSET_LEDGER.md');
 
     expect(fs.existsSync(refPath)).toBe(true);
@@ -242,31 +242,19 @@ describe('Case: FOUNDATION-SMOKE', () => {
     ]);
   });
 
-  test('FOUNDATION-SMOKE F01: visual comparator fails when canonical screenshot or hierarchy is contaminated by dev-menu Tools overlay or system UI bars, and passes on clean app-only capture', () => {
+  test('FOUNDATION-SMOKE F01: visual comparator fails when fixture image or hierarchy is contaminated by dev-menu Tools overlay or system UI bars, and passes on clean app-only capture', () => {
     const rootDir = path.resolve(__dirname, '../../..');
     const checkVisualScript = path.join(rootDir, 'scripts', 'check-visual.mjs');
-    const contaminatedPng = path.join(
-      rootDir,
-      'artifacts',
-      'agy',
-      'plan01',
-      'task02',
-      'rework-01',
-      'before-fix',
-      'implementation.png',
-    );
-    const contaminatedXml = path.join(
-      rootDir,
-      'artifacts',
-      'agy',
-      'plan01',
-      'task02',
-      'rework-01',
-      'before-fix',
-      'uiautomator-dump.xml',
-    );
-
-    // 1. Real archived contaminated capture (with Tools button and status bar clock on anchor) must FAIL
+    const fixture = path.join(rootDir, 'tests', 'fixtures');
+    const contaminatedPng = path.join(fixture, 'overlay.png');
+    const contaminatedXml = path.join(fixture, 'overlay.xml');
+    const clean = [
+      '--impl-png',
+      path.join(fixture, 'button.png'),
+      '--xml-dump',
+      path.join(fixture, 'button.xml'),
+    ];
+    // Deliberately contaminated unit fixture, independent of native capture archives.
     const contaminatedRes = spawnSync(
       process.execPath,
       [
@@ -289,7 +277,13 @@ describe('Case: FOUNDATION-SMOKE', () => {
     // 2. CLI negative-control flag --fault-contaminate-overlay must also FAIL non-zero
     const faultOverlayRes = spawnSync(
       process.execPath,
-      [checkVisualScript, 'FOUNDATION-SMOKE', '--fault-contaminate-overlay', '--no-write'],
+      [
+        checkVisualScript,
+        'FOUNDATION-SMOKE',
+        ...clean,
+        '--fault-contaminate-overlay',
+        '--no-write',
+      ],
       { encoding: 'utf8' },
     );
     expect(faultOverlayRes.status).not.toBe(0);
@@ -297,9 +291,9 @@ describe('Case: FOUNDATION-SMOKE', () => {
       /unexpected-overlay-contamination|canvas-pixel-contamination/i,
     );
 
-    // 3. Current canonical artifacts must have zero Tools/ComposeView overlay and pass check-visual
+    // 3. Clean fixture must have zero Tools/ComposeView overlay and pass check-visual
     const currentXml = fs.readFileSync(
-      path.join(rootDir, 'artifacts', 'FOUNDATION-SMOKE', 'uiautomator-dump.xml'),
+      path.join(rootDir, 'tests', 'fixtures', 'button.xml'),
       'utf8',
     );
     expect(currentXml).not.toContain('content-desc="Tools"');
@@ -308,7 +302,7 @@ describe('Case: FOUNDATION-SMOKE', () => {
 
     const cleanRes = spawnSync(
       process.execPath,
-      [checkVisualScript, 'FOUNDATION-SMOKE', '--no-write'],
+      [checkVisualScript, 'FOUNDATION-SMOKE', ...clean, '--no-write'],
       { encoding: 'utf8' },
     );
     expect(cleanRes.status).toBe(0);
@@ -483,19 +477,9 @@ describe('Case: FOUNDATION-SMOKE', () => {
       ]),
     );
 
-    const nativeLogPath = path.join(
-      rootDir,
-      'artifacts',
-      'agy',
-      'plan01',
-      'task02',
-      'native-case-foundation-smoke.log',
-    );
-    const nativeLog = fs.readFileSync(nativeLogPath, 'utf8');
-    expect(nativeLog).not.toContain('DEP0190');
-    expect(nativeLog).not.toContain('DeprecationWarning');
-    expect(nativeLog).toContain('Sẵn sàng');
-    expect(nativeLog).toContain('Đã chạm');
+    // Verify the actual flow passed to Maestro, without relying on a previous run log.
+    const flow = fs.readFileSync(path.resolve(rootDir, invocation.args.at(-1)!), 'utf8');
+    expect(flow).toMatch(/Sẵn sàng[\s\S]*tapOn[\s\S]*foundation\.toggle[\s\S]*Đã chạm/);
   });
 
   test('FOUNDATION-SMOKE: bounded timeout on adb spawn fails with diagnostics and preserves device restoration in finally', () => {

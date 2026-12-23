@@ -88,7 +88,9 @@ export const PICKUP_STOPS = [
   { id: 'suoi-tien', name: 'Điểm đón Suối Tiên', short: 'Suối Tiên' },
   { id: 'bien-hoa', name: 'Điểm đón Biên Hòa', short: 'Biên Hòa' },
 ];
-export function pickupOptions(rows: ManifestPassenger[]): Array<{ id: string; name: string; short: string }> {
+export function pickupOptions(
+  rows: ManifestPassenger[],
+): Array<{ id: string; name: string; short: string }> {
   const stops = new Map<string, { id: string; name: string; short: string }>();
   rows.forEach((row) => {
     if (row.pickupId && row.pickupName && !stops.has(row.pickupId)) {
@@ -138,7 +140,13 @@ function seed(tripId: string): ManifestPassenger[] {
     };
   });
 }
+export type TicketPreview = {
+  outcome: 'confirm';
+  passenger: ManifestPassenger;
+  rowVersion: number;
+};
 export interface ManifestRepository {
+  preview?: (id: string, token: string, session: Session) => Promise<TicketPreview | CheckResult>;
   load: (tripId: string, session: Session) => Promise<Result<ManifestData>>;
   check: (
     tripId: string,
@@ -146,6 +154,7 @@ export interface ManifestRepository {
     version: number,
     operationId: string,
     session: Session,
+    confirmed?: TicketPreview,
   ) => Promise<CheckResult>;
   result: (tripId: string, operationId: string, session: Session) => Promise<CheckResult>;
   cancelMock: (tripId: string, session: Session) => Promise<void>;
@@ -177,28 +186,40 @@ export function createManifestRepository(
     if (authority?.kind === 'http') {
       const result = await authority.getManifest(id, session);
       if (!result.ok) return result;
-      const originPickup = trip.value.pickupAddress.split(',')[0]?.trim() || trip.value.pickup || trip.value.origin;
+      const originPickup =
+        trip.value.pickupAddress.split(',')[0]?.trim() || trip.value.pickup || trip.value.origin;
       const passengers: ManifestPassenger[] = result.value.map((row) => ({
         id: row.ticketId,
         code: '',
         name: row.passengerName,
         seat: row.seatId,
-        pickupId: !row.pickupStopName || /^(điểm đón|điểm đi)$/i.test(row.pickupStopName.trim())
-          ? trip.value.pickupStopId ?? originPickup
-          : row.pickupStopId,
-        pickupName: !row.pickupStopName || /^(điểm đón|điểm đi)$/i.test(row.pickupStopName.trim())
-          ? originPickup
-          : row.pickupStopName.trim(),
+        pickupId:
+          !row.pickupStopName || /^(điểm đón|điểm đi)$/i.test(row.pickupStopName.trim())
+            ? (trip.value.pickupStopId ?? originPickup)
+            : row.pickupStopId,
+        pickupName:
+          !row.pickupStopName || /^(điểm đón|điểm đi)$/i.test(row.pickupStopName.trim())
+            ? originPickup
+            : row.pickupStopName.trim(),
         checkedIn: row.checkedIn,
-        status: row.status === 'cancelled' ? 'cancelled'
-          : row.status === 'refunded' ? 'refunded'
-            : row.status === 'used' ? 'used' : 'valid',
+        status:
+          row.status === 'cancelled'
+            ? 'cancelled'
+            : row.status === 'refunded'
+              ? 'refunded'
+              : row.status === 'used'
+                ? 'used'
+                : 'valid',
       }));
       const active = passengers.filter((row) => row.status === 'valid');
       return {
         ok: true,
         value: {
-          trip: { ...trip.value, boarded: active.filter((row) => row.checkedIn).length },
+          trip: {
+            ...trip.value,
+            capacity: active.length,
+            boarded: active.filter((row) => row.checkedIn).length,
+          },
           version: trip.value.version,
           passengers,
         },
@@ -214,7 +235,11 @@ export function createManifestRepository(
     return {
       ok: true,
       value: {
-        trip: { ...trip.value, boarded: active.filter((row) => row.checkedIn).length },
+        trip: {
+          ...trip.value,
+          capacity: active.length,
+          boarded: active.filter((row) => row.checkedIn).length,
+        },
         version: stored.version,
         passengers: structuredClone(stored.passengers),
       },
@@ -222,6 +247,44 @@ export function createManifestRepository(
   };
   return {
     load,
+    preview:
+      authority?.kind === 'http'
+        ? async (id, token, session) => {
+            if (!authority.validateTicket) return { outcome: 'forbidden' };
+            const validated = await authority.validateTicket(id, token, session);
+            if (!validated.ok) {
+              if (validated.code === 'network') return { outcome: 'offline' };
+              if (validated.code === 'unauthorized' || validated.code === 'forbidden')
+                return { outcome: 'forbidden' };
+              return { outcome: 'invalid' };
+            }
+            const { ticket, valid, reasonCode } = validated.value;
+            if (!ticket || ticket.tripId !== id) return { outcome: 'invalid' };
+            if (!valid) {
+              switch (reasonCode) {
+                case 'TRIP_CANCELLED':
+                case 'CANCELLED':
+                  return { outcome: 'cancelled' };
+                case 'REFUNDED':
+                  return { outcome: 'refunded' };
+                case 'USED':
+                  return { outcome: 'used' };
+                case 'CHECKED_IN':
+                  return { outcome: 'already' };
+                default:
+                  return { outcome: 'invalid' };
+              }
+            }
+            const current = await load(id, session);
+            if (!current.ok || !canCheckStage(current.value.trip.stage))
+              return { outcome: 'forbidden' };
+            const passenger = current.value.passengers.find((row) => row.id === ticket.id);
+            if (!passenger || passenger.status !== 'valid' || !Number.isInteger(ticket.rowVersion))
+              return { outcome: 'stale' };
+            if (passenger.checkedIn) return { outcome: 'already', passenger };
+            return { outcome: 'confirm', passenger, rowVersion: ticket.rowVersion };
+          }
+        : undefined,
     async cancelMock(id, session) {
       if (!__DEV__ || authority?.kind === 'http') return;
       const data = await load(id, session);
@@ -245,44 +308,68 @@ export function createManifestRepository(
       if (authority?.kind === 'http') {
         const ticketId = apiOperationTickets.get(key(id, session) + ':' + op);
         if (!ticketId) return { outcome: 'unknown' };
-        const result = await authority.getCheckIn(ticketId, session);
-        if (!result.ok) return { outcome: result.code === 'forbidden' ? 'forbidden' : 'unknown' };
-        return { outcome: result.value.outcome === 'success' ? 'success' : 'unknown' };
+        const passenger = access.value.passengers.find((row) => row.id === ticketId);
+        return passenger?.checkedIn ? { outcome: 'success', passenger } : { outcome: 'unknown' };
       }
       return structuredClone(
         snapshot.operations[key(id, session) + ':' + op] ?? { outcome: 'unknown' },
       );
     },
-    check(id, input, version, op, session) {
+    check(id, input, version, op, session, confirmed) {
       const operation = queue.then(async (): Promise<CheckResult> => {
         const data = await load(id, session);
         if (!data.ok || !canCheckStage(data.value.trip.stage)) return { outcome: 'forbidden' };
         if (authority?.kind === 'http') {
+          if (!confirmed) return { outcome: 'invalid' };
+          const ticketId = confirmed.passenger.id;
+          const passengerNow = data.value.passengers.find((row) => row.id === ticketId);
+          if (!passengerNow || passengerNow.status !== 'valid') return { outcome: 'stale' };
+          if (passengerNow.checkedIn) return { outcome: 'already', passenger: passengerNow };
+          // Only an interrupted write needs to be reconciled through the manifest.
+          apiOperationTickets.set(key(id, session) + ':' + op, ticketId);
           const checked = await authority.checkIn({
+            confirmedTicket: { id: ticketId, rowVersion: confirmed.rowVersion },
             tripId: id,
             ticketCode: input,
             session,
             idempotencyKey: op,
           });
           if (!checked.ok) {
-            const outcome: CheckOutcome = checked.code === 'forbidden' || checked.code === 'unauthorized'
-              ? 'forbidden'
-              : checked.code === 'conflict' ? 'stale'
-                : checked.code === 'network' ? 'unknown' : 'invalid';
+            const outcome: CheckOutcome =
+              checked.code === 'forbidden' || checked.code === 'unauthorized'
+                ? 'forbidden'
+                : checked.code === 'conflict'
+                  ? 'stale'
+                  : checked.code === 'network'
+                    ? 'unknown'
+                    : 'invalid';
             return { outcome };
           }
-          if (checked.value.ticketId) apiOperationTickets.set(key(id, session) + ':' + op, checked.value.ticketId);
-          const refreshed = await load(id, session);
-          const passenger = refreshed.ok
-            ? refreshed.value.passengers.find((row) => row.id === checked.value.ticketId)
-            : undefined;
-          const outcome: CheckOutcome = checked.value.outcome === 'success' ? 'success'
-            : checked.value.outcome === 'alreadyCheckedIn' ? 'already'
-              : checked.value.outcome === 'cancelled' ? 'cancelled'
-                : checked.value.outcome === 'refunded' ? 'refunded'
-                  : checked.value.outcome === 'used' ? 'used'
-                    : checked.value.outcome === 'forbidden' ? 'forbidden' : 'invalid';
-          return { outcome, passenger, ...(outcome === 'success' ? { checkedAt: Date.now() } : {}) };
+          if (checked.value.outcome === 'success')
+            apiOperationTickets.delete(key(id, session) + ':' + op);
+          const passenger =
+            checked.value.outcome === 'success'
+              ? { ...passengerNow, checkedIn: true }
+              : passengerNow;
+          const outcome: CheckOutcome =
+            checked.value.outcome === 'success'
+              ? 'success'
+              : checked.value.outcome === 'alreadyCheckedIn'
+                ? 'already'
+                : checked.value.outcome === 'cancelled'
+                  ? 'cancelled'
+                  : checked.value.outcome === 'refunded'
+                    ? 'refunded'
+                    : checked.value.outcome === 'used'
+                      ? 'used'
+                      : checked.value.outcome === 'forbidden'
+                        ? 'forbidden'
+                        : 'invalid';
+          return {
+            outcome,
+            passenger,
+            ...(outcome === 'success' ? { checkedAt: Date.now() } : {}),
+          };
         }
         const operationKey = key(id, session) + ':' + op;
         const previous = snapshot.operations[operationKey];
@@ -327,7 +414,10 @@ export function createManifestRepository(
   };
 }
 const stores = new WeakMap<DriverTripRepository, ManifestRepository>();
-export function getManifestRepository(trips: DriverTripRepository, authority?: TravelRepository): ManifestRepository {
+export function getManifestRepository(
+  trips: DriverTripRepository,
+  authority?: TravelRepository,
+): ManifestRepository {
   let repo = stores.get(trips);
   if (!repo) {
     repo = createManifestRepository(trips, nativeStorage(), authority);

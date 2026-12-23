@@ -109,7 +109,7 @@ function TripCard({
         <View style={s.row}>
           <Asset node={node} name="imgIconUser" width={18} />
           <Text style={s.detailLabel}>Khách đã lên xe</Text>
-          <Text style={s.detailValue}>{trip.boarded ?? '13 / 34 khách'}</Text>
+          <Text style={s.detailValue}>{trip.boarded ?? 'Không tải được số khách'}</Text>
         </View>
       )}
       {!hideAction && (
@@ -200,6 +200,7 @@ export function DriverScreen({
   if (detailTripId)
     return (
       <DriverTripDetailScreen
+        driverName={driverName}
         tripId={detailTripId}
         review={detailReview}
         onClose={(completed) => {

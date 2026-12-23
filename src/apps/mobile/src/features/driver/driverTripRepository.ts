@@ -1,4 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { manifestSummary } from './manifestSummary';
+import { vehicleLabel } from '../search/searchModel';
 import type { Result, Session, TripStatus } from '../../domain/types';
 import type { TravelRepository } from '../../repositories/contracts/TravelRepository';
 export type TripStage = 'scheduled' | 'boarding' | 'travelling' | 'arrived' | 'completed';
@@ -178,7 +180,7 @@ export function createDriverTripRepository(
       if (!tripResult.ok) return tripResult;
       const trip = tripResult.value;
       const manifestResult = await authority.getManifest(id, session);
-      const manifest = manifestResult.ok ? manifestResult.value : [];
+      if (!manifestResult.ok) return manifestResult;
       const stage: TripStage = trip.status === 'boarding' ? 'boarding'
         : trip.status === 'departed' || trip.status === 'inTransit' ? 'travelling'
           : trip.status === 'arrived' ? 'arrived'
@@ -200,11 +202,10 @@ export function createDriverTripRepository(
           dropoff: dropoff?.name || trip.destination,
           pickupAddress: pickup?.address ?? '',
           dropoffAddress: dropoff?.address ?? '',
-          plate: trip.vehicleType ?? 'Thông tin xe chưa có từ API',
+          plate: trip.plateNumber || vehicleLabel(trip.vehicleType),
           departureAt,
           arrivalAt,
-          boarded: manifest.filter((row) => row.checkedIn).length,
-          capacity: manifest.length,
+          ...manifestSummary(manifestResult.value),
           stage,
           version: trip.version,
         },

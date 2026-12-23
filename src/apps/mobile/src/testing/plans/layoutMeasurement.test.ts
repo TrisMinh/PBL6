@@ -37,11 +37,11 @@ describe('Layout Measurement & Profile Mapping', () => {
 
   it('RED/GREEN: extracts non-empty elements from FIGMA-64-634 uiautomator dump', () => {
     const script = `
-      const xmlPath = path.join('${rootDir.replace(/\\/g, '/')}', 'artifacts/FIGMA-64-634/uiautomator-dump.xml');
-      const geomPath = path.join('${rootDir.replace(/\\/g, '/')}', 'artifacts/FIGMA-64-634/geometry.json');
+      const xmlPath = path.join('${rootDir.replace(/\\/g, '/')}', 'tests/fixtures/login.xml');
+      const geomPath = path.join('${rootDir.replace(/\\/g, '/')}', 'tests/fixtures/login.json');
       const xmlText = fs.readFileSync(xmlPath, 'utf8');
       const geometry = JSON.parse(fs.readFileSync(geomPath, 'utf8'));
-      const parsedNodes = parseUiAutomatorXml(xmlText, 160);
+      const parsedNodes = parseUiAutomatorXml(xmlText, 420);
 
       const trackedIds = (geometry.anchors ?? [])
         .map(a => a.id)
@@ -77,10 +77,10 @@ describe('Layout Measurement & Profile Mapping', () => {
         caseId: 'FIGMA-64-634',
         profiles: [
           {
-            name: 'w390-f1.0',
-            viewportWidth: 390,
-            viewportHeight: 844,
-            density: 160,
+            name: 'pixel7-f1.0',
+            viewportWidth: 1080 * 160 / 420,
+            viewportHeight: 2337 * 160 / 420,
+            density: 420,
             fontScale: 1,
             systemBarsVisible: false,
             scrollable: true,
@@ -103,6 +103,7 @@ describe('Layout Measurement & Profile Mapping', () => {
         process.exit(4);
       }
 
+      if (result.verdict !== 'PASS') throw Error(JSON.stringify(result.findings));
       console.log('SUCCESS: elements extracted cleanly without empty-profile or sibling-overlap');
     `;
     const res = runLayoutScript(script);
@@ -117,7 +118,7 @@ describe('Layout Measurement & Profile Mapping', () => {
         profiles: [
           {
             name: 'empty-test',
-            viewportWidth: 390,
+            viewportWidth: 412,
             viewportHeight: 844,
             density: 160,
             fontScale: 1,

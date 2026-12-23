@@ -45,7 +45,7 @@ export const authStyles = StyleSheet.create({
     textAlign: 'center',
     textAlignVertical: 'center',
     lineHeight: 38,
-    marginBottom: 0,
+    marginBottom: 2,
   },
   subtitle: {
     width: 310,

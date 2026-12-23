@@ -165,7 +165,13 @@ export interface TravelRepository {
   getAssignedTrip(tripId: string, session: Session): Promise<Result<Trip>>;
   getDriverAccount(session: Session): Promise<Result<DriverAccount>>;
   getManifest(tripId: string, session: Session): Promise<Result<ManifestEntry[]>>;
+  validateTicket?(tripId: string, token: string, session: Session): Promise<Result<{
+    valid: boolean;
+    reasonCode?: string | null;
+    ticket?: { id: string; rowVersion: number; tripId: string } | null;
+  }>>;
   checkIn(input: {
+    confirmedTicket?: { id: string; rowVersion: number };
     tripId: string;
     qrPayload?: string;
     ticketCode?: string;

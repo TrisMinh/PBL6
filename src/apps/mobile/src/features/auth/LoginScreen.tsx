@@ -167,7 +167,7 @@ export function LoginScreen({
             />
 
             <Text
-              style={[styles.title, contentWidth, reflow && styles.titleReflow]}
+              style={[styles.title, { width: Math.min(310, formWidth) }, reflow && styles.titleReflow]}
               testID="auth.login.title"
             >
               Hành trình đang chờ bạn

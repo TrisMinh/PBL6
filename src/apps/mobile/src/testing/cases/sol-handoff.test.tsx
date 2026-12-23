@@ -171,12 +171,12 @@ test('scenario relaunch remounts native text subtree after font/density changes'
   });
   expect(view.getByTestId('foundation.toggle')).not.toBe(before);
 });
-test('canonical label ink rejects the observed truncated white fragments', () => {
+test('toggle ink detector rejects clipped glyphs', () => {
   const code = `import fs from 'node:fs';import {decodePngRgba,evaluateFoundationToggleInk} from './scripts/native-device-utils.mjs';
  const bounds={x:20,y:121,width:120,height:48};
- const bad=decodePngRgba(fs.readFileSync('artifacts/agy/plan01/task02/sol-handoff/clipped-canonical-before.png'));
+ const bad=decodePngRgba(fs.readFileSync('tests/fixtures/clipped.png'));
  if(evaluateFoundationToggleInk(bad,bounds).valid)process.exit(10);
- const good=decodePngRgba(fs.readFileSync('artifacts/FOUNDATION-SMOKE/implementation.png'));
+ const good=decodePngRgba(fs.readFileSync('tests/fixtures/button.png'));
  if(!evaluateFoundationToggleInk(good,bounds).valid)process.exit(11);`;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
     cwd: root,

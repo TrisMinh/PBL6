@@ -14,7 +14,6 @@ import { bookingAssets as a } from './bookingAssets';
 import { type BookingState } from './bookingModel';
 import { TripHeading } from './BookingShared';
 import { LocalQr } from './LocalQr';
-import { tripDisplayCode } from '../search/searchModel';
 import type { Trip } from '../../domain/types';
 import type { Refund } from '../../domain/types';
 import { useAppDependencies } from '../../app/providers/AppProviders';

@@ -110,15 +110,21 @@ export function useDriverManifest(
     };
   }, [reload]);
   useEffect(() => {
+    let inFlight = false;
+    let disposed = false;
     const probe = async (): Promise<void> => {
+      if (inFlight || disposed || AppState.currentState === 'background') return;
+      const request = generation.current;
       if (!session) {
         setData(null);
         latest.current = null;
         setState('forbidden');
         return;
       }
+      inFlight = true;
       try {
         const loaded = await repo.load(tripId, session);
+        if (disposed || request !== generation.current) return;
         if (!loaded.ok) {
           if (['unauthorized', 'forbidden', 'notFound'].includes(loaded.code)) {
             generation.current += 1;
@@ -129,12 +135,20 @@ export function useDriverManifest(
           return;
         }
         if (latest.current && loaded.value.version !== latest.current.version) setState('stale');
-        else if (latest.current && loaded.value.trip.stage !== latest.current.trip.stage) {
+        else if (
+          latest.current &&
+          (loaded.value.trip.stage !== latest.current.trip.stage ||
+            (!review &&
+              JSON.stringify(loaded.value.passengers) !==
+                JSON.stringify(latest.current.passengers)))
+        ) {
           latest.current = loaded.value;
           setData(loaded.value);
         }
       } catch {
         /* Foreground reload/retry surfaces storage errors. */
+      } finally {
+        inFlight = false;
       }
     };
     const timer = setInterval(() => {
@@ -150,6 +164,7 @@ export function useDriverManifest(
       }
     });
     return () => {
+      disposed = true;
       clearInterval(timer);
       foreground.remove();
       net.remove();

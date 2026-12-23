@@ -12,7 +12,7 @@ Chạy các lệnh sau từ thư mục gốc PBL6 trên Windows. Script dùng d�
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev-docker.ps1
 Set-Location src/apps/mobile
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
-node.exe node_modules/expo/bin/cli start --go --localhost --port 8083 --android
+node.exe --dns-result-order=ipv4first node_modules/expo/bin/cli start --go --localhost --port 8083 --android
 ```
 
 Trong `.env.local`, đặt `EXPO_PUBLIC_API_MODE=production` và `EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:5080/api/v1`. Android Emulator dùng `10.0.2.2` để truy cập máy Windows. Web dùng cùng Gateway qua `http://localhost:5080`. Đăng nhập bằng [tài khoản demo của web](../../../README.md). Dữ liệu vé mô phỏng cũ chỉ có trong chế độ mock.
@@ -30,7 +30,13 @@ npm run dev:mobile
 
 Mặc định ứng dụng gọi API. Dữ liệu mô phỏng chỉ bật khi chạy bản phát triển với `EXPO_PUBLIC_API_MODE=mock`. Expo Go giới hạn quyền truy cập thư viện ảnh trên Android. Lệnh `npm run build:mobile` ở gốc repo kiểm tra TypeScript và xuất bundle vào `src/apps/mobile/dist`. Để tạo APK, dùng quy trình native bên dưới.
 
-Các lệnh pnpm và cấu hình `.env` trong tài liệu này dùng thư mục `src/apps/mobile`. Nhánh nguồn chưa có thư mục `scripts/` cho các tiện ích kiểm thử native và đồng bộ nhận diện thương hiệu. Nếu thiếu `scripts/sync-android-branding.mjs`, bỏ qua bước `pnpm android:branding` và dùng icon từ `app.config.ts`.
+Các lệnh pnpm và cấu hình `.env` trong tài liệu này dùng thư mục `src/apps/mobile`. Các công cụ kiểm thử Android nằm trong `scripts/`. Nếu thiếu `scripts/sync-android-branding.mjs`, bỏ qua bước `pnpm android:branding` và dùng icon từ `app.config.ts`.
+
+### Kiểm tra Mobile
+
+- `corepack pnpm test --runInBand` chạy Jest. Dữ liệu bố cục đăng nhập trong `tests/fixtures/login.xml` lấy từ Android Emulator ở 420 dpi và chỉ giữ mã phần tử, lớp cùng tọa độ. Các ảnh nút bấm trong thư mục này là mẫu tổng hợp để kiểm tra bộ phát hiện che khuất và cắt chữ.
+- `corepack pnpm test:gateway` dùng Node 24 và Gateway cục bộ trên cổng 5080. Đặt biến môi trường `PBL6_DEMO_PASSWORD` bằng mật khẩu tài khoản demo của bộ dữ liệu vận hành. Lệnh mở và đóng phiên khách hàng, tài xế, kiểm tra dữ liệu chuyến, vé và danh sách hành khách. Lệnh không đặt vé, thanh toán hay xác nhận khách lên xe.
+- `corepack pnpm test:native:archive` kiểm tra riêng ảnh, cây giao diện và nhật ký Maestro thật đã lưu trong `artifacts/`. Các tệp này nằm ngoài Git. Lệnh báo lỗi nếu thiếu bằng chứng.
 
 ## 1. Chạy nhanh khi máy đã cài đủ và app đã có trên emulator
 

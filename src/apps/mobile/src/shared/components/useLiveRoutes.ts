@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import type { TravelRepository } from '../../repositories/contracts/TravelRepository';
 
-export function useLiveRoutes(repository: TravelRepository, origin: string, destinationPicker: boolean) {
+export function useLiveRoutes(repository: TravelRepository, origin: string, destinationPicker: boolean): {
+  routes: Array<{ origin: string; destination: string; tripCount: number }>;
+  places: string[] | undefined;
+  error: string | null;
+} {
   const focused = useIsFocused();
   const [routes, setRoutes] = useState<Array<{ origin: string; destination: string; tripCount: number }>>([]);
   const [error, setError] = useState<string | null>(null);

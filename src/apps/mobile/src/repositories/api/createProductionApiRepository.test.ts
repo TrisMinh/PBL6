@@ -27,7 +27,7 @@ test('requests trip details in batches of at most 100 IDs', async () => {
   expect(request.mock.calls[1][0]).toBe(base + '/trips/details?ids=100');
 });
 
-const response = (data: unknown) => ({ ok: true, json: async () => data });
+const response = (data: unknown): {ok:boolean;json:()=>Promise<unknown>} => ({ ok: true, json: async () => data });
 const user = { id: 'customer', fullName: 'Minh An', phone: '+84901234567', email: 'an@example.test', rowVersion: 8 };
 const preferences = { avatar: 'data:image/webp;base64,YQ==', province: 'Huế', reminder: true, journey: true, offers: false };
 

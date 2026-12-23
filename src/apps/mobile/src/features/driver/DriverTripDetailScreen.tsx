@@ -54,11 +54,13 @@ function Action({
   );
 }
 export function DriverTripDetailScreen({
+  driverName = "đang đăng nhập",
   tripId,
   onClose,
   onNavigate,
   review,
 }: {
+  driverName?: string;
   tripId: string;
   onClose: (completed: boolean) => void;
   onNavigate: (tab: DriverDetailTab) => void;
@@ -358,7 +360,7 @@ export function DriverTripDetailScreen({
         mode={sheet}
         stage={intent.current?.stage ?? trip?.stage ?? review?.stage ?? 'scheduled'}
         node={reviewAction}
-        driverName="Hoàng Nam"
+        driverName={driverName}
         enabled={detail.enabled}
         onConfirm={() => void confirmAction()}
         onClose={() => {
