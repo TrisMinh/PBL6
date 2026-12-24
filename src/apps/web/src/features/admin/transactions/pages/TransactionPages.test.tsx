@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AdminRepository } from "@/features/admin/repositories/adminRepository";
@@ -178,6 +178,24 @@ describe("admin transaction pages", () => {
     expect(
       screen.queryByText(booking.id, { exact: true }),
     ).not.toBeInTheDocument();
+  });
+
+  it("preserves search and page when returning from booking details", async () => {
+    const user = userEvent.setup();
+    const url = "/admin/bookings?query=demo&page=2";
+    renderPage(
+      <Routes>
+        <Route path="/admin/bookings" element={<BookingListPage />} />
+        <Route
+          path="/admin/bookings/:id"
+          element={<BookingDetailPage bookingId="booking-1" />}
+        />
+      </Routes>,
+      url,
+    );
+    await user.click(await screen.findByRole("link", { name: "BK-DEMO-001" }));
+    await user.click(await screen.findByText("Quay lại danh sách"));
+    expect(screen.getByLabelText("Current URL")).toHaveTextContent(url);
   });
 
   it("uses the booking code in the detail heading", async () => {

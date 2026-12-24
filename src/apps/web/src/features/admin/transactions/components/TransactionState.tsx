@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router";
 import { BrandLoading } from "@/shared/ui/BrandLogo/BrandLoading";
 
+import { useTransactionListUrl } from "../useTransactionListUrl";
 import type { TransactionResource } from "../transactionConfig";
 
 export type TransactionStateKind =
@@ -54,6 +55,7 @@ export function TransactionState({
   onRetry?: () => void;
   onClear?: () => void;
 }): ReactElement {
+  const listUrl = useTransactionListUrl(resource);
   const copy = STATE_COPY[state];
   if (state === "loading") return <BrandLoading compact title={copy.title} />;
   return (
@@ -71,13 +73,11 @@ export function TransactionState({
         </button>
       )}
       {state === "forbidden" && (
-        <Link to={detail ? `/admin/${resource}` : "/admin/organizations"}>
+        <Link to={detail ? listUrl : "/admin/organizations"}>
           {detail ? "Về danh sách" : "Về Tổ chức"}
         </Link>
       )}
-      {state === "not-found" && (
-        <Link to={`/admin/${resource}`}>Quay lại danh sách</Link>
-      )}
+      {state === "not-found" && <Link to={listUrl}>Quay lại danh sách</Link>}
     </div>
   );
 }

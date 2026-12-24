@@ -9,6 +9,7 @@ import type {
 } from "@/features/admin/types/admin";
 import { TransactionIntro } from "../components/TransactionIntro";
 import { TransactionHistory } from "../components/TransactionHistory";
+import { useTransactionListUrl } from "../useTransactionListUrl";
 import type { TransactionResource } from "../transactionConfig";
 import { TransactionState } from "../components/TransactionState";
 import "./TransactionPages.css";
@@ -30,6 +31,7 @@ export function TransactionDetail({
   };
   children: ReactNode;
 }): ReactElement {
+  const listUrl = useTransactionListUrl(resource);
   const item = result.data;
   const state = result.isPending
     ? "loading"
@@ -71,7 +73,7 @@ export function TransactionDetail({
         </section>
       ) : (
         <div className="transaction-page__detail-body">
-          <Link className="transaction-page__back" to={`/admin/${resource}`}>
+          <Link className="transaction-page__back" to={listUrl}>
             <img src={backIcon} alt="" width={18} height={18} />
             Quay lại danh sách
           </Link>
