@@ -368,14 +368,18 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
   );
   const [draft, setDraft] = useState<CustomerPreferences>(saved);
   const [feedback, setFeedback] = useState<"saved" | "error" | null>(null);
+  const saveLock = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
     if (isMockApi) return;
     let active = true;
     apiJson("/api/v1/users/me/preferences", serverPreferencesSchema)
       .then((value) => {
         if (active) {
-          setSaved(value);
-          setDraft(value);
+          // Keep profile fields out of the draft so a later save preserves fresh profile data.
+          const settings = preferencesSchema.parse(value);
+          setSaved(settings);
+          setDraft(settings);
         }
       })
       .catch(() => {
@@ -391,6 +395,10 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
 
   async function save(event: FormEvent): Promise<void> {
     event.preventDefault();
+    if (saveLock.current || !dirty) return;
+    saveLock.current = true;
+    setIsSaving(true);
+    setFeedback(null);
     try {
       if (isMockApi) {
         if (!saveCustomerData(userId, "settings", draft))
@@ -405,12 +413,14 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
           body: { ...preferences, ...draft },
         });
       }
+      setSaved(draft);
+      setFeedback("saved");
     } catch {
       setFeedback("error");
-      return;
+    } finally {
+      saveLock.current = false;
+      setIsSaving(false);
     }
-    setSaved(draft);
-    setFeedback("saved");
   }
 
   return (
@@ -439,6 +449,7 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
                 type="checkbox"
                 aria-label={title}
                 checked={draft[key]}
+                disabled={isSaving}
                 onChange={(event) => {
                   const checked = event.currentTarget.checked;
                   setDraft((previous) => ({ ...previous, [key]: checked }));
@@ -451,6 +462,7 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
             <Button
               type="button"
               variant="secondary"
+              disabled={isSaving}
               onClick={() => {
                 setDraft(defaultPreferences);
                 setFeedback(null);
@@ -458,8 +470,12 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
             >
               Đặt về mặc định
             </Button>
-            <Button type="submit" disabled={!dirty}>
-              Lưu tùy chọn
+            <Button
+              type="submit"
+              disabled={!dirty || isSaving}
+              aria-busy={isSaving}
+            >
+              {isSaving ? "Đang lưu..." : "Lưu tùy chọn"}
             </Button>
           </div>
           {feedback === "saved" && (
@@ -471,7 +487,7 @@ function AccountSettings({ userId }: { userId: string }): ReactElement {
           {feedback === "error" && (
             <Toast
               tone="error"
-              message="Chưa lưu được tùy chọn. Hãy kiểm tra quyền lưu trữ rồi thử lại."
+              message="Chưa lưu được tùy chọn. Vui lòng thử lại."
               onClose={() => setFeedback(null)}
             />
           )}
