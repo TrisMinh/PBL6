@@ -1,3 +1,5 @@
+import { buildVehicleSeats } from "./vehicles/buildVehicleSeats";
+import { vehicleTypes } from "./liveOriginalApi";
 import { stateLabel } from "@/shared/api/livePresentation";
 /** Resource forms shared by the operator workspace. Trip creation uses its dedicated workflow. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -327,7 +329,7 @@ export function LiveVehicleEditor(): ReactElement {
   const existing = all.data?.find((r) => id(r) === vehicleId);
   const [form, setForm] = useState({
     plateNumber: "",
-    type: "SEAT",
+    type: vehicleTypes[0]!,
     amenities: "",
   });
   const [loadedId, setLoadedId] = useState("");
@@ -360,6 +362,7 @@ export function LiveVehicleEditor(): ReactElement {
               .map((s) => s.trim())
               .filter(Boolean),
             expectedVersion: vehicleId ? editVersion : 0,
+            ...(!vehicleId && { seats: buildVehicleSeats(vehicleTypes.indexOf(form.type)) }),
           },
           ...(vehicleId ? {} : { idempotent: true }),
         },

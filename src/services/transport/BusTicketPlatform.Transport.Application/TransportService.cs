@@ -105,20 +105,63 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
         return Result<IReadOnlyList<BusDto>>.Success(buses.Select(Map).ToArray());
     }
 
-    public async Task<Result<BusDto>> CreateBusAsync(Actor actor, BusInput input, CancellationToken cancellationToken)
+    // Some templates allow a configurable last row on each deck.
+    private static bool ValidCapacity(string type, int count) => type switch
+    {
+        "SLEEPER_40" => count == 40,
+        "SLEEPER_36" => count is 36 or 38 or 40,
+        "SLEEPER_34" => count is 32 or 34,
+        "SLEEPER_30" => count is 30 or 32 or 34,
+        "SLEEPER_24" or "CABIN_24" or "ROOM_24" => count == 24,
+        "LIMOUSINE_SLEEPER_22" or "CABIN_22" => count == 22,
+        "ROOM_21" => count == 21,
+        "CABIN_21_22" => count is 21 or 22,
+        "VIP_29" => count is 28 or 29,
+        "LIMOUSINE_11" => count is >= 10 and <= 12,
+        "LIMOUSINE_10" => count == 10,
+        "LIMOUSINE_24" => count is >= 23 and <= 25,
+        _ => count > 0 // Legacy and custom layouts have no fixed capacity.
+    };
+
+    private static bool ValidLayout(string type, IReadOnlyList<SeatInput>? seats)
+    {
+        if (seats is null || !ValidCapacity(type, seats.Count)) return false;
+        var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var positions = new HashSet<(int, int, int)>();
+        return seats.All(s => s is not null && !string.IsNullOrWhiteSpace(s.Code)
+            && s.Code.Length <= 20 && s.Code == s.Code.Trim() && codes.Add(s.Code)
+            && s.Deck is 1 or 2 && s.Row > 0 && s.Column > 0
+            && positions.Add((s.Deck, s.Row, s.Column))
+            && s.Type is "STANDARD" or "VIP" or "SLEEPER");
+    }
+
+    private static bool HasCompleteLayout(BusRecord bus) =>
+        bus.SeatCount == bus.Seats.Count && ValidCapacity(bus.Type, bus.SeatCount);
+
+    private SeatRecord[] BuildSeats(Guid busId, IReadOnlyList<SeatInput> seats) =>
+        seats.Select(s => new SeatRecord(ids.NewUuidV7(), busId, s.Code, s.Deck,
+            s.Row, s.Column, s.Type, s.Enabled)).ToArray();
+
+    public async Task<Result<BusDto>> CreateBusAsync(Actor actor, CreateBusInput input, CancellationToken cancellationToken)
     {
         if (!TryTenant(actor, FleetRoles, out var orgId, out var error))
         {
             return Fail<BusDto>(error);
         }
 
-        if (input.PlateNumber.Length is < 5 or > 20)
+        if (input.PlateNumber?.Trim().Length is null or < 5 or > 20)
         {
             return Fail<BusDto>(PlatformErrors.Validation("Plate number is invalid.", "plateNumber"));
         }
 
+        if (string.IsNullOrWhiteSpace(input.Type) || input.Type != input.Type.Trim()
+            || input.Type.Length is < 2 or > 80 || input.Amenities is null || input.ExpectedVersion != 0)
+            return Fail<BusDto>(PlatformErrors.Validation("Invalid bus details."));
+        if (!ValidLayout(input.Type, input.Seats))
+            return Fail<BusDto>(PlatformErrors.Validation("Invalid seat layout for this bus.", "seats"));
+
         var busId = ids.NewUuidV7();
-        var seat = new SeatRecord(ids.NewUuidV7(), busId, "1A", 1, 1, 1, "STANDARD", true);
+        var seats = BuildSeats(busId, input.Seats);
         var bus = new BusRecord(
             busId,
             orgId,
@@ -127,10 +170,10 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             input.PlateNumber.Trim(),
             input.Type,
             input.Amenities,
-            1,
+            seats.Length,
             "ACTIVE",
             0,
-            [seat]);
+            seats);
         try
         {
             await store.InsertBusAsync(bus, bus.Seats, cancellationToken);
@@ -160,6 +203,9 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
         {
             return Fail<BusDto>(PlatformErrors.VersionConflict());
         }
+
+        if (input.Type != bus.Type && !ValidCapacity(input.Type, bus.SeatCount))
+            return Fail<BusDto>(PlatformErrors.Validation("Incompatible bus capacity.", "type"));
 
         var updated = bus with
         {
@@ -221,15 +267,9 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             return Fail<BusDto>(PlatformErrors.Validation("Seat layout cannot change while the bus has active trips."));
         }
 
-        var records = seats.Select(seat => new SeatRecord(
-            ids.NewUuidV7(),
-            busId,
-            seat.Code,
-            seat.Deck,
-            seat.Row,
-            seat.Column,
-            seat.Type,
-            seat.Enabled)).ToArray();
+        if (!ValidLayout(bus.Type, seats))
+            return Fail<BusDto>(PlatformErrors.Validation("Invalid seat layout for this bus.", "seats"));
+        var records = BuildSeats(busId, seats);
         await store.ReplaceSeatsAsync(busId, records, records.Length, bus.RowVersion + 1, cancellationToken);
         var updated = await store.GetBusAsync(orgId, busId, cancellationToken);
         return Result<BusDto>.Success(Map(updated!));
@@ -693,7 +733,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             || bus is null
             || driver is null
             || route.Status != "ACTIVE"
-            || bus.Status != "ACTIVE"
+            || bus.Status != "ACTIVE" || !HasCompleteLayout(bus)
             || driver.Status != "ACTIVE"
             || driver.LicenseExpiresOn < tripServiceDate)
         {
@@ -774,7 +814,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             || bus is null
             || driver is null
             || route.Status != "ACTIVE"
-            || bus.Status != "ACTIVE"
+            || bus.Status != "ACTIVE" || !HasCompleteLayout(bus)
             || driver.Status != "ACTIVE"
             || driver.LicenseExpiresOn < tripServiceDate)
         {
@@ -837,7 +877,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
         var bus = await store.GetBusAsync(orgId, trip.BusId, cancellationToken);
         var route = await store.GetRouteAsync(orgId, trip.RouteId, cancellationToken);
         var driver = trip.DriverId is { } driverId ? await store.GetDriverAsync(orgId, driverId, cancellationToken) : null;
-        if (route is null || route.Status != "ACTIVE" || bus is null || bus.Status != "ACTIVE"
+        if (route is null || route.Status != "ACTIVE" || bus is null || bus.Status != "ACTIVE" || !HasCompleteLayout(bus)
             || !bus.Seats.Any(seat => seat.Active) || driver is null || driver.Status != "ACTIVE"
             || driver.LicenseExpiresOn < DateOnly.FromDateTime(trip.ArrivalAt.UtcDateTime))
             return Fail<OperationAccepted>(PlatformErrors.Validation("Tuyến, xe hoặc tài xế không còn đủ điều kiện phát hành."));

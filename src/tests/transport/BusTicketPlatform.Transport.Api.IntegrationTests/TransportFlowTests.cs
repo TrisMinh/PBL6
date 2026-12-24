@@ -156,6 +156,7 @@ public sealed class TransportFlowTests
         var opToken = TestJwt.Mint(operatorUser, [Roles.OperatorAdmin, Roles.OperatorScheduler], orgId);
         var bus = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/buses", new
         {
+            seats = new[] { new SeatInput("1A", 1, 1, 1, "STANDARD", true) },
             plateNumber = "43B-12345",
             type = "STANDARD",
             amenities = new[] { "AC" },
@@ -175,7 +176,7 @@ public sealed class TransportFlowTests
         {
             userId = driverUser,
             licenseNumber = "LIC-" + Guid.CreateVersion7().ToString("N")[..8],
-            licenseExpiresOn = "2030-01-01",
+            licenseExpiresOn = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(1)),
             expectedVersion = 0
         }, opToken, Idempotency());
         Assert.True(driver.Response.StatusCode == HttpStatusCode.Created, driver.Body.ToString());
@@ -192,7 +193,7 @@ public sealed class TransportFlowTests
         Assert.True(route.Response.StatusCode == HttpStatusCode.Created, route.Body.ToString());
         var routeId = route.Body.GetProperty("id").GetGuid();
 
-        var departure = new DateTimeOffset(2026, 12, 15, 8, 0, 0, TimeSpan.FromHours(7));
+        var departure = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).AddDays(7);
         var trip = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/trips", new
         {
             routeId,
@@ -214,7 +215,7 @@ public sealed class TransportFlowTests
         var ready = await SendAsync(client, HttpMethod.Post, $"/internal/trips/{tripId}/inventory-ready", new { });
         Assert.Equal(HttpStatusCode.Accepted, ready.Response.StatusCode);
 
-        const string searchPath = "/api/v1/trips?origin=Da%20Nang&destination=Hue&departureDate=2026-12-15&passengerCount=1";
+        var searchPath = $"/api/v1/trips?origin=Da%20Nang&destination=Hue&departureDate={departure:yyyy-MM-dd}&passengerCount=1";
         var search = await client.GetAsync(searchPath);
         var searchBody = await search.Content.ReadAsStringAsync();
         Assert.True(search.StatusCode == HttpStatusCode.OK, searchBody);
@@ -728,6 +729,44 @@ public sealed class TransportFlowTests
     }
 
     [Fact]
+    public async Task Bus_creation_and_replacement_validate_complete_layout_before_writes()
+    {
+        var client = _fixture.CreateClient();
+        var fixture = await CreateResourcesAsync(client);
+        const string path = "/api/v1/operator/buses";
+        var plate = "QA" + Guid.NewGuid().ToString("N")[..8];
+        var seats = Enumerable.Range(0, 40).Select(n =>
+            new SeatInput($"G{n}", n / 20 + 1, n % 20 + 1, 1, "SLEEPER", true)).ToArray();
+        object Input(SeatInput[]? layout) => new
+        {
+            plateNumber = plate, type = "SLEEPER_40", amenities = Array.Empty<string>(),
+            expectedVersion = 0, seats = layout
+        };
+        SeatInput[] WithFirst(SeatInput first) => [first, .. seats.Skip(1)];
+        SeatInput[]?[] invalid = [null, [], seats[..39],
+            WithFirst(seats[0] with { Type = "SLEEPER_40" }),
+            WithFirst(seats[0] with { Code = seats[1].Code }),
+            WithFirst(seats[0] with { Row = seats[1].Row })];
+        foreach (var layout in invalid)
+        {
+            var rejected = await SendAsync(client, HttpMethod.Post, path, Input(layout), fixture.OperatorToken, Idempotency());
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.Response.StatusCode);
+        }
+
+        var key = Idempotency();
+        var created = await SendAsync(client, HttpMethod.Post, path, Input(seats), fixture.OperatorToken, key);
+        Assert.Equal(HttpStatusCode.Created, created.Response.StatusCode);
+        var id = created.Body.GetProperty("id").GetGuid();
+        var replay = await SendAsync(client, HttpMethod.Post, path, Input(seats), fixture.OperatorToken, key);
+        Assert.Equal(id, replay.Body.GetProperty("id").GetGuid());
+        var failed = await SendAsync(client, HttpMethod.Put, $"{path}/{id}/seats", seats[..39], fixture.OperatorToken, Idempotency());
+        Assert.Equal(HttpStatusCode.BadRequest, failed.Response.StatusCode);
+        var listed = await SendAsync(client, HttpMethod.Get, path, bearer: fixture.OperatorToken);
+        var bus = Assert.Single(listed.Body.EnumerateArray(), b => b.GetProperty("plateNumber").GetString() == plate);
+        Assert.Equal(40, bus.GetProperty("seats").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Duplicate_bus_plate_returns_conflict_instead_of_server_error()
     {
         var client = _fixture.CreateClient();
@@ -738,6 +777,7 @@ public sealed class TransportFlowTests
 
         var duplicate = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/buses", new
         {
+            seats = new[] { new SeatInput("1A", 1, 1, 1, "STANDARD", true) },
             plateNumber = plate,
             type = "STANDARD",
             amenities = Array.Empty<string>(),
@@ -770,6 +810,7 @@ public sealed class TransportFlowTests
         {
             var response = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/buses", new
             {
+                seats = new[] { new SeatInput("1A", 1, 1, 1, "STANDARD", true) },
                 plateNumber = prefix + Guid.NewGuid().ToString("N")[..7].ToUpperInvariant(),
                 type = "STANDARD",
                 amenities = new[] { "AC" },
