@@ -238,7 +238,7 @@ public static class TransportEndpoints
         return actor is null ? NeedUser(context.CorrelationId()) : (await service.ListBusesAsync(actor, context.RequestAborted)).ToHttp(context.CorrelationId());
     }
 
-    private static async Task<IResult> CreateBusAsync(HttpContext context, TransportService service, IIdempotencyStore store, BusInput body)
+    private static async Task<IResult> CreateBusAsync(HttpContext context, TransportService service, IIdempotencyStore store, CreateBusInput body)
     {
         var actor = ActorOf(context);
         if (actor is null)

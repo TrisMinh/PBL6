@@ -747,7 +747,7 @@ paths:
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
       requestBody:
         required: true
-        content: {application/json: {schema: {$ref: '#/components/schemas/BusInput'}}}
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateBusInput'}}}
       responses:
         '201': {description: Bus, content: {application/json: {schema: {$ref: '#/components/schemas/Bus'}}}}
         default: {$ref: '#/components/responses/Error'}
@@ -1967,6 +1967,13 @@ components:
         column: {type: integer, minimum: 1}
         type: {type: string, enum: [STANDARD, VIP, SLEEPER]}
         enabled: {type: boolean}
+    CreateBusInput:
+      allOf:
+        - {$ref: '#/components/schemas/BusInput'}
+        - type: object
+          required: [seats]
+          properties:
+            seats: {type: array, minItems: 1, items: {$ref: '#/components/schemas/SeatInput'}}
     BusInput:
       type: object
       required: [plateNumber, type, amenities, expectedVersion]

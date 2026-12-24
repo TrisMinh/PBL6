@@ -1,3 +1,5 @@
+import { ApiError } from "@/shared/api/error";
+import { buildVehicleSeats } from "./buildVehicleSeats";
 import {
   rows,
   metadata,
@@ -65,20 +67,7 @@ async function replace(id: string, extra: Row): Promise<OperatorVehicle> {
   const current = await bus(id);
   const meta = { ...(await metadata("buses"))[id], ...extra };
   const type = meta.type ?? typeIndex(current.type);
-  const codes = vehicleSeatCodes(
-    type,
-    meta.rearSeats,
-    meta.cabinCapacity,
-    meta.lowerRooms,
-  );
-  const seats = codes.map((code, i) => ({
-    code,
-    deck: code.startsWith("T") ? 2 : 1,
-    row: Math.floor(i / 3) + 1,
-    column: (i % 3) + 1,
-    type: vehicleTypes[type],
-    enabled: !meta.disabledSeats?.includes(code),
-  }));
+  const seats = buildVehicleSeats(type, meta, current.seats);
   const saved = await request(`${endpoint}/${id}/seats`, "PUT", seats);
   await saveMetadata("buses", id, meta);
   return adapt(saved, meta);
@@ -87,13 +76,26 @@ export async function createOperatorVehicle(
   input: VehicleInput,
 ): Promise<OperatorVehicle> {
   const value = vehicleInputSchema.parse(input);
-  const created = await request(endpoint, "POST", {
-    plateNumber: value.plate,
-    type: vehicleTypes[value.type],
-    amenities: [],
-    expectedVersion: 0,
-  });
-  return replace(created.id, { type: value.type, disabledSeats: [] });
+  try {
+    const created = await request(endpoint, "POST", {
+      plateNumber: value.plate,
+      type: vehicleTypes[value.type],
+      amenities: [],
+      expectedVersion: 0,
+      seats: buildVehicleSeats(value.type),
+    });
+    return adapt(created, {});
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.code === "RESOURCE_CONFLICT")
+        throw new Error("Biển số xe đã tồn tại.", { cause: error });
+      if (error.status === 400)
+        throw new Error("Kiểm tra biển số, loại xe và sơ đồ ghế.", {
+          cause: error,
+        });
+    }
+    throw error;
+  }
 }
 export async function setVehicleSeatPermission(
   id: string,

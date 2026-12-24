@@ -14,6 +14,7 @@ public sealed record OrganizationDto(Guid Id, string Code, string Name, string? 
 public sealed record OrganizationInput(string? Code, string Name, string ContactEmail, string ContactPhone, bool? AllowPayLater, long ExpectedVersion);
 public sealed record SeatPermissionInput(bool Enabled, long ExpectedVersion);
 public sealed record SeatInput(string Code, int Deck, int Row, int Column, string Type, bool Enabled);
+public sealed record CreateBusInput(string PlateNumber, string Type, IReadOnlyList<string> Amenities, long ExpectedVersion, IReadOnlyList<SeatInput> Seats);
 public sealed record BusInput(string PlateNumber, string Type, IReadOnlyList<string> Amenities, long ExpectedVersion);
 public sealed record BusDto(Guid Id, string PlateNumber, string Type, IReadOnlyList<string> Amenities, long ExpectedVersion, string Status, int SeatTemplateVersion, IReadOnlyList<SeatInput> Seats);
 public sealed record DriverInput(Guid UserId, string LicenseNumber, DateOnly LicenseExpiresOn, long ExpectedVersion);
