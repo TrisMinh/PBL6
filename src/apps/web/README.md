@@ -62,5 +62,3 @@ pnpm exec playwright test tests/e2e/figma-fidelity.spec.ts tests/e2e/customer-bo
 ## Thiết kế và tài liệu
 
 [Travel v3](https://www.figma.com/design/OCkWSOZQ8Pq8AejXccajpO/Travel-v3): Customer Desktop `7:5`, Operator Desktop `7:7`, Admin Desktop `7:11`. Dùng assets local, shared UI/tokens và các state đã mapping.
-
-Báo cáo trước triển khai: `docs/implementation/2026-11-15-fe-detailed-audit.md` tại repository root. Kết quả kiểm thử sau triển khai được lưu riêng, không dùng kết quả lịch sử để tuyên bố nghiệm thu.

@@ -4,7 +4,7 @@ Phạm vi là mã kiểm thử .NET trong [src/tests](../../../src/tests) của 
 
 ## Kết quả chạy ngày 19/11
 
-Build thành công và đã chạy cả 11 suite bằng .NET SDK 10.0.401. Các suite tích hợp có dùng Testcontainers cho PostgreSQL và RabbitMQ. Tổng cộng **158 ca đã chạy, 155 đạt, 3 lỗi, 0 bỏ qua**. Lệnh `dotnet test` trả mã thoát 1. Các tệp `.trx` trong `TestResults/service-audit-20261119/` là bằng chứng local và được Git bỏ qua.
+Build thành công và đã chạy cả 11 suite bằng .NET SDK 10.0.401. Các suite tích hợp có dùng Testcontainers cho PostgreSQL và RabbitMQ. Tổng cộng **158 ca đã chạy, 155 đạt, 3 lỗi, 0 bỏ qua**. Lệnh `dotnet test` trả mã thoát 1. Xem [bảng kết quả kiểm thử](../../../outputs/service-audit-20261119/PBL6_Ket_qua_kiem_thu_2026-11-19.xlsx).
 
 Bản lưu của lượt chạy là [báo cáo Excel ngày 19/11/2026](../../../outputs/service-audit-20261119/PBL6_Ket_qua_kiem_thu_2026-11-19.xlsx). Workbook ghi lại kết quả của từng ca và tên tệp TRX tương ứng.
 
@@ -93,7 +93,7 @@ Số request và assertion là số đếm từ collection. Lượt .NET ngày 1
 
 ## Khoảng trống trong bộ kiểm thử ngày 19/11
 
-- `PAY-REC-01` và `BI-DRILL-01` có tiêu chí nghiệm thu trong [backlog](../../task-tracking/03-product-backlog.md). Chưa có lượt kiểm thử cơ chế tự tra cứu SePay sau khi mất IPN hoặc drill-through trong Power BI nhúng.
+- `PAY-REC-01` và `BI-DRILL-01` — Chưa có lượt kiểm thử cơ chế tự tra cứu SePay sau khi mất IPN hoặc drill-through trong Power BI nhúng.
 - Các ca `RevenueReportTests` kiểm chứng API và view dữ liệu BI. Kết quả kiểm thử thao tác trên Power BI Service và tải 500.000 dòng cần bằng chứng riêng.
 - Hai ca Notification bao phủ readiness và luồng đọc thông báo cơ bản. Kiểm thử retry gửi email và lỗi SMTP chưa có ca độc lập trong suite Notification.
 - Bộ kiểm thử này bao phủ backend .NET. [Checklist Admin 18/11](../../../outputs/admin-functional-checklist-20261118.md) và [Playwright](../../../src/apps/web/tests/e2e) là nguồn riêng cho hành vi web.

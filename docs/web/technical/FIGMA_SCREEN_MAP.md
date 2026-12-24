@@ -60,7 +60,6 @@ Task9 đối chiếu lại official get_design_context28:30 và inline screensho
 
 ## Admin canonical
 
-Plan07 Task8 đang thay thế các ghi chú “shared template” của Organization/Staff bên dưới bằng [ledger31case](../quality/TASK8_ADMIN_FIDELITY_LEDGER.md). Mỗi exact node có fixture/URL/ảnh Figma/BEFORE/final riêng; mọi verdict hiện pending Supervisor. Không dùng một ảnh đại diện làm chứng cứ cho nhiều hồ sơ/modal.
 
 | Node/family | Frame | Route/component | Trạng thái | Bằng chứng viewport |
 |---|---|---|---|---|

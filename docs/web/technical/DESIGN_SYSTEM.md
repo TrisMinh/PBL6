@@ -210,6 +210,6 @@ Booking/payment/refund dùng cùng admin shell, surface token, semantic table v�
 
 Admin dùng official BrandLogo wrapper126×48/image110×40, topnav88px và content1152px. Semantic roles `--color-admin-*`, `--gradient-admin-banner` và `--shadow-admin-panel` sở hữu surface/control/border/stripe/badge/label/banner/overlay; không thay accepted Customer/Auth/Cancellation tokens. Organization form720×426 và membership form720×469 dùng fields48px, label12px/18px, heading20px/30px; layout một cột ở360px, giữ scroll/focus trap/Escape/return. Pointer focus ở container không vẽ persistent ring; keyboard control giữ semantic outline.
 
-23 asset local đã hash-match exact Figma responses; provenance/hash/intrinsic geometry tại [asset verification](../quality/evidence/task-8/asset-verification.json), callsite/rendered geometry và từng case tại [Task8 ledger](../quality/TASK8_ADMIN_FIDELITY_LEDGER.md). Native select giữ semantics và keyboard nhưng dùng exact local chevron khi modal Figma có icon.
+Native select giữ semantics và keyboard nhưng dùng exact local chevron khi modal Figma có icon.
 
 Admin account trigger giữ124×44 ởdesktop và44×44 icon-only ởmobile; Radix account dialog dùng primitives/tokens/focus trap/Escape/return hiện có. Đây là state consistency không có standalone Figma frame.

@@ -20,13 +20,11 @@ Tài liệu này là cầu nối từ SRS/System Design/Detailed Design sang cod
 3. [Configuration baseline](./03-configuration-baseline.md)
 4. [MVP traceability: requirement → code boundary](./04-mvp-traceability.md)
 5. [Development prerequisites](./05-development-prerequisites.md)
-6. [Báo cáo sẵn sàng triển khai code](./06-document-readiness-report.md)
-7. [Nhật ký thay đổi implementation baseline](./07-baseline-change-log.md)
-8. [UI screen map và trạng thái bắt buộc](../detailed-design/03-07-ui-ux-design/README.md)
-9. [API contract](../contracts/openapi/README.md)
-10. [Event contract](../contracts/asyncapi/README.md)
-11. [Database migrations](../database/README.md)
-12. [Roadmap, phân công và Kanban Markdown](../task-tracking/README.md)
+6. [Nhật ký thay đổi implementation baseline](./07-baseline-change-log.md)
+7. [UI screen map và trạng thái bắt buộc](../detailed-design/03-07-ui-ux-design/README.md)
+8. [API contract](../contracts/openapi/README.md)
+9. [Event contract](../contracts/asyncapi/README.md)
+10. [Database migrations](../database/README.md)
 
 ## Thứ tự ưu tiên khi có mâu thuẫn
 

@@ -4,7 +4,7 @@ Frontend mặc định gọi API thật. Không tự chuyển sang dữ liệu g
 
 ## Chạy local
 
-Khởi động backend theo `docs/development.md` và các hướng dẫn triển khai của repository. Gateway mặc định dùng `http://localhost:5080`. Cần đủ database, Redis và RabbitMQ; thanh toán cần cấu hình SePay và IPN hoạt động.
+Khởi động backend theo `src/data-backup/README.md` và các hướng dẫn triển khai của repository. Gateway mặc định dùng `http://localhost:5080`. Cần đủ database, Redis và RabbitMQ; thanh toán cần cấu hình SePay và IPN hoạt động.
 
 Trong thư mục `src/apps/web`, sao chép `.env.example` thành `.env`, rồi chạy `pnpm dev` với Node/pnpm theo `package.json`. Có thể dùng `npm run dev` khi dependencies đã được cài.
 

@@ -112,6 +112,6 @@ Plan05 Task9 xác minh toàn bộ admin routes qua browser ở1440×900 và360×
 
 `/admin/organizations/:organizationId?view=members` là biến thể member view cùng resource, có status filter URL-owned. Thêm thành viên dùng `dialog=create-member`; sửa dùng `dialog=edit-member&staffId=...`. Đóng/lưu chỉ xóa keys dialog và staffId, giữ view/filter/param ngoài ownership. Staff list `dialog=create` và detail `dialog=edit` quản lý membership bằng nhà xe/nhân viên cố định khi sửa, role/status/reason; tài khoản PLATFORM_SUPPORT dùng cùng query để quản lý quyền nền tảng, không tạo membership nhà xe.
 
-Mapping exact31node, fixture và từng ảnh1440/360 nằm trong [Task8 ledger](../quality/TASK8_ADMIN_FIDELITY_LEDGER.md). Navbar active luôn theo route: Staff URL giữ Nhân viên kể cả năm Figma backdrop có underline Đơn đặt vé sai ngữ cảnh (ruling Supervisor).
+Navbar active luôn theo route: Staff URL giữ Nhân viên kể cả năm Figma backdrop có underline Đơn đặt vé sai ngữ cảnh (ruling Supervisor).
 
 Admin header account là dialog thuộc shell quản trị, không navigate vào Customer-only account history. Đăng xuất dùng session boundary hiện có, clearadmin Query cache và replace tới `/login`; open state không tạo route/profile mới.

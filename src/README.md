@@ -1,7 +1,7 @@
 # Application source
 
 - `apps/`: Customer Web (`:5173`), Operator Web (`:5174`), Admin Web (`:5175`) and the mobile app use Gateway `:5080`.
-- [Docker setup and local accounts](../docs/development.md)
+- [Docker setup and local accounts](data-backup/README.md)
 - `packages/`: shared UI tokens and Gateway API client.
 - `gateway/`: YARP edge for `/api/v1` and payment webhooks.
 - `services/`: Identity, Transport, Booking, Payment, Notification, Reporting.

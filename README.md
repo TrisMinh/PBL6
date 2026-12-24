@@ -1,6 +1,6 @@
 # PBL6 — Hệ thống đặt vé xe khách trực tuyến
 
-Repository dùng SRS 2.1.0 làm baseline hiện hành để triển khai hệ thống bằng C# ASP.NET Core, React và React Native. Các SRS cũ và file Word được giữ lại như lịch sử/snapshot; không ghi đè để bảo toàn log thay đổi.
+Dự án sử dụng [SRS-PBL6.docx](./docs/SRS-PBL6.docx) làm đặc tả yêu cầu duy nhất cho hệ thống C# ASP.NET Core, React và React Native.
 
 ## Điểm bắt đầu
 
@@ -22,11 +22,9 @@ Máy local chạy bộ dữ liệu vận hành giả lập của 16 nhà xe. Cá
 
 - [Build Docker và nạp dữ liệu sau khi clone](src/data-backup/README.md)
 - [Mục lục tài liệu](./docs/README.md)
-- [SRS 2.1.0 — active baseline](./docs/srs/v2/README.md)
-- [Kết luận sẵn sàng triển khai](./docs/implementation/06-document-readiness-report.md)
+- [Đặc tả yêu cầu phần mềm](./docs/SRS-PBL6.docx)
+- Hướng dẫn triển khai PBL6 ([Word](./docs/05-Huong-dan-trien-khai-PBL6.docx) · [PDF](./docs/05-Huong-dan-trien-khai-PBL6.pdf))
 - [Kế hoạch triển khai MVP](./docs/implementation/02-mvp-delivery-plan.md)
-- [Roadmap, phân công và Kanban Markdown](docs/task-tracking/README.md)
-- [Phát triển và kiểm thử](docs/development.md)
 - [OpenAPI/AsyncAPI/JSON Schema](./docs/contracts/README.md)
 - [PostgreSQL migration baseline](./docs/database/README.md)
 
@@ -37,7 +35,7 @@ Chạy các lệnh .NET và npm từ thư mục chứa `Setup-PBL6.ps1`.
 | Thư mục | Nội dung |
 |---|---|
 | [src/](src/README.md) | Web và mobile trong `apps/`, API trong `gateway/` và `services/`, thư viện dùng chung, hạ tầng và kiểm thử |
-| [docs/](docs/README.md) | Yêu cầu, thiết kế, hướng dẫn, [kế hoạch nhóm](docs/task-tracking/README.md) và ghi chú |
+| [docs/](docs/README.md) | Yêu cầu, thiết kế, hướng dẫn và kiểm thử |
 | [scripts/](scripts/) | Khởi động môi trường, nạp dữ liệu và chạy kiểm tra |
 | [postman/](postman/README.md) | Bộ kiểm thử API |
 | [analytics/](analytics/power-bi/README.md) | Báo cáo Power BI |

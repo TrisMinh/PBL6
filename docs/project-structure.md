@@ -816,7 +816,7 @@ dotnet run --project src/services/identity/BusTicketPlatform.Identity.Api
 | Swagger Gateway thiếu service | Có service chưa chạy | Mở `/ready` và `/openapi/v1.json` của từng service |
 | Integration test fail ngay | Chưa bật Docker (Testcontainers) | Khởi động Docker rồi chạy lại |
 | Service báo thiếu connection string / JWT | Chưa nạp biến môi trường | Chạy `. ./scripts/dev-env.ps1` rồi `Set-PlatformEnv` |
-| Đăng nhập thử không có tài khoản | Chưa seed | Xem [tài khoản Docker hiện tại](development.md#đăng-nhập-local) |
+| Đăng nhập thử không có tài khoản | Chưa seed | Xem [tài khoản Docker hiện tại](../src/data-backup/README.md) |
 
 ---
 

@@ -2,6 +2,25 @@
 .idea/
 .vscode/
 .cursor/
+
+# Local AI assistant instructions, skills and generated plans
+AGENTS.md
+AGENT.md
+SKILL.md
+CLAUDE.md
+GEMINI.md
+.agent/
+.agents/
+.codex/
+.claude/
+.gemini/
+.skills/
+skills/
+.superpowers/
+superpowers/
+.mcp.json
+.github/copilot-instructions.md
+
 *.code-workspace
 *.user
 *.userosscache

@@ -18,10 +18,8 @@ PBL6/
 │   ├── database/
 │   ├── detailed-design/
 │   ├── implementation/
-│   ├── notes/
 │   ├── srs/
 │   ├── system-design/
-│   ├── task-tracking/
 │   └── web/
 ├── outputs/
 ├── postman/
