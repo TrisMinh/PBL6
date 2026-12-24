@@ -403,31 +403,41 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             return Fail<RouteDto>(error);
         }
 
-        var origin = await store.UpsertStopAsync(orgId, input.Origin, null, cancellationToken);
-        var destination = await store.UpsertStopAsync(orgId, input.Destination, null, cancellationToken);
-        var routeId = ids.NewUuidV7();
-        var duration = input.DurationMinutes ?? 60;
-        var stops = new[]
+        return await SaveRouteAsync(orgId, input, null, cancellationToken);
+    }
+
+    private async Task<Result<RouteDto>> SaveRouteAsync(Guid orgId, RouteInput input, RouteRecord? current, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(input.Name) || string.IsNullOrWhiteSpace(input.Origin)
+            || string.IsNullOrWhiteSpace(input.Destination)
+            || string.Equals(input.Origin.Trim(), input.Destination.Trim(), StringComparison.OrdinalIgnoreCase)
+            || input.DurationMinutes is <= 0 || input.DistanceKm is <= 0
+            || (input.Metadata is { } data && (data.ValueKind != System.Text.Json.JsonValueKind.Object || data.GetRawText().Length > 131072)))
         {
-            new RouteStopRecord(ids.NewUuidV7(), routeId, origin.Id, 0, "ORIGIN", 0, true, false, origin.Name, origin.Address),
-            new RouteStopRecord(ids.NewUuidV7(), routeId, destination.Id, 1, "DESTINATION", duration, false, true, destination.Name, destination.Address)
-        };
-        var route = new RouteRecord(
-            routeId,
-            orgId,
-            "RT-" + routeId.ToString("N")[^12..].ToUpperInvariant(),
-            input.Name.Trim(),
-            origin.Id,
-            destination.Id,
-            origin.Name,
-            destination.Name,
-            duration,
-            input.DistanceKm,
-            "ACTIVE",
-            0,
-            stops);
-        await store.InsertRouteAsync(route, stops, cancellationToken);
-        return Result<RouteDto>.Success(Map(route));
+            return Fail<RouteDto>(PlatformErrors.Validation("Invalid route details.", "route"));
+        }
+
+        if (input.Stops is { } stops)
+        {
+            var duration = input.DurationMinutes ?? current?.DurationMinutes ?? 60;
+            if (stops.Count is < 2 or > 30
+                || stops.Any(stop => stop is null || string.IsNullOrWhiteSpace(stop.Name)
+                    || stop.OffsetMinutes < 0 || stop.OffsetMinutes > duration || !(stop.PickupAllowed || stop.DropoffAllowed))
+                || !stops[0].PickupAllowed || !stops[^1].DropoffAllowed
+                || stops.Select(stop => stop.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != stops.Count
+                || stops.Where((stop, i) => stop.Sequence != i || (i > 0 && stop.OffsetMinutes < stops[i - 1].OffsetMinutes)).Any())
+            {
+                return Fail<RouteDto>(PlatformErrors.Validation("Invalid route stops.", "stops"));
+            }
+        }
+
+        if (input.Paused == false && current is { Status: not "ACTIVE" })
+        {
+            return Fail<RouteDto>(PlatformErrors.Validation("Inactive route cannot be reactivated.", "status"));
+        }
+
+        var saved = await store.SaveRouteAsync(orgId, current?.Id ?? ids.NewUuidV7(), input, current, cancellationToken);
+        return Result<RouteDto>.Success(Map(saved));
     }
 
     public async Task<Result<RouteDto>> UpdateRouteAsync(Actor actor, Guid routeId, RouteInput input, CancellationToken cancellationToken)
@@ -448,22 +458,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             return Fail<RouteDto>(PlatformErrors.VersionConflict());
         }
 
-        var origin = await store.UpsertStopAsync(orgId, input.Origin, null, cancellationToken);
-        var destination = await store.UpsertStopAsync(orgId, input.Destination, null, cancellationToken);
-        var updated = route with
-        {
-            Name = input.Name.Trim(),
-            OriginStopId = origin.Id,
-            DestinationStopId = destination.Id,
-            OriginName = origin.Name,
-            DestinationName = destination.Name,
-            DurationMinutes = input.DurationMinutes ?? route.DurationMinutes,
-            DistanceKm = input.DistanceKm,
-            RowVersion = route.RowVersion + 1
-        };
-        await store.UpdateRouteAsync(updated, null, cancellationToken);
-        var loaded = await store.GetRouteAsync(orgId, routeId, cancellationToken);
-        return Result<RouteDto>.Success(Map(loaded!));
+        return await SaveRouteAsync(orgId, input, route, cancellationToken);
     }
 
     public async Task<Result<RouteDto>> ReplaceRouteStopsAsync(Actor actor, Guid routeId, IReadOnlyList<RouteStopInput> stops, CancellationToken cancellationToken)

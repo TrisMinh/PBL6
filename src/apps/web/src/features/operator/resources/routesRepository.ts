@@ -1,10 +1,4 @@
-import {
-  rows,
-  metadata,
-  saveMetadata,
-  request,
-  type Row,
-} from "../liveOriginalApi";
+import { rows, metadata, request, type Row } from "../liveOriginalApi";
 import {
   operatorRouteSchema,
   routeInputSchema,
@@ -60,7 +54,7 @@ export async function saveOperatorRoute(
     ? null
     : (await rows(endpoint)).find((v) => v.id === value.id);
   if (!create && !current) throw Error("Không tìm thấy tuyến.");
-  let saved = await request(
+  const saved = await request(
     create ? endpoint : `${endpoint}/${value.id}`,
     create ? "POST" : "PATCH",
     {
@@ -70,28 +64,17 @@ export async function saveOperatorRoute(
       distanceKm: value.distance,
       durationMinutes: Math.round(value.hours * 60),
       expectedVersion: current?.expectedVersion ?? 0,
+      paused: value.status === "paused",
+      metadata: value,
+      stops: value.stops.map((s, i) => ({
+        name: s.name,
+        address: s.address,
+        sequence: i,
+        offsetMinutes: Math.round((s.km / value.distance) * value.hours * 60),
+        pickupAllowed: s.kind !== "dropoff",
+        dropoffAllowed: s.kind !== "pickup",
+      })),
     },
   );
-  saved = await request(`${endpoint}/${saved.id}/stops`, "PUT", {
-    expectedVersion: saved.expectedVersion,
-    stops: value.stops.map((s, i) => ({
-      name: s.name,
-      address: s.address,
-      sequence: i,
-      offsetMinutes: Math.round((s.km / value.distance) * value.hours * 60),
-      pickupAllowed: s.kind !== "dropoff",
-      dropoffAllowed: s.kind !== "pickup",
-    })),
-  });
-  if (value.status === "paused" && saved.status === "ACTIVE")
-    saved = await request(`${endpoint}/${saved.id}/deactivate`, "POST", {
-      expectedVersion: saved.expectedVersion,
-    });
-  if (value.status === "active" && saved.status !== "ACTIVE")
-    throw Error(
-      "Tuyến đã ngừng khai thác. Liên hệ quản trị viên để kích hoạt lại.",
-    );
-  const extra = { ...value, updatedAt: new Date().toISOString() };
-  await saveMetadata("routes", saved.id, extra);
-  return adapt(saved, extra);
+  return adapt(saved, { ...value, updatedAt: new Date().toISOString() });
 }
