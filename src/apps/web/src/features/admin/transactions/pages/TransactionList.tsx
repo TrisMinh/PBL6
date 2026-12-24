@@ -39,6 +39,7 @@ interface TransactionResult {
   refetch: () => unknown;
 }
 function columns(
+  search: string,
   resource: TransactionResource,
 ): readonly AdminDataColumn<Transaction>[] {
   const config = TRANSACTION_CONFIG[resource];
@@ -55,6 +56,7 @@ function columns(
         <>
           <Link
             className="transaction-page__record-link"
+            state={{ listResource: resource, listSearch: search }}
             to={`/admin/${resource}/${encodeURIComponent(item.id)}`}
           >
             {transactionCode(item)}
@@ -139,6 +141,7 @@ function columns(
         <Link
           className="transaction-page__table-action"
           aria-label={`${config.action} ${transactionCode(item)}`}
+          state={{ listResource: resource, listSearch: search }}
           to={`/admin/${resource}/${encodeURIComponent(item.id)}`}
         >
           {config.action}
@@ -241,7 +244,7 @@ export function TransactionList({
         ) : (
           <AdminDataTable
             caption={config.panel}
-            columns={columns(resource)}
+            columns={columns(params.size ? `?${params}` : "", resource)}
             getRowKey={(item) => item.id}
             items={items}
             variant="figma"

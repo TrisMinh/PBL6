@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
 import { Button } from "@/shared/ui/Button/Button";
 import type { DriverAttachment } from "./drivers.schema";
 import { validateDriverFile, useDriverFileUrl } from "./driverFiles";
@@ -21,6 +21,7 @@ export function DriverUpload({
   onChange: (file?: File) => void;
   onBusy: (busy: boolean) => void;
 }): ReactElement {
+  const id = useId();
   const input = useRef<HTMLInputElement>(null),
     sequence = useRef(0);
   const [error, setError] = useState(""),
@@ -99,34 +100,36 @@ export function DriverUpload({
           <small>JPG, PNG · Tối đa 5 MB</small>
         </>
       ) : (
-        <button
-          type="button"
-          className="driver-add__drop"
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            void choose(Array.from(e.dataTransfer.files));
-          }}
-          disabled={busy}
-          aria-label={`Chọn ${label.toLowerCase()}`}
-        >
-          <strong>{label}</strong>
-          <span>
+        <div className="driver-add__drop">
+          <button
+            type="button"
+            className="driver-add__choose"
+            onClick={() => input.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              void choose(Array.from(e.dataTransfer.files));
+            }}
+            disabled={busy}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={`${id}-hint ${id}-format`}
+          />
+          <strong id={`${id}-label`}>{label}</strong>
+          <span id={`${id}-hint`}>
             {busy
               ? "Đang kiểm tra tệp…"
               : name
                 ? `${name}${existing || referenceName ? " · Thay tệp" : ""}`
                 : "↑  Chọn tệp hoặc kéo thả vào đây"}
           </span>
-          <small>
+          <small id={`${id}-format`}>
             {existing
               ? `Đã tải lên · ${existing.type === "image/jpeg" ? "JPG" : existing.type === "image/png" ? "PNG" : "PDF"}`
               : referenceName && !file
                 ? "Chưa có tệp trong mock · JPG"
                 : "JPG, PNG, PDF · Tối đa 10 MB"}
           </small>
-        </button>
+        </div>
       )}
       {currentFile && (
         <div className="driver-add__file-actions">

@@ -182,6 +182,9 @@
 .operator-trip-workflow .operator-trip-workflow__clock input {
   text-align: center;
 }
+.operator-trip-workflow__times > .operator-review__fact > span {
+  color: #52667e;
+}
 .operator-trip-workflow__times > .operator-review__fact {
   grid-column: 1/-1;
   min-height: 0;
