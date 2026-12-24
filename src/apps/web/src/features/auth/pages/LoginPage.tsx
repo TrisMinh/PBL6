@@ -12,9 +12,13 @@ export function LoginPage(): ReactElement {
   const { session, isHydrated } = useMockSession();
   const { state } = useLocation();
   if (isHydrated && session) {
-    const target = isMockApi
+    const rawTarget = isMockApi
       ? safeIntendedRedirect(state?.from, session.role)
       : workspaceRedirect(state?.from);
+    const target =
+      !isMockApi && /^\/(?:operator|admin)\//.test(rawTarget)
+        ? "/account/tickets"
+        : rawTarget;
     return (
       <Navigate
         replace
