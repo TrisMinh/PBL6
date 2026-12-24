@@ -317,3 +317,14 @@ it("resumes the existing seats and original deadline using only the signed-in ac
       .holdToken,
   ).toBe("resume-test");
 });
+
+it.each([5, 6])("preserves a new search for %i passengers", async (count) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+    String(input).endsWith("/seat-holds/current")
+      ? new Response(null, { status: 204 })
+      : Response.json(trip),
+  );
+  const draft = await backendBookingRepository.createSession(ids.trip, count);
+  expect(draft.passengerCount).toBe(count);
+  expect(draft.selectedSeatIds).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { useId, type ReactElement, type ReactNode } from "react";
 import { isMockApi } from "@/shared/api/config";
 import { Link } from "react-router";
@@ -347,7 +348,7 @@ export function BookingSummary({
       ) : null}
       <p className="booking-summary__hint">
         {hint ??
-          `Chọn đúng ${draft.passengerCount} ghế để tiếp tục. Tối đa 6 ghế mỗi phiên.`}
+          `Chọn đúng ${draft.passengerCount} ghế để tiếp tục. Tối đa ${MAX_SEATS_PER_BOOKING} ghế mỗi phiên.`}
       </p>
       {secondaryAction}
     </aside>

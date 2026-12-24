@@ -116,7 +116,10 @@ export function commitSeatMutation(
   alive: boolean,
 ): void {
   if (!alive || !sameSession(variables.previous)) return;
-  useBookingDraftStore.getState().setDraft(session);
+  useBookingDraftStore.getState().setDraft({
+    ...session,
+    initialPassengerCount: variables.previous.initialPassengerCount,
+  });
   client.setQueryData(
     bookingKeys.seats(session.tripId),
     optimisticLayout(

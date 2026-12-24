@@ -273,15 +273,74 @@ public sealed class BookingFlowTests
         Assert.Equal("AVAILABLE", unclaimed.GetProperty("status").GetString());
     }
 
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public async Task Group_booking_requires_one_passenger_per_held_seat(int count)
+    {
+        var client = _fixture.CreateClient();
+        var trip = await ImportTrip(client, seatCount: count);
+        var customer = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var hold = await CreateHold(client, trip, trip.SeatIds, customer);
+        Assert.Equal(HttpStatusCode.Created, hold.Response.StatusCode);
+        var token = hold.Body.GetProperty("holdToken").GetString()!;
+        var total = hold.Body.GetProperty("seats").EnumerateArray().Sum(s => s.GetProperty("price").GetProperty("amount").GetInt64());
+        var passengers = trip.SeatIds.Select((id, i) => Passenger(trip, id, $"Passenger {i}")).ToArray();
+        var missing = await CreateBooking(client, trip, token, customer, total, "PREPAID", passengers[..^1]);
+        Assert.Equal(HttpStatusCode.BadRequest, missing.Response.StatusCode);
+        var booking = await CreateBooking(client, trip, token, customer, total, "PREPAID", passengers);
+        Assert.True(booking.Response.StatusCode == HttpStatusCode.Created, booking.Body.ToString());
+    }
+
+    [Fact]
+    public async Task Pay_later_for_six_issues_six_tickets_and_consumes_the_trip_quota()
+    {
+        var client = _fixture.CreateClient();
+        var trip = await ImportTrip(client, seatCount: 7, allowPayLater: true);
+        var customer = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var seats = trip.SeatIds.Take(6).ToArray();
+        var hold = await CreateHold(client, trip, seats, customer);
+        var total = hold.Body.GetProperty("seats").EnumerateArray().Sum(s => s.GetProperty("price").GetProperty("amount").GetInt64());
+        var passengers = seats.Select((id, i) => Passenger(trip, id, $"Passenger {i}")).ToArray();
+        var booking = await CreateBooking(client, trip, hold.Body.GetProperty("holdToken").GetString()!, customer, total, "PAY_LATER", passengers);
+        Assert.True(booking.Response.StatusCode == HttpStatusCode.Created, booking.Body.ToString());
+        var tickets = await Send(client, HttpMethod.Get, "/api/v1/tickets", null, customer);
+        Assert.Equal(6, tickets.Body.GetProperty("items").GetArrayLength());
+        var extra = await CreateHold(client, trip, trip.SeatIds.Skip(6).ToArray(), customer);
+        Assert.Equal("SEAT_HOLD_LIMIT", extra.Body.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Hold_can_grow_to_six_but_not_seven_and_releases_removed_seats()
+    {
+        var client = _fixture.CreateClient();
+        var trip = await ImportTrip(client, seatCount: 7);
+        var customer = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var invalid = await CreateHold(client, trip, trip.SeatIds, customer);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.Response.StatusCode);
+        var hold = await CreateHold(client, trip, trip.SeatIds.Take(4).ToArray(), customer);
+        var path = "/api/v1/seat-holds/" + hold.Body.GetProperty("holdToken").GetString();
+        async Task<HttpStatusCode> Replace(int count) =>
+            (await Send(client, HttpMethod.Put, path, new { seatIds = trip.SeatIds.Take(count).ToArray() },
+                customer, Guid.CreateVersion7().ToString("N"))).Response.StatusCode;
+        Assert.Equal(HttpStatusCode.OK, await Replace(6));
+        Assert.Equal(HttpStatusCode.BadRequest, await Replace(7));
+        Assert.Equal(HttpStatusCode.OK, await Replace(3));
+        var other = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var released = await CreateHold(client, trip, trip.SeatIds.Skip(3).ToArray(), other);
+        Assert.Equal(HttpStatusCode.Created, released.Response.StatusCode);
+    }
+
     [Fact]
     public async Task One_account_cannot_hold_separate_groups_and_pending_payment_consumes_its_quota()
     {
         var client = _fixture.CreateClient();
-        var trip = await ImportTrip(client, seatCount: 6, allowPayLater: true);
+        var trip = await ImportTrip(client, seatCount: 8, allowPayLater: true);
         var customer = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"], createdAt: DateTimeOffset.UtcNow);
         var responses = await Task.WhenAll(
-            CreateHold(client, trip, trip.SeatIds.Take(3).ToArray(), customer),
-            CreateHold(client, trip, trip.SeatIds.Skip(3).ToArray(), customer));
+            CreateHold(client, trip, trip.SeatIds.Take(4).ToArray(), customer),
+            CreateHold(client, trip, trip.SeatIds.Skip(4).ToArray(), customer));
         var accepted = Assert.Single(responses, response => response.Response.StatusCode == HttpStatusCode.Created).Body;
         var rejected = Assert.Single(responses, response => response.Response.StatusCode == HttpStatusCode.Conflict).Body;
         Assert.Equal("ACTIVE_SEAT_HOLD", rejected.GetProperty("error").GetProperty("code").GetString());
@@ -296,9 +355,10 @@ public sealed class BookingFlowTests
         var prepaid = await CreateBooking(client, trip, token, customer, total, "PREPAID", passengers);
         Assert.Equal(HttpStatusCode.Created, prepaid.Response.StatusCode);
         var remaining = trip.SeatIds.Except(selectedIds).ToArray();
-        var overQuota = await CreateHold(client, trip, remaining.Take(2).ToArray(), customer);
+        var overQuota = await CreateHold(client, trip, remaining.Take(3).ToArray(), customer);
         Assert.Equal(HttpStatusCode.Conflict, overQuota.Response.StatusCode);
         Assert.Equal("SEAT_HOLD_LIMIT", overQuota.Body.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.Created, (await CreateHold(client, trip, remaining.Skip(2).ToArray(), customer)).Response.StatusCode);
         var otherCustomer = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
         Assert.Equal(HttpStatusCode.Created, (await CreateHold(client, trip, remaining.Take(2).ToArray(), otherCustomer)).Response.StatusCode);
     }

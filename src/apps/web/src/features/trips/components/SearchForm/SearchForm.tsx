@@ -1,3 +1,4 @@
+import { passengerOptions } from "@/features/booking/schemas/passengerCount.schema";
 import { isMockApi } from "@/shared/api/config";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -219,7 +220,7 @@ function PassengerField({ form }: { form: SearchMethods }): ReactElement {
 
       {...form.register("passengerCount")}
     >
-      {[1, 2, 3, 4, 5, 6].map((count) => (
+      {passengerOptions.map((count) => (
         <option key={count} value={count}>
           {count} người
         </option>

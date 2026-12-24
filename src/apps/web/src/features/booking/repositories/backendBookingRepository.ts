@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { z } from "zod";
 import { couponQuoteSchema } from "@/features/trips/api/coupons";
 import { apiJson } from "@/shared/api/client";
@@ -194,7 +195,7 @@ export const backendBookingRepository: BookingRepository = {
       return {
         sessionId,
         tripId,
-        passengerCount: hold?.seats.length || Math.min(4, passengerCount),
+        passengerCount: hold?.seats.length || passengerCount,
         selectedSeatIds: hold?.seats.map((seat) => seat.id) ?? [],
         passengers: [],
         // No seats are held until the first authoritative selection response.
@@ -217,11 +218,14 @@ export const backendBookingRepository: BookingRepository = {
       const trip = await getBackendTrip(draft.tripId, signal);
       if (!trip.sellable || !["SCHEDULED", "BOARDING"].includes(trip.status))
         throw new ApiError("TRIP_NOT_SELLABLE", 422, "Chuyến đã ngừng bán.");
-      if (seatIds.length > 4 || new Set(seatIds).size !== seatIds.length)
+      if (
+        seatIds.length > MAX_SEATS_PER_BOOKING ||
+        new Set(seatIds).size !== seatIds.length
+      )
         throw new ApiError(
           "VALIDATION_ERROR",
           400,
-          "Mỗi tài khoản được giữ tối đa 4 ghế trên một chuyến.",
+          `Mỗi tài khoản được giữ tối đa ${MAX_SEATS_PER_BOOKING} ghế trên một chuyến.`,
         );
       let meta = metadataSchema.parse(
         JSON.parse(sessionStorage.getItem(keyFor(id)) ?? "null"),

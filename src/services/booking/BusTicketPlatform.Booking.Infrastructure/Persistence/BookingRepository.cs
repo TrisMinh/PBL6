@@ -421,8 +421,8 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
         await reader.ReadAsync(ct);
         if (!replacing && reader.GetBoolean(0))
             throw new SeatHoldPolicyException("ACTIVE_SEAT_HOLD", "Bạn đang có lượt giữ ghế trên chuyến này. Hãy tiếp tục lượt hiện tại.", 409);
-        if (reader.GetInt64(1) + requested > 4)
-            throw new SeatHoldPolicyException("SEAT_HOLD_LIMIT", "Bạn có thể giữ tối đa 4 ghế chưa thanh toán trên mỗi chuyến.", 409);
+        if (reader.GetInt64(1) + requested > BookingPolicy.MaxUnpaidSeatsPerTrip)
+            throw new SeatHoldPolicyException("SEAT_HOLD_LIMIT", $"Bạn có thể giữ tối đa {BookingPolicy.MaxUnpaidSeatsPerTrip} ghế chưa thanh toán trên mỗi chuyến.", 409);
         if (!replacing && reader.GetInt32(2) > 0)
             throw new SeatHoldPolicyException("SEAT_HOLD_COOLDOWN", "Bạn đã hủy 4 phiên đặt ghế trên chuyến này trong 30 phút.", 429, reader.GetInt32(2));
         if (!replacing && reader.GetInt64(3) >= 12)

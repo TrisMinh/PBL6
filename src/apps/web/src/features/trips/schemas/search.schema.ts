@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { z } from "zod";
 
 import { getVietnamTodayDate } from "@/shared/lib/getVietnamTodayDate";
@@ -18,7 +19,7 @@ const tripSearchFieldsSchema = z.object({
         .regex(/^[1-6]$/, "Chọn từ 1 đến 6 hành khách."),
     ])
     .transform(Number)
-    .pipe(z.number().int().min(1).max(6)),
+    .pipe(z.number().int().min(1).max(MAX_SEATS_PER_BOOKING)),
   sort: z
     .enum([
       "relevance",

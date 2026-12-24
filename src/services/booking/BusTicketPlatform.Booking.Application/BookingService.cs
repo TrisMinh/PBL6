@@ -102,7 +102,7 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
         }
 
         if (request.SeatIds is null
-            || request.SeatIds.Count is < 1 or > 4
+            || request.SeatIds.Count is < 1 or > BookingPolicy.MaxSeatsPerBooking
             || request.SeatIds.Any(id => id == Guid.Empty)
             || request.SeatIds.Distinct().Count() != request.SeatIds.Count
             || request.PickupStopId == Guid.Empty
@@ -154,7 +154,7 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
         var hold = await FindHoldAsync(actor.UserId, token, cancellationToken);
         if (hold is null || hold.CustomerId != actor.UserId) return Result<SeatHoldDto>.Failure(PlatformErrors.NotFound());
         if (hold.Status != "ACTIVE" || hold.ExpiresAt <= DateTimeOffset.UtcNow) return Result<SeatHoldDto>.Failure(PlatformErrors.BookingExpired());
-        if (request.SeatIds is null || request.SeatIds.Count > 4 || request.SeatIds.Any(id => id == Guid.Empty) || request.SeatIds.Distinct().Count() != request.SeatIds.Count)
+        if (request.SeatIds is null || request.SeatIds.Count > BookingPolicy.MaxSeatsPerBooking || request.SeatIds.Any(id => id == Guid.Empty) || request.SeatIds.Distinct().Count() != request.SeatIds.Count)
             return Result<SeatHoldDto>.Failure(PlatformErrors.Validation("Seat hold input is invalid."));
         var trip = await store.GetTripAsync(hold.TripId, cancellationToken);
         if (trip is null || !trip.Sellable) return Result<SeatHoldDto>.Failure(PlatformErrors.TripNotSellable());

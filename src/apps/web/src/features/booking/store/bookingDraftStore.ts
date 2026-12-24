@@ -51,6 +51,7 @@ const persistedDraftSchema = z.object({
     bookingAttemptKey: bookingAttemptKeySchema.optional(),
     paymentAttempt: paymentAttemptSchema.optional(),
     tripId: draftId,
+    initialPassengerCount: bookingPassengerCountSchema.optional(),
     passengerCount: bookingPassengerCountSchema,
     selectedSeatIds: z.array(draftId),
     contact: z
@@ -164,6 +165,7 @@ function copyDraft(draft: BookingDraft): BookingDraft {
       ? {}
       : { bookingAttemptKey: draft.bookingAttemptKey }),
     tripId: draft.tripId,
+    initialPassengerCount: draft.initialPassengerCount,
     passengerCount: draft.passengerCount,
     selectedSeatIds: [...draft.selectedSeatIds],
     ...(draft.contact ? { contact: copyContact(draft.contact) } : {}),

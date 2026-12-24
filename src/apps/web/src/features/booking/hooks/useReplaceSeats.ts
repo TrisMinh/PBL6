@@ -1,10 +1,10 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import {
   useMutation,
   useQueryClient,
   type UseMutationResult,
 } from "@tanstack/react-query";
 import { useState } from "react";
-import { isMockApi } from "@/shared/api/config";
 
 import {
   beginSeatMutation,
@@ -91,7 +91,7 @@ export function useReplaceSeats(
     if (previous?.sessionId !== draft.sessionId) return;
     const seatIds = replacement(previous, layout, id);
     if (!seatIds) return;
-    if (seatIds.length > (isMockApi ? 6 : 4)) {
+    if (seatIds.length > MAX_SEATS_PER_BOOKING) {
       setLimitReached(true);
       return;
     }

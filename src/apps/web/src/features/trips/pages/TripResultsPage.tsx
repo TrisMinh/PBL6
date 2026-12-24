@@ -1,3 +1,4 @@
+import { passengerOptions } from "@/features/booking/schemas/passengerCount.schema";
 import { BrandLoading } from "@/shared/ui/BrandLogo/BrandLoading";
 import { useAnimatedGrid } from "@/shared/hooks/useAnimatedGrid";
 import { useLiveCatalogue } from "@/features/explore/liveCatalogue";
@@ -239,7 +240,7 @@ function TripSearchPanel({
             name="passengerCount"
             defaultValue={params.get("passengerCount") ?? "1"}
           >
-            {[1, 2, 3, 4, 5, 6].map((n) => (
+            {passengerOptions.map((n) => (
               <option key={n} value={n}>
                 {n} người
               </option>
@@ -451,6 +452,13 @@ function ResultsList({
             key={trip.id}
             data-motion-key={trip.id}
           >
+            {trip.availableSeatCount > 0 &&
+              trip.availableSeatCount < search.passengerCount && (
+                <p>
+                  Chỉ còn {trip.availableSeatCount} ghế, không đủ cho nhóm{" "}
+                  {search.passengerCount} người.
+                </p>
+              )}
             <TripCard
               trip={trip}
               showDate={allRoutes}
@@ -702,17 +710,21 @@ function TripCatalogue({
       (!departureDate ||
         CATALOGUE_DATE.format(new Date(trip.departureTime)) ===
           departureDate) &&
-      trip.availableSeatCount >= passengerCount &&
       Date.parse(trip.departureTime) > catalogueTime,
   );
   const nextDeparture = candidates.reduce(
     (earliest, trip) => Math.min(earliest, Date.parse(trip.departureTime)),
     Infinity,
   );
-  const scheduleCatalogueUpdate = useEffectEvent((departure: number): number => {
-    const delay = Math.min(MAX_TIMEOUT_MS, Math.max(0, departure - Date.now()));
-    return window.setTimeout(() => setCatalogueTime(Date.now()), delay);
-  });
+  const scheduleCatalogueUpdate = useEffectEvent(
+    (departure: number): number => {
+      const delay = Math.min(
+        MAX_TIMEOUT_MS,
+        Math.max(0, departure - Date.now()),
+      );
+      return window.setTimeout(() => setCatalogueTime(Date.now()), delay);
+    },
+  );
   useEffect(() => {
     if (!Number.isFinite(nextDeparture)) return;
     const timeout = scheduleCatalogueUpdate(nextDeparture);

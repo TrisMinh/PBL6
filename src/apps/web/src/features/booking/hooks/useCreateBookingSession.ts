@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { useMutation, type UseMutationResult } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -122,7 +123,10 @@ function useSessionMutation(
     },
     onSuccess: (session, variables) => {
       if (!current(attempt, variables)) return;
-      useBookingDraftStore.getState().setDraft(session);
+      useBookingDraftStore.getState().setDraft({
+        ...session,
+        initialPassengerCount: variables.passengerCount,
+      });
       completeAttempt(attempt.current);
       navigate(bookingSeatsPath(session.sessionId), { replace });
     },
@@ -147,7 +151,7 @@ export function useCreateBookingSession({
     const intent = z
       .object({
         tripId: z.guid(),
-        passengerCount: z.number().int().min(1).max(6),
+        passengerCount: z.number().int().min(1).max(MAX_SEATS_PER_BOOKING),
       })
       .safeParse(state?.bookingIntent);
     if (!intent.success) return;

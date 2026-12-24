@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { isMockApi } from "@/shared/api/config";
 import type { PassengerFormValues } from "@/features/booking/schemas/passenger.schema";
 import type { BookingDraft } from "@/features/booking/types/booking";
@@ -13,7 +14,7 @@ export function getSelectedPassengerSeats(
     draft.tripId !== layout.tripId ||
     !Number.isInteger(draft.passengerCount) ||
     draft.passengerCount < 1 ||
-    draft.passengerCount > 6 ||
+    draft.passengerCount > MAX_SEATS_PER_BOOKING ||
     ids.length !== draft.passengerCount ||
     new Set(ids).size !== ids.length ||
     draft.totalVnd !== layout.trip.fareVnd * ids.length
