@@ -171,6 +171,24 @@
 .driver-add__document-control + .driver-add__document-control {
   margin-top: 16px;
 }
+div.driver-add__drop {
+  position: relative;
+}
+.driver-add__choose {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.driver-add__choose:focus-visible {
+  outline: 2px solid #1f66e5;
+  outline-offset: 2px;
+}
 .driver-add__drop {
   display: flex;
   flex-direction: column;

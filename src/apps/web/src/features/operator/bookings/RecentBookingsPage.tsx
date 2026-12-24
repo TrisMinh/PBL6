@@ -87,7 +87,7 @@ export function RecentBookingsPage(): ReactElement {
             <button
               type="button"
               onClick={() => setDateOpen(true)}
-              aria-label="Thời gian đặt chỗ"
+              aria-haspopup="dialog"
             >
               {filters.from || filters.to
                 ? `${dateLabel(filters.from)} – ${dateLabel(filters.to)}`
