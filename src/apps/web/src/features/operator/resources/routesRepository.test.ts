@@ -52,3 +52,37 @@ it("creates the four-stop sample and its metadata in a single POST", async () =>
   );
   expect(saved.stops).toEqual(sample.stops);
 });
+
+it("preserves entered stop times rather than estimating them from distance", async () => {
+  const stops = sample.stops.map((stop, index) => ({
+    ...stop,
+    offsetMinutes: [0, 40, 160, 420][index],
+  }));
+  vi.mocked(request).mockResolvedValueOnce({
+    id: "route-id",
+    status: "ACTIVE",
+    name: sample.name,
+    origin: sample.origin,
+    destination: sample.destination,
+    durationMinutes: 420,
+    distanceKm: 310,
+    stops: stops.map((stop) => ({
+      ...stop,
+      pickupAllowed: stop.kind !== "dropoff",
+      dropoffAllowed: stop.kind !== "pickup",
+    })),
+  });
+  const saved = await saveOperatorRoute({ ...sample, stops }, true);
+  expect(request).toHaveBeenLastCalledWith(
+    "/api/v1/operator/routes",
+    "POST",
+    expect.objectContaining({
+      stops: [0, 40, 160, 420].map((offsetMinutes) =>
+        expect.objectContaining({ offsetMinutes }),
+      ),
+    }),
+  );
+  expect(saved.stops.map((stop) => stop.offsetMinutes)).toEqual([
+    0, 40, 160, 420,
+  ]);
+});

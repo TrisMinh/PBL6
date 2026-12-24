@@ -396,6 +396,13 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
         return Result<IReadOnlyList<RouteDto>>.Success(routes.Select(Map).ToArray());
     }
 
+    public async Task<Result<IReadOnlyList<StopRecord>>> ListStopsAsync(Actor actor, CancellationToken cancellationToken)
+    {
+        if (!TryTenant(actor, ReadRoles, out var orgId, out var error))
+            return Fail<IReadOnlyList<StopRecord>>(error);
+        return Result<IReadOnlyList<StopRecord>>.Success(await store.ListStopsAsync(orgId, cancellationToken));
+    }
+
     public async Task<Result<RouteDto>> CreateRouteAsync(Actor actor, RouteInput input, CancellationToken cancellationToken)
     {
         if (!TryTenant(actor, FleetRoles, out var orgId, out var error))
@@ -419,6 +426,12 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
 
         if (input.Stops is { } stops)
         {
+            var catalogue = (await store.ListStopsAsync(orgId, cancellationToken)).ToDictionary(stop => stop.Id);
+            if (stops.Any(stop => stop is not null && stop.StopId is { } id && !catalogue.ContainsKey(id)))
+                return Fail<RouteDto>(PlatformErrors.Validation("Saved stop is unavailable for this organization.", "stops"));
+            stops = stops.Select(stop => stop is not null && stop.StopId is { } id
+                ? stop with { Name = catalogue[id].Name, Address = catalogue[id].Address } : stop!).ToArray();
+            input = input with { Stops = stops };
             var duration = input.DurationMinutes ?? current?.DurationMinutes ?? 60;
             if (stops.Count is < 2 or > 30
                 || stops.Any(stop => stop is null || string.IsNullOrWhiteSpace(stop.Name)

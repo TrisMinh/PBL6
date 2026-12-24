@@ -6,10 +6,12 @@ export const STOP_KIND = {
 };
 export const stopSchema = z.object({
   id: z.string().min(1),
+  stopId: z.guid().optional(),
   name: z.string().trim().min(1).max(100),
   address: z.string().trim().min(1).max(200),
   kind: z.enum(["pickup", "dropoff", "both"]),
   km: z.number().finite().min(0).max(5000),
+  offsetMinutes: z.number().int().min(0).max(4320).optional(),
 });
 const routeFields = z
   .object({
@@ -45,6 +47,33 @@ export const routeInputSchema = routeFields
   .superRefine((route, ctx) => {
     const names = new Set<string>();
     for (const [index, stop] of route.stops.entries()) {
+      const minutes =
+        stop.offsetMinutes ??
+        Math.round((stop.km / route.distance) * route.hours * 60);
+      const previous = route.stops[index - 1];
+      const previousMinutes = previous
+        ? (previous.offsetMinutes ??
+          Math.round((previous.km / route.distance) * route.hours * 60))
+        : 0;
+      if (minutes > Math.round(route.hours * 60) || minutes < previousMinutes)
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Thời gian đến điểm phải tăng theo hành trình và không vượt thời lượng tuyến.",
+        });
+      if (index === 0 && (stop.km !== 0 || minutes !== 0))
+        ctx.addIssue({
+          code: "custom",
+          message: "Điểm xuất phát phải ở km 0 và phút 0.",
+        });
+      if (
+        index === route.stops.length - 1 &&
+        (stop.km !== route.distance || minutes !== Math.round(route.hours * 60))
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Điểm cuối phải khớp tổng khoảng cách và thời lượng tuyến.",
+        });
       const name = stop.name.toLowerCase();
       if (names.has(name)) {
         ctx.addIssue({ code: "custom", message: "Tên điểm dừng bị trùng." });
