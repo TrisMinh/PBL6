@@ -40,7 +40,7 @@
 }
 .operator-routes__toolbar label > span {
   font-size: 8px;
-  color: #71839a;
+  color: #52667e;
 }
 .operator-routes__toolbar input,
 .operator-routes__toolbar select {
@@ -113,8 +113,11 @@
 .operator-routes__card small,
 .operator-routes__card > span {
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
   line-height: 12px;
+}
+.operator-routes .status-badge--success {
+  color: #116640;
 }
 .operator-routes__card strong {
   font-size: 13px;
@@ -133,7 +136,7 @@
 .operator-routes__list > p {
   margin: 44px 4px 0;
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
 }
 .operator-routes__detail {
   padding: 19px;
@@ -148,7 +151,7 @@
 .operator-routes__route-header small,
 .operator-routes__route-header p {
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
   line-height: 12px;
 }
 .operator-routes__route-header h2 {
@@ -192,7 +195,7 @@
 }
 .operator-routes__metrics span {
   font-size: 8px;
-  color: #71839a;
+  color: #52667e;
   line-height: 10px;
 }
 .operator-routes__metrics strong {
@@ -214,7 +217,7 @@
 }
 .operator-routes__stops-heading p {
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
   margin-top: 6px;
 }
 .operator-routes__stops-heading .button {
@@ -261,7 +264,7 @@
 }
 .operator-routes__stops small {
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
   line-height: 12px;
 }
 .operator-routes__kind {
@@ -290,7 +293,7 @@
 }
 .operator-routes__footer p {
   font-size: 9px;
-  color: #71839a;
+  color: #52667e;
 }
 .operator-routes__footer .button {
   min-width: 154px;

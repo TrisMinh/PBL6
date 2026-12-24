@@ -162,7 +162,7 @@
 .operator-vehicles__list-footer {
   margin-top: 20px !important;
   font-size: 10px;
-  color: #7a91b2;
+  color: #52667e;
 }
 .operator-vehicles__empty {
   padding: 30px 10px;
@@ -340,7 +340,7 @@
 }
 .operator-vehicles__deck-heading > span {
   font-size: 6.48px;
-  color: #6e85a3;
+  color: #52667e;
 }
 .operator-vehicles__steering {
   position: absolute;
