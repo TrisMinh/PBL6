@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { isMockApi } from "@/shared/api/config";
 import { useId, type ReactElement } from "react";
 
@@ -173,7 +174,7 @@ function MockSeatMap(props: SeatMapProps): ReactElement {
             : "22 PHÒNG · 2 TẦNG"}
         </span>
         <span className="seat-map__count">
-          {props.selectedSeatIds.length}/{isMockApi ? 6 : 4} chỗ đã chọn
+          {props.selectedSeatIds.length}/{MAX_SEATS_PER_BOOKING} chỗ đã chọn
         </span>
       </header>
       <SeatLegend />

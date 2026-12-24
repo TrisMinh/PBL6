@@ -185,6 +185,14 @@ describe("TripResultsPage", () => {
     expect(screen.getByText("Hiển thị 1–6 trong 24 chuyến")).toBeVisible();
   });
 
+  it("keeps a four-seat trip visible for a group of five", async () => {
+    renderResults(core.replace("passengerCount=2", "passengerCount=5"));
+    expect(
+      await screen.findByText("Chỉ còn 4 ghế, không đủ cho nhóm 5 người."),
+    ).toBeVisible();
+    expect(screen.getByText("Còn 4 ghế")).toBeVisible();
+  });
+
   it("renders every one of the six visible Figma cards with exact content", async () => {
     renderResults();
     const articles = await screen.findAllByRole("article");

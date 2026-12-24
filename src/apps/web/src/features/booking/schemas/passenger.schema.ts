@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { z } from "zod";
 
 import type {
@@ -59,7 +60,7 @@ function copySelectedSeatIds(ids: readonly string[]): string[] {
         .refine((id) => id === id.trim()),
     )
     .min(1)
-    .max(6)
+    .max(MAX_SEATS_PER_BOOKING)
     .refine((values) => new Set(values).size === values.length)
     .safeParse([...ids]);
   if (!parsed.success)
@@ -73,7 +74,10 @@ export function createPassengerSchema(
   return z
     .object({
       contact: contactDraftSchema,
-      passengers: z.array(passengerDraftSchema).min(1).max(6),
+      passengers: z
+        .array(passengerDraftSchema)
+        .min(1)
+        .max(MAX_SEATS_PER_BOOKING),
     })
     .strict()
     .superRefine((value, context) => {

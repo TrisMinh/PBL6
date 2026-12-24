@@ -1,3 +1,4 @@
+import { MAX_SEATS_PER_BOOKING } from "@/features/booking/schemas/passengerCount.schema";
 import { BrandLoading } from "@/shared/ui/BrandLogo/BrandLoading";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { isMockApi } from "@/shared/api/config";
@@ -45,7 +46,7 @@ import { VerifyBookingPhone } from "@/features/booking/components/VerifyBookingP
 
 import "./SeatSelectionPage.css";
 
-const seatLimit = isMockApi ? 6 : 4;
+const seatLimit = MAX_SEATS_PER_BOOKING;
 
 function BookingSteps({
   layout,
@@ -236,7 +237,7 @@ function SeatBookingBody(props: SeatBodyProps): ReactElement {
           }
           hint={
             props.draft.selectedSeatIds.length > 0
-              ? `Đã chọn ${props.draft.selectedSeatIds.length} ghế cho ${props.draft.passengerCount} hành khách. Tối đa ${seatLimit} ghế.`
+              ? `Đã chọn ${props.draft.selectedSeatIds.length} ghế cho ${Math.max(props.draft.initialPassengerCount ?? 0, props.draft.passengerCount)} hành khách. Tối đa ${seatLimit} ghế.`
               : `Chọn ít nhất 1 ghế để tiếp tục. Tối đa ${seatLimit} ghế.`
           }
         />
@@ -278,8 +279,17 @@ function SeatBooking(props: SeatBookingProps): ReactElement {
     mutation.toggle(id);
   };
   const continueBooking = (): void => {
-    if (canContinueBooking(draft, layout, countdown, pending))
-      void navigate(bookingPassengersPath(draft.sessionId));
+    if (!canContinueBooking(draft, layout, countdown, pending)) return;
+    const requested = draft.initialPassengerCount ?? draft.passengerCount;
+    const selected = draft.selectedSeatIds.length;
+    if (
+      selected < requested &&
+      !window.confirm(
+        `Bạn tìm vé cho ${requested} người nhưng mới chọn ${selected} ghế. Tiếp tục đặt vé cho ${selected} người?`,
+      )
+    )
+      return;
+    void navigate(bookingPassengersPath(draft.sessionId));
   };
   if (mutation.error?.code === "TRIP_NOT_SELLABLE")
     return <TripUnavailableState />;

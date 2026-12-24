@@ -18,6 +18,7 @@ export interface BookingDraft {
   bookingAttemptKey?: string;
   paymentAttempt?: PaymentAttempt;
   tripId: string;
+  initialPassengerCount?: number;
   passengerCount: number;
   selectedSeatIds: string[];
   contact?: ContactDraft;
@@ -27,6 +28,5 @@ export interface BookingDraft {
 }
 
 export interface BookingSession extends BookingDraft {
-  initialPassengerCount?: number;
   status: "active" | "expired" | "completed";
 }

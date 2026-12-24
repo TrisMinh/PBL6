@@ -3,7 +3,6 @@ import { Toast } from "@/shared/ui/Toast/Toast";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiJson } from "@/shared/api/client";
-import { liveQueryKey } from "@/shared/api/liveRequest";
 import { isMockApi } from "@/shared/api/config";
 import { useMockSession } from "@/features/auth/hooks/useMockSession";
 import { findDemoAccount } from "@/mocks/state/customerAccounts";
@@ -13,7 +12,7 @@ import {
 } from "@/features/account/customerPreferences";
 import { isTripUnavailable } from "@/features/trips/lib/isTripUnavailable";
 import { TripUnavailableState } from "@/features/booking/components/TripUnavailableState";
-import { useId, useState, type ReactElement } from "react";
+import { useId, type ReactElement } from "react";
 import { Link } from "react-router";
 
 import { BookingSummary } from "@/features/booking/components/BookingSummary/BookingSummary";
@@ -125,19 +124,22 @@ function PassengerBooking(
 ): ReactElement {
   const formId = useId();
   const { session, isHydrated } = useMockSession();
-  const [profileLoaded, setProfileLoaded] = useState(false);
   const loadProfile =
     !isMockApi && session?.role === "customer" && !props.draft.contact;
   const liveProfile = useQuery({
-    queryKey: liveQueryKey("booking-contact"),
+    // Refreshing the access token must not abort the profile retry for this booking.
+    queryKey: [
+      "live-api",
+      session?.userId,
+      "booking-contact",
+      props.draft.sessionId,
+    ],
     queryFn: ({ signal }) =>
       apiJson("/api/v1/users/me", contactProfileSchema, { signal }),
     enabled: loadProfile,
     retry: false,
     staleTime: 0,
   });
-  // A token refresh can replace the query key while the form is being edited.
-  if (liveProfile.isFetched && !profileLoaded) setProfileLoaded(true);
   const account =
     isMockApi && session?.role === "customer"
       ? findDemoAccount(session.userId, true)
@@ -179,7 +181,7 @@ function PassengerBooking(
   const waitForProfile =
     !isMockApi &&
     !props.draft.contact &&
-    (!isHydrated || (loadProfile && !profileLoaded && !liveProfile.isFetched));
+    (!isHydrated || (loadProfile && !liveProfile.isFetched));
   if (waitForProfile)
     return (
       <>

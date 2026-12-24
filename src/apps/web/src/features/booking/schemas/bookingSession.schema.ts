@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { bookingPassengerCountSchema } from "@/features/booking/schemas/passengerCount.schema";
+import {
+  bookingPassengerCountSchema,
+  MAX_SEATS_PER_BOOKING,
+} from "@/features/booking/schemas/passengerCount.schema";
 import { bookingAttemptKeySchema } from "@/features/booking/schemas/bookingCreation.schema";
 
 const id = z.string().trim().min(1).max(128);
@@ -11,7 +14,7 @@ export const bookingSessionSchema = z
     bookingAttemptKey: bookingAttemptKeySchema.optional(),
     tripId: id,
     passengerCount: bookingPassengerCountSchema,
-    selectedSeatIds: z.array(id).max(6),
+    selectedSeatIds: z.array(id).max(MAX_SEATS_PER_BOOKING),
     contact: z
       .object({ fullName: z.string(), email: z.string(), phone: z.string() })
       .optional(),
@@ -23,7 +26,7 @@ export const bookingSessionSchema = z
           phone: z.string().optional(),
         }),
       )
-      .max(6),
+      .max(MAX_SEATS_PER_BOOKING),
     expiresAt: z.iso
       .datetime()
       .refine((value) => Date.parse(value) > Date.now()),
