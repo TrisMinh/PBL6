@@ -11,7 +11,7 @@ export const stopSchema = z.object({
   kind: z.enum(["pickup", "dropoff", "both"]),
   km: z.number().finite().min(0).max(5000),
 });
-export const routeInputSchema = z
+const routeFields = z
   .object({
     id: z.string().min(1).max(128),
     name: z.string().trim().min(1).max(100).optional(),
@@ -37,9 +37,34 @@ export const routeInputSchema = z
       new Set(route.stops.map((stop) => stop.id)).size === route.stops.length,
     { message: "Mã điểm dừng bị trùng." },
   );
+export const routeInputSchema = routeFields
+  .transform((route) => ({
+    ...route,
+    stops: [...route.stops].sort((a, b) => a.km - b.km),
+  }))
+  .superRefine((route, ctx) => {
+    const names = new Set<string>();
+    for (const [index, stop] of route.stops.entries()) {
+      const name = stop.name.toLowerCase();
+      if (names.has(name)) {
+        ctx.addIssue({ code: "custom", message: "Tên điểm dừng bị trùng." });
+      }
+      names.add(name);
+      if (
+        (index === 0 && stop.kind === "dropoff") ||
+        (index === route.stops.length - 1 && stop.kind === "pickup")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Điểm đầu phải cho đón khách và điểm cuối phải cho trả khách.",
+        });
+      }
+    }
+  });
 export type RouteInput = z.infer<typeof routeInputSchema>;
 export type RouteStop = z.infer<typeof stopSchema>;
-export const operatorRouteSchema = routeInputSchema.safeExtend({
+export const operatorRouteSchema = routeFields.safeExtend({
   distance: z.number().finite().nonnegative().max(5000),
   stops: z.array(stopSchema.extend({ address: z.string().max(200) })).max(30),
   updatedAt: z.union([z.iso.datetime({ offset: true }), z.literal("")]),

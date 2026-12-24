@@ -247,6 +247,89 @@ public sealed class TransportFlowTests
     }
 
     [Fact]
+    public async Task Route_with_stops_is_validated_saved_and_replayed_as_one_operation()
+    {
+        var client = _fixture.CreateClient();
+        var fixture = await CreateResourcesAsync(client);
+        const string path = "/api/v1/operator/routes";
+        var stops = new[]
+        {
+            new RouteStopInput("East station", "A", 0, 0, true, false),
+            new RouteStopInput("Middle", "B", 1, 45, true, true),
+            new RouteStopInput("West station", "C", 2, 90, false, true)
+        };
+        var body = new RouteInput("F01 route", "East", "West", 100, 90, 0, stops, false,
+            JsonSerializer.SerializeToElement(new { note = "F01" }));
+        var bad = body with { Stops = [stops[0], stops[1] with { OffsetMinutes = 100 }, stops[2]] };
+        var invalid = await SendAsync(client, HttpMethod.Post, path, bad, fixture.OperatorToken, Idempotency());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.Response.StatusCode);
+
+        var key = Idempotency();
+        var created = await SendAsync(client, HttpMethod.Post, path, body, fixture.OperatorToken, key);
+        Assert.True(created.Response.StatusCode == HttpStatusCode.Created, created.Body.ToString());
+        var id = created.Body.GetProperty("id").GetGuid();
+        Assert.Equal(3, created.Body.GetProperty("stops").GetArrayLength());
+        var replay = await SendAsync(client, HttpMethod.Post, path, body, fixture.OperatorToken, key);
+        Assert.Equal(id, replay.Body.GetProperty("id").GetGuid());
+        var list = await SendAsync(client, HttpMethod.Get, path, bearer: fixture.OperatorToken);
+        Assert.Single(list.Body.EnumerateArray(), row => row.GetProperty("name").GetString() == body.Name);
+
+        var metadata = await SendAsync(client, HttpMethod.Get, "/api/v1/operator/resource-metadata/routes", bearer: fixture.OperatorToken);
+        var details = metadata.Body.GetProperty(id.ToString());
+        Assert.Equal("F01", details.GetProperty("note").GetString());
+        Assert.True(details.GetProperty("updatedAt").TryGetDateTimeOffset(out _));
+        var trip = await CreateTripAsync(client, fixture with { RouteId = id }, fixture.BusId, DateTimeOffset.UtcNow.AddDays(20));
+        Assert.True(trip.Response.StatusCode == HttpStatusCode.Created, trip.Body.ToString());
+
+        var edit = body with { Stops = [stops[0], stops[2] with { Sequence = 1 }], Paused = true };
+        var updated = await SendAsync(client, HttpMethod.Patch, $"{path}/{id}", edit, fixture.OperatorToken);
+        Assert.Equal(HttpStatusCode.OK, updated.Response.StatusCode);
+        Assert.Equal("INACTIVE", updated.Body.GetProperty("status").GetString());
+        Assert.Equal(2, updated.Body.GetProperty("stops").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Failed_stop_write_rolls_back_route_and_new_stops()
+    {
+        var client = _fixture.CreateClient();
+        var fixture = await CreateResourcesAsync(client);
+        await using var db = new Npgsql.NpgsqlConnection(_fixture.Container.GetConnectionString());
+        await db.OpenAsync();
+        await using var reject = new Npgsql.NpgsqlCommand("""
+            CREATE FUNCTION reject_f01_stop() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM routes WHERE id = NEW.route_id AND name = 'F01 rollback') THEN
+                    RAISE EXCEPTION 'Injected stop failure';
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER reject_f01 BEFORE INSERT ON route_stops FOR EACH ROW EXECUTE FUNCTION reject_f01_stop();
+            """, db);
+        await reject.ExecuteNonQueryAsync();
+        try
+        {
+            var body = new RouteInput("F01 rollback", "F01 east", "F01 west", 100, 90, 0,
+                [new("F01 first", "A", 0, 0, true, false), new("F01 last", "B", 1, 90, false, true)]);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/operator/routes");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", fixture.OperatorToken);
+            request.Headers.Add("Idempotency-Key", Idempotency());
+            request.Content = JsonContent.Create(body);
+            using var response = await client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            await using var count = new Npgsql.NpgsqlCommand("""
+                SELECT (SELECT count(*) FROM routes WHERE name = 'F01 rollback')
+                     + (SELECT count(*) FROM stops WHERE name IN ('F01 east','F01 west','F01 first','F01 last'))
+                """, db);
+            Assert.Equal(0L, await count.ExecuteScalarAsync());
+        }
+        finally
+        {
+            await using var cleanup = new Npgsql.NpgsqlCommand("DROP TRIGGER reject_f01 ON route_stops; DROP FUNCTION reject_f01_stop()", db);
+            await cleanup.ExecuteNonQueryAsync();
+        }
+    }
+
+    [Fact]
     public async Task Route_rejects_duplicate_or_non_contiguous_stop_sequences()
     {
         var client = _fixture.CreateClient();

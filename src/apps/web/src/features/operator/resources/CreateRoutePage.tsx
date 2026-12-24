@@ -207,6 +207,14 @@ export function CreateRoutePage({
       if (draft.stops.some((stop) => stop.km > draft.distance))
         issues.push("Khoảng cách điểm dừng không được vượt chiều dài tuyến.");
       if (!issues.length)
+        issues.push(
+          ...new Set(
+            parsed.error.issues
+              .filter((issue) => issue.code === "custom")
+              .map((issue) => issue.message),
+          ),
+        );
+      if (!issues.length)
         issues.push("Kiểm tra khoảng cách, thời lượng và thông tin điểm dừng.");
       setErrors(issues);
       return;

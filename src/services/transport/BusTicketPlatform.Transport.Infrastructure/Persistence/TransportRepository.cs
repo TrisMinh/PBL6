@@ -326,12 +326,36 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
         return route is null ? null : route with { Stops = await ListRouteStopsAsync(route.Id, cancellationToken) };
     }
 
-    public async Task InsertRouteAsync(RouteRecord route, IReadOnlyList<RouteStopRecord> stops, CancellationToken cancellationToken)
+    public async Task<RouteRecord> SaveRouteAsync(Guid orgId, Guid routeId, RouteInput input, RouteRecord? current, CancellationToken cancellationToken)
     {
-        try
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        var origin = await UpsertStopAsync(connection, tx, orgId, input.Origin.Trim(), null, cancellationToken);
+        var destination = await UpsertStopAsync(connection, tx, orgId, input.Destination.Trim(), null, cancellationToken);
+        var duration = input.DurationMinutes ?? current?.DurationMinutes ?? 60;
+        var stops = new List<RouteStopRecord>();
+        if (input.Stops is { } items)
         {
-            await using var connection = await OpenAsync(cancellationToken);
-            await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+            foreach (var item in items)
+            {
+                var stop = await UpsertStopAsync(connection, tx, orgId, item.Name.Trim(), item.Address, cancellationToken);
+                var role = item.Sequence == 0 ? "ORIGIN" : item.Sequence == items.Count - 1 ? "DESTINATION" : "INTERMEDIATE";
+                stops.Add(new RouteStopRecord(ids.NewUuidV7(), routeId, stop.Id, item.Sequence, role,
+                    item.OffsetMinutes, item.PickupAllowed, item.DropoffAllowed, stop.Name, stop.Address));
+            }
+        }
+        else if (current is null)
+        {
+            stops.Add(new RouteStopRecord(ids.NewUuidV7(), routeId, origin.Id, 0, "ORIGIN", 0, true, false, origin.Name, origin.Address));
+            stops.Add(new RouteStopRecord(ids.NewUuidV7(), routeId, destination.Id, 1, "DESTINATION", duration, false, true, destination.Name, destination.Address));
+        }
+
+        var route = new RouteRecord(routeId, orgId, current?.Code ?? "RT-" + routeId.ToString("N")[^12..].ToUpperInvariant(),
+            input.Name.Trim(), origin.Id, destination.Id, origin.Name, destination.Name, duration, input.DistanceKm,
+            input.Paused == true ? "INACTIVE" : current?.Status ?? "ACTIVE", current is null ? 0 : current.RowVersion + 1,
+            stops.Count == 0 ? current!.Stops : stops);
+        if (current is null)
+        {
             await using (var command = new NpgsqlCommand("""
                 INSERT INTO routes (
                   id, organization_id, code, name, origin_stop_id, destination_stop_id, default_duration_minutes, distance_km,
@@ -343,23 +367,49 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
-            foreach (var stop in stops)
-            {
-                await InsertRouteStopAsync(connection, tx, stop, cancellationToken);
-            }
-
-            await tx.CommitAsync(cancellationToken);
         }
-        catch (PostgresException exception)
+        else
         {
-            throw new InvalidOperationException($"InsertRoute failed ({exception.SqlState}): {exception.MessageText}", exception);
+            await UpdateRouteRowAsync(connection, tx, route, cancellationToken);
         }
+
+        if (stops.Count > 0)
+        {
+            await WriteStopsAsync(connection, tx, route.Id, stops, current is not null, cancellationToken);
+        }
+
+        if (input.Metadata is { } data)
+        {
+            await using var metadata = new NpgsqlCommand("""
+                INSERT INTO operator_resource_metadata(organization_id, resource_kind, resource_id, data)
+                VALUES (@org, 'routes', @id, @data || jsonb_build_object('updatedAt', now()))
+                ON CONFLICT (organization_id, resource_kind, resource_id)
+                DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+                """, connection, tx);
+            metadata.Parameters.AddWithValue("org", orgId);
+            metadata.Parameters.AddWithValue("id", routeId);
+            metadata.Parameters.AddWithValue("data", NpgsqlTypes.NpgsqlDbType.Jsonb, data.GetRawText());
+            await metadata.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await tx.CommitAsync(cancellationToken);
+        return route;
     }
 
     public async Task UpdateRouteAsync(RouteRecord route, IReadOnlyList<RouteStopRecord>? stops, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
         await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        await UpdateRouteRowAsync(connection, tx, route, cancellationToken);
+        if (stops is not null)
+        {
+            await WriteStopsAsync(connection, tx, route.Id, stops, true, cancellationToken);
+        }
+        await tx.CommitAsync(cancellationToken);
+    }
+
+    private static async Task UpdateRouteRowAsync(NpgsqlConnection connection, NpgsqlTransaction tx, RouteRecord route, CancellationToken cancellationToken)
+    {
         await using (var command = new NpgsqlCommand("""
             UPDATE routes
             SET name = @name, origin_stop_id = @origin, destination_stop_id = @dest, default_duration_minutes = @duration,
@@ -371,29 +421,36 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
             command.Parameters.AddWithValue("version", route.RowVersion);
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
 
-        if (stops is not null)
+    private static async Task WriteStopsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid routeId,
+        IReadOnlyList<RouteStopRecord> stops, bool replace, CancellationToken cancellationToken)
+    {
+        if (replace)
         {
             await using var delete = new NpgsqlCommand("DELETE FROM route_stops WHERE route_id = @id;", connection, tx);
-            delete.Parameters.AddWithValue("id", route.Id);
+            delete.Parameters.AddWithValue("id", routeId);
             await delete.ExecuteNonQueryAsync(cancellationToken);
-            foreach (var stop in stops)
-            {
-                await InsertRouteStopAsync(connection, tx, stop, cancellationToken);
-            }
         }
-
-        await tx.CommitAsync(cancellationToken);
+        foreach (var stop in stops)
+        {
+            await InsertRouteStopAsync(connection, tx, stop, cancellationToken);
+        }
     }
 
     public async Task<StopRecord> UpsertStopAsync(Guid organizationId, string name, string? address, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
+        return await UpsertStopAsync(connection, null, organizationId, name, address, cancellationToken);
+    }
+
+    private async Task<StopRecord> UpsertStopAsync(NpgsqlConnection connection, NpgsqlTransaction? tx, Guid organizationId, string name, string? address, CancellationToken cancellationToken)
+    {
         await using (var existing = new NpgsqlCommand("""
             SELECT id, organization_id, name, address, province_code
             FROM stops WHERE organization_id = @org AND lower(name) = lower(@name)
             LIMIT 1;
-            """, connection))
+            """, connection, tx))
         {
             existing.Parameters.AddWithValue("org", organizationId);
             existing.Parameters.AddWithValue("name", name);
@@ -408,7 +465,7 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
         await using var insert = new NpgsqlCommand("""
             INSERT INTO stops (id, organization_id, code, name, address, province_code, status, created_at, updated_at)
             VALUES (@id, @org, @code, @name, @address, @province, 'ACTIVE', NOW(), NOW());
-            """, connection);
+            """, connection, tx);
         insert.Parameters.AddWithValue("id", stop.Id);
         insert.Parameters.AddWithValue("org", organizationId);
         insert.Parameters.AddWithValue("code", "ST-" + stop.Id.ToString("N")[^12..].ToUpperInvariant());

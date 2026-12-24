@@ -21,7 +21,8 @@ public sealed record DriverInput(Guid UserId, string LicenseNumber, DateOnly Lic
 public sealed record DriverProfileDto(Guid Id, Guid UserId, string LicenseNumber, DateOnly LicenseExpiresOn, long ExpectedVersion, string Status);
 public sealed record RouteStopInput(string Name, string? Address, int Sequence, int OffsetMinutes, bool PickupAllowed, bool DropoffAllowed);
 public sealed record TripStopDto(Guid Id, string Name, string? Address, int Sequence, int OffsetMinutes, bool PickupAllowed, bool DropoffAllowed);
-public sealed record RouteInput(string Name, string Origin, string Destination, decimal? DistanceKm, int? DurationMinutes, long ExpectedVersion);
+public sealed record RouteInput(string Name, string Origin, string Destination, decimal? DistanceKm, int? DurationMinutes, long ExpectedVersion,
+    IReadOnlyList<RouteStopInput>? Stops = null, bool? Paused = null, System.Text.Json.JsonElement? Metadata = null);
 public sealed record RouteDto(Guid Id, string Name, string Origin, string Destination, decimal? DistanceKm, int? DurationMinutes, long ExpectedVersion, string Status, IReadOnlyList<TripStopDto> Stops);
 public sealed record RecurringTripInput(TripInput Template, DateOnly EndDate, IReadOnlyList<int> Weekdays, Guid? SourceTripId = null);
 public sealed record TripAvailabilityInput(DateTimeOffset DepartureAt, DateTimeOffset ArrivalAt, DateOnly? EndDate = null, IReadOnlyList<int>? Weekdays = null);
@@ -120,7 +121,7 @@ public interface ITransportRepository
     Task UpdateDriverAsync(DriverRecord driver, CancellationToken cancellationToken);
     Task<IReadOnlyList<RouteRecord>> ListRoutesAsync(Guid organizationId, CancellationToken cancellationToken);
     Task<RouteRecord?> GetRouteAsync(Guid organizationId, Guid routeId, CancellationToken cancellationToken);
-    Task InsertRouteAsync(RouteRecord route, IReadOnlyList<RouteStopRecord> stops, CancellationToken cancellationToken);
+    Task<RouteRecord> SaveRouteAsync(Guid orgId, Guid routeId, RouteInput input, RouteRecord? current, CancellationToken cancellationToken);
     Task UpdateRouteAsync(RouteRecord route, IReadOnlyList<RouteStopRecord>? stops, CancellationToken cancellationToken);
     Task<StopRecord> UpsertStopAsync(Guid organizationId, string name, string? address, CancellationToken cancellationToken);
     Task InsertTripsAsync(IReadOnlyList<TripDraftPlan> plans, CancellationToken cancellationToken, TripDraftPlan? source = null);
