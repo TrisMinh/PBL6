@@ -4,13 +4,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'BLUE Mobile',
   slug: 'blue-mobile',
-  version: '0.1.0',
+  version: '0.1.2',
   orientation: 'default',
   scheme: 'bluemobile',
   userInterfaceStyle: 'light',
   icon: './src/shared/assets/app/icon.png',
   android: {
     package: 'vn.blue.mobile',
+    versionCode: 3,
     adaptiveIcon: {
       foregroundImage: './src/shared/assets/app/adaptive-icon.png',
       backgroundColor: '#FFFFFF',

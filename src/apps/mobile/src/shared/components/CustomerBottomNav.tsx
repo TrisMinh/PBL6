@@ -1,19 +1,19 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SvgUri } from 'react-native-svg';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { typography } from '../theme/tokens';
 export type CustomerTab = 'home' | 'search' | 'tickets' | 'account';
 const icons = {
-  home: require('../assets/search/home.svg') as number,
-  search: require('../assets/home/search.svg') as number,
-  tickets: require('../assets/search/ticket.svg') as number,
-  account: require('../assets/search/account.svg') as number,
+  home: require('../assets/search/home.svg') as string,
+  search: require('../assets/home/search.svg') as string,
+  tickets: require('../assets/search/ticket.svg') as string,
+  account: require('../assets/search/account.svg') as string,
 };
 const activeIcons = {
-  home: require('../assets/home/home.svg') as number,
-  search: require('../assets/search/search.svg') as number,
-  tickets: require('../assets/booking/31-183-icon-ticket.svg') as number,
+  home: require('../assets/home/home.svg') as string,
+  search: require('../assets/search/search.svg') as string,
+  tickets: require('../assets/booking/31-183-icon-ticket.svg') as string,
   account: icons.account,
 };
 export function CustomerBottomNav({
@@ -38,8 +38,8 @@ export function CustomerBottomNav({
           }
         >
           <View style={[styles.icon, key === active && styles.active]}>
-            <SvgUri
-              uri={Image.resolveAssetSource(key === active ? activeIcons[key] : icons[key]).uri}
+            <SvgXml
+              xml={key === active ? activeIcons[key] : icons[key]}
               width={key === active ? 18 : 20}
               height={key === active ? 18 : 20}
             />

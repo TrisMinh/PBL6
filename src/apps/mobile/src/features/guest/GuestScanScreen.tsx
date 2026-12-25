@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import {
   AppState,
-  Image,
   Linking,
   Pressable,
   ScrollView,
@@ -14,29 +13,29 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import Svg, { Defs, LinearGradient, Rect, Stop, SvgUri } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import { scanStyles as styles } from './guestScan.styles';
 import { useGuestQrScanner } from './useGuestQrScanner';
 const assets = {
-  back: require('../../shared/assets/guest-scan/back.svg') as number,
-  shield: require('../../shared/assets/guest-scan/shield.svg') as number,
-  scan: require('../../shared/assets/guest-scan/scan.svg') as number,
-  ticket: require('../../shared/assets/guest-scan/ticket.svg') as number,
-  blue: require('../../shared/assets/guest-scan/blue-glow.svg') as number,
-  white1: require('../../shared/assets/guest-scan/white-glow-1.svg') as number,
-  white2: require('../../shared/assets/guest-scan/white-glow-2.svg') as number,
-  white3: require('../../shared/assets/guest-scan/white-glow-3.svg') as number,
+  back: require('../../shared/assets/guest-scan/back.svg') as string,
+  shield: require('../../shared/assets/guest-scan/shield.svg') as string,
+  scan: require('../../shared/assets/guest-scan/scan.svg') as string,
+  ticket: require('../../shared/assets/guest-scan/ticket.svg') as string,
+  blue: require('../../shared/assets/guest-scan/blue-glow.svg') as string,
+  white1: require('../../shared/assets/guest-scan/white-glow-1.svg') as string,
+  white2: require('../../shared/assets/guest-scan/white-glow-2.svg') as string,
+  white3: require('../../shared/assets/guest-scan/white-glow-3.svg') as string,
 };
 function Icon({
   source,
   width,
   height = width,
 }: {
-  source: number;
+  source: string;
   width: number;
   height?: number;
 }): React.ReactElement {
-  return <SvgUri uri={Image.resolveAssetSource(source).uri} width={width} height={height} />;
+  return <SvgXml xml={source} width={width} height={height} />;
 }
 export function GuestScanScreen({
   onBack,

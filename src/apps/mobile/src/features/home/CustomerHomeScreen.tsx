@@ -19,7 +19,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop, SvgUri } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import { useLocalWeather } from './useLocalWeather';
 import { homeStyles as styles } from './home.styles';
 import { useAppDependencies } from '../../app/providers/AppProviders';
@@ -32,21 +32,21 @@ const assets = {
   daLat: require('../../shared/assets/home/da-lat.png') as number,
   saPa: require('../../shared/assets/home/sa-pa.png') as number,
   hue: require('../../shared/assets/home/hue.png') as number,
-  bell: require('../../shared/assets/home/bell.svg') as number,
-  badge: require('../../shared/assets/home/badge.svg') as number,
-  origin: require('../../shared/assets/home/origin.svg') as number,
-  destination: require('../../shared/assets/home/destination.svg') as number,
-  date: require('../../shared/assets/home/date.svg') as number,
-  swap: require('../../shared/assets/home/swap.svg') as number,
-  calendar: require('../../shared/assets/home/calendar.svg') as number,
-  home: require('../../shared/assets/home/home.svg') as number,
-  search: require('../../shared/assets/home/search.svg') as number,
-  journey: require('../../shared/assets/home/journey.svg') as number,
-  ticket: require('../../shared/assets/home/ticket.svg') as number,
-  account: require('../../shared/assets/home/account.svg') as number,
+  bell: require('../../shared/assets/home/bell.svg') as string,
+  badge: require('../../shared/assets/home/badge.svg') as string,
+  origin: require('../../shared/assets/home/origin.svg') as string,
+  destination: require('../../shared/assets/home/destination.svg') as string,
+  date: require('../../shared/assets/home/date.svg') as string,
+  swap: require('../../shared/assets/home/swap.svg') as string,
+  calendar: require('../../shared/assets/home/calendar.svg') as string,
+  home: require('../../shared/assets/home/home.svg') as string,
+  search: require('../../shared/assets/home/search.svg') as string,
+  journey: require('../../shared/assets/home/journey.svg') as string,
+  ticket: require('../../shared/assets/home/ticket.svg') as string,
+  account: require('../../shared/assets/home/account.svg') as string,
 };
-function Icon({ source, size = 20 }: { source: number; size?: number }): React.ReactElement {
-  return <SvgUri uri={Image.resolveAssetSource(source).uri} width={size} height={size} />;
+function Icon({ source, size = 20 }: { source: string; size?: number }): React.ReactElement {
+  return <SvgXml xml={source} width={size} height={size} />;
 }
 const recommendations = [
   {
