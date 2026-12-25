@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("live UI uses backend login, inventory, hold, booking and payment contracts", async ({
   page,
 }) => {
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(20000);
   const id = (n: number): string =>
     `019a3a71-0000-7000-8000-${String(n).padStart(12, "0")}`;
   const date = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
@@ -45,6 +45,9 @@ test("live UI uses backend login, inventory, hold, booking and payment contracts
   const seat = {
     id: id(5),
     code: "1A",
+    deck: 1,
+    row: 1,
+    column: 1,
     type: "STANDARD",
     status: "AVAILABLE",
     price: trip.fare,

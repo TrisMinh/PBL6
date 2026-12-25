@@ -871,7 +871,7 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
         booking.CustomerId == actor.UserId || actor.Has("PLATFORM_ADMIN", "PLATFORM_SUPPORT") || actor.OrganizationId == booking.OrganizationId;
 
     private static TripSeatDto MapSeat(InventorySeat seat) =>
-        new(seat.Id, seat.Code, seat.Type, seat.Status, new MoneyDto(seat.Price, "VND"), seat.RowVersion);
+        new(seat.Id, seat.Code, seat.Type, seat.Status, new MoneyDto(seat.Price, "VND"), seat.RowVersion, seat.Deck, seat.Row, seat.Column);
 
     private static SeatHoldDto MapHold(SeatHoldRecord hold) =>
         new(hold.TokenPlain, hold.TripId, hold.Status, hold.Seats.Select(MapSeat).ToArray(), hold.ExpiresAt, DateTimeOffset.UtcNow);

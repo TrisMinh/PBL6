@@ -88,6 +88,9 @@ export type SearchInput = {
 };
 
 export type Seat = {
+  deck?: number;
+  row?: number;
+  column?: number;
   id: string;
   label: string;
   state: 'available' | 'heldByOther' | 'booked' | 'disabled';

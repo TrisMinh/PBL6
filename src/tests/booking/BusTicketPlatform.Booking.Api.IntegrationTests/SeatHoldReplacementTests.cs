@@ -20,7 +20,7 @@ public sealed class SeatHoldReplacementTests(BookingPostgresFixture fixture)
         var imported = await client.PostAsJsonAsync("/api/v1/internal/trips/published", new {
             tripId = trip, organizationId = Guid.CreateVersion7(), routeId = Guid.CreateVersion7(), busId = Guid.CreateVersion7(), originStopId = origin, destinationStopId = destination,
             departureAt = DateTimeOffset.UtcNow.AddDays(2), arrivalAt = DateTimeOffset.UtcNow.AddDays(2).AddHours(3), currency = "VND", status = "SCHEDULED", sourceTripVersion = 1L, routeSnapshot = "{}",
-            busSnapshot = JsonSerializer.Serialize(new { seats = source.Select((id,index) => new { id, code = "A0"+(index+1), deck=1, row=1, column=index+1, type="STANDARD", active=true }) }),
+            busSnapshot = JsonSerializer.Serialize(new { seats = source.Select((id,index) => new { id, code = "A0"+(index+1), deck=2, row=4, column=index+1, type="STANDARD", active=true }) }),
             farePolicySnapshot = JsonSerializer.Serialize(new { baseFare=150000, allowPayLater=true, policyVersion="cancel-mvp-v1" })
         });
         Assert.Equal(HttpStatusCode.Accepted, imported.StatusCode);
@@ -37,6 +37,10 @@ public sealed class SeatHoldReplacementTests(BookingPostgresFixture fixture)
             return(response,string.IsNullOrEmpty(content)?default:JsonDocument.Parse(content).RootElement.Clone());
         }
         var inventory=await Send(HttpMethod.Get,$"/api/v1/trips/{trip}/seats",owner);
+        var lastSeat = inventory.Body.GetProperty("seats")[2];
+        Assert.Equal(2, lastSeat.GetProperty("deck").GetInt32());
+        Assert.Equal(4, lastSeat.GetProperty("row").GetInt32());
+        Assert.Equal(3, lastSeat.GetProperty("column").GetInt32());
         var seats=inventory.Body.GetProperty("seats").EnumerateArray().Select(s=>s.GetProperty("id").GetGuid()).ToArray();
         object Selection(params Guid[] ids)=>new{seatIds=ids,pickupStopId=origin,dropoffStopId=destination};
         var held=await Send(HttpMethod.Post,$"/api/v1/trips/{trip}/seat-holds",owner,Selection(seats[0]));

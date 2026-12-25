@@ -1,3 +1,4 @@
+import { seatLayout } from './seatLayout';
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { bookingStyles as s } from './booking.styles';
@@ -23,20 +24,11 @@ export function SeatMapScreen({
   onOpenOwnedTicket?: (seatId: string) => void;
 }): React.ReactElement {
   const allSeats = seatsForTrip(state.trip, state.apiSeats);
-  const floors = [...new Set(allSeats.map((seat) => seat.floor))];
-  // In single-deck layouts, A/B/C... can identify seat rows rather than floors.
-  const twoDeckBus = allSeats.length >= 28 && floors.length === 2
-    && floors.every((deck) => allSeats.filter((seat) => seat.floor === deck).length > 4);
-  const compactSingleDeck = !twoDeckBus && allSeats.length < 20;
-  const numericCoachRows = !twoDeckBus && allSeats.length > 0
-    && allSeats.every((seat) => /^\d+[A-Z]$/.test(seat.id));
-  const letterCoachRows = !twoDeckBus && allSeats.length >= 20
-    && allSeats.every((seat) => /^[A-Z]\d{2,}$/.test(seat.id));
-  const [floor, setFloor] = useState('A');
+  const { decks, flat } = seatLayout(allSeats, state.apiSeats !== undefined);
+  const [floor, setFloor] = useState('');
   const [notice, setNotice] = useState<AppNoticeValue | null>(null);
-  useEffect(() => setFloor('A'), [state.trip?.id]);
-  const visibleFloor = floors.includes(floor) ? floor : floors[0] ?? 'A';
-  const floorSeats = twoDeckBus ? allSeats.filter((seat) => seat.floor === visibleFloor) : allSeats;
+  useEffect(() => setFloor(''), [state.trip?.id]);
+  const visible = decks.find(deck => deck.floor === floor) ?? decks[0];
   const hasHold = state.expiresAt !== null && state.expiresAt > now;
   const vehicleTitle = allSeats.length === 34 && bookingTrip(state).vehicle.toLocaleLowerCase().includes('giường')
     ? 'Xe giường nằm 34 chỗ'
@@ -87,27 +79,6 @@ export function SeatMapScreen({
     );
   }
 
-  const detectedCoachRows = numericCoachRows || letterCoachRows
-    ? [...new Set(floorSeats.map((seat) => numericCoachRows ? seat.id.match(/^\d+/)?.[0] ?? '' : seat.id[0] ?? ''))]
-        .map((rowId) => floorSeats.filter((seat) => (numericCoachRows ? seat.id.match(/^\d+/)?.[0] : seat.id[0]) === rowId))
-    : undefined;
-  const centeredNumericBackRow = numericCoachRows && detectedCoachRows?.at(-1)?.length === 5;
-  const groupedCoachRows = centeredNumericBackRow ? detectedCoachRows?.slice(0, -1) : detectedCoachRows;
-  const backRowSize = twoDeckBus
-    ? Math.min(5, floorSeats.length)
-    : centeredNumericBackRow
-      ? 5
-      : compactSingleDeck && !groupedCoachRows && floorSeats.length >= 10
-      ? 5
-      : 0;
-  const frontSeats = floorSeats.slice(0, floorSeats.length - backRowSize);
-  const rowWidth = twoDeckBus ? 3 : compactSingleDeck ? 2 : 4;
-  const rows = groupedCoachRows ?? Array.from(
-    { length: Math.ceil(frontSeats.length / rowWidth) },
-    (_, row) => frontSeats.slice(row * rowWidth, (row + 1) * rowWidth),
-  );
-  const backRow = floorSeats.slice(frontSeats.length);
-
   return (
     <>
       <ScrollView
@@ -150,46 +121,39 @@ export function SeatMapScreen({
           {state.apiSeats !== undefined && state.apiSeats.length === 0 && (
             <Text style={s.small}>{state.apiSeatError ?? 'Đang tải sơ đồ ghế...'}</Text>
           )}
-          {twoDeckBus && <ScrollView
+          {flat && <Text style={s.small}>Danh sách ghế chưa có thông tin vị trí.</Text>}
+          {decks.length > 1 && (
+            <View style={s.floorTabs}>
+              {decks.map(({ floor: item }, index) => (
+                <Pressable
+                  key={item}
+                  testID={`booking.floor.${item}`}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: visible?.floor === item }}
+                  style={[s.floor, visible?.floor === item && s.floorActive]}
+                  onPress={() => setFloor(item)}
+                >
+                  <Text style={[s.floorText, visible?.floor === item && s.floorActiveText]}>
+                    {decks.length === 2 ? (index === 0 ? 'Tầng dưới' : 'Tầng trên') : `Tầng ${item}`}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <ScrollView
+            key={visible?.floor}
             horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginTop: 9, flexGrow: 0 }}
-            contentContainerStyle={s.floorTabs}
+            style={{ flexGrow: 0, marginTop: 17 }}
+            contentContainerStyle={s.seatMap}
           >
-            {floors.map((item) => (
-              <Pressable
-                key={item}
-                testID={`booking.floor.${item}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: visibleFloor === item }}
-                style={[s.floor, { flex: 0, width: 157 }, visibleFloor === item && s.floorActive]}
-                onPress={() => setFloor(item)}
-              >
-                <Text style={[s.floorText, visibleFloor === item && s.floorActiveText]}>
-                  {item === 'A' ? 'Tầng dưới' : 'Tầng trên'} · {item}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>}
-          <View style={[s.seatMap, { marginTop: 17 }, compactSingleDeck && s.compactSeatMap]}>
-            {twoDeckBus && <>
-              <View style={[s.aisle, { left: 76, height: rows.length * 56 }]} />
-              <View style={[s.aisle, { left: 195, height: rows.length * 56 }]} />
-            </>}
-            {rows.map((row, index) => (
-              <View key={`row-${index}`} style={[s.seatRow, compactSingleDeck && s.compactSeatRow, !twoDeckBus && !compactSingleDeck && s.coachSeatRow, (numericCoachRows || letterCoachRows) && row.length < 4 && s.coachPartialRow]}>
-                {row.map((item, seatIndex) => (
-                  <React.Fragment key={item.id}>
-                    {(numericCoachRows || letterCoachRows) && row.length >= 4 && seatIndex === 2 && <View style={s.coachAisle} />}
-                    {seat(item.id)}
-                  </React.Fragment>
+            {visible?.rows.map((row, index) => (
+              <View key={index} style={s.seatRow}>
+                {row.map((item, column) => item ? seat(item.id) : (
+                  <View key={`gap-${column}`} style={{ width: 48 }} />
                 ))}
               </View>
             ))}
-            {backRow.length > 0 && (
-              <View style={[s.backSeats, compactSingleDeck && s.compactBackSeats]}>{backRow.map((item) => seat(item.id))}</View>
-            )}
-          </View>
+          </ScrollView>
         </View>
       </ScrollView>
 

@@ -9,7 +9,7 @@ public sealed record Actor(Guid UserId, Guid? OrganizationId, IReadOnlyList<stri
 
 public sealed record MoneyDto(long Amount, string Currency);
 public sealed record OperationAccepted(Guid OperationId, string Status, string? StatusUrl = null, DateTimeOffset? AcceptedAt = null, Guid? RefundRequestId = null);
-public sealed record TripSeatDto(Guid Id, string Code, string Type, string Status, MoneyDto Price, long RowVersion);
+public sealed record TripSeatDto(Guid Id, string Code, string Type, string Status, MoneyDto Price, long RowVersion, int Deck, int Row, int Column);
 public sealed record TripSeatListDto(Guid TripId, IReadOnlyList<TripSeatDto> Seats, DateTimeOffset AvailabilityAsOf, DateTimeOffset ServerTime);
 public sealed record CreateSeatHoldRequest(IReadOnlyList<Guid> SeatIds, Guid PickupStopId, Guid DropoffStopId);
 public sealed record SeatHoldDto(string HoldToken, Guid TripId, string Status, IReadOnlyList<TripSeatDto> Seats, DateTimeOffset ExpiresAt, DateTimeOffset ServerTime);

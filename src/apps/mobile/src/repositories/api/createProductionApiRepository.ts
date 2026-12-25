@@ -108,6 +108,9 @@ type ApiRefund = {
   createdAt?: string;
 };
 type ApiSeat = {
+  deck?: number;
+  row?: number;
+  column?: number;
   id: string;
   code: string;
   type: string;
@@ -678,6 +681,9 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
         return response.seats.map((seat): Seat => ({
           id: seat.id,
           label: seat.code,
+          deck: seat.deck,
+          row: seat.row,
+          column: seat.column,
           state:
             seat.status === 'AVAILABLE'
               ? 'available'
