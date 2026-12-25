@@ -13,7 +13,7 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SvgUri } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
 import { authStyles as shared } from './auth.styles';
 import { registerStyles as styles } from './register.styles';
 import { useRegisterForm, type RegisterValues } from './useRegisterForm';
@@ -21,16 +21,16 @@ import { colors } from '../../shared/theme/tokens';
 
 const assets = {
   logo: require('../../shared/assets/register/brand-blue.png') as number,
-  fullName: require('../../shared/assets/register/full-name.svg') as number,
-  phone: require('../../shared/assets/register/phone.svg') as number,
-  email: require('../../shared/assets/register/email.svg') as number,
-  password: require('../../shared/assets/register/password.svg') as number,
-  eye: require('../../shared/assets/register/show-password.svg') as number,
-  facebook: require('../../shared/assets/register/facebook.svg') as number,
-  google: require('../../shared/assets/register/google.svg') as number,
+  fullName: require('../../shared/assets/register/full-name.svg') as string,
+  phone: require('../../shared/assets/register/phone.svg') as string,
+  email: require('../../shared/assets/register/email.svg') as string,
+  password: require('../../shared/assets/register/password.svg') as string,
+  eye: require('../../shared/assets/register/show-password.svg') as string,
+  facebook: require('../../shared/assets/register/facebook.svg') as string,
+  google: require('../../shared/assets/register/google.svg') as string,
 };
-function AssetIcon({ source, size = 20 }: { source: number; size?: number }): React.ReactElement {
-  return <SvgUri uri={Image.resolveAssetSource(source).uri} width={size} height={size} />;
+function AssetIcon({ source, size = 20 }: { source: string; size?: number }): React.ReactElement {
+  return <SvgXml xml={source} width={size} height={size} />;
 }
 const fields: {
   key: keyof RegisterValues;
@@ -38,7 +38,7 @@ const fields: {
   placeholder: string;
   keyboard?: KeyboardTypeOptions;
   secure?: boolean;
-  icon: number;
+  icon: string;
 }[] = [
   { key: 'fullName', label: 'Họ và tên', placeholder: 'Nguyễn Văn An', icon: assets.fullName },
   {
