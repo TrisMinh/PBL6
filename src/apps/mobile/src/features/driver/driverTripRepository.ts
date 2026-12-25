@@ -23,8 +23,8 @@ export interface DriverTripDetail extends TripProgress {
   plate: string;
   departureAt: number;
   arrivalAt: number;
-  boarded: number;
-  capacity: number;
+  boarded: number | null;
+  capacity: number | null;
 }
 export const STAGE_LABEL: Record<TripStage, string> = {
   scheduled: 'Đã lên lịch',
@@ -180,7 +180,7 @@ export function createDriverTripRepository(
       if (!tripResult.ok) return tripResult;
       const trip = tripResult.value;
       const manifestResult = await authority.getManifest(id, session);
-      if (!manifestResult.ok) return manifestResult;
+      if (!manifestResult.ok && ['unauthorized', 'expired'].includes(manifestResult.code)) return manifestResult;
       const stage: TripStage = trip.status === 'boarding' ? 'boarding'
         : trip.status === 'departed' || trip.status === 'inTransit' ? 'travelling'
           : trip.status === 'arrived' ? 'arrived'
@@ -205,7 +205,7 @@ export function createDriverTripRepository(
           plate: trip.plateNumber || vehicleLabel(trip.vehicleType),
           departureAt,
           arrivalAt,
-          ...manifestSummary(manifestResult.value),
+          ...(manifestResult.ok ? manifestSummary(manifestResult.value) : { boarded: null, capacity: null }),
           stage,
           version: trip.version,
         },

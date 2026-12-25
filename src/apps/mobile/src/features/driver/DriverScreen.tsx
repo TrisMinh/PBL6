@@ -375,14 +375,16 @@ export function DriverScreen({
                     </View>
                     <Text style={s.stateTitle}>
                       {state === 'empty'
-                        ? 'Chưa có chuyến hôm nay'
+                        ? tab === 'completed' ? 'Chưa có chuyến đã hoàn thành'
+                          : tab === 'upcoming' ? 'Chưa có chuyến sắp tới' : 'Chưa có chuyến hôm nay'
                         : state === 'error'
                           ? 'Không tải được lịch'
                           : 'Bạn không được giao chuyến này'}
                     </Text>
                     <Text style={s.stateCopy}>
                       {state === 'empty'
-                        ? 'Lịch được phân công sẽ xuất hiện tại đây.'
+                        ? tab === 'completed' ? 'Các chuyến đã hoàn thành sẽ xuất hiện tại đây.'
+                          : 'Lịch được phân công sẽ xuất hiện tại đây.'
                         : state === 'error'
                           ? 'Kết nối bị gián đoạn. Bạn có thể thử tải lại.'
                           : 'Phân công đã bị thu hồi hoặc chuyến không thuộc nhiệm vụ của bạn. Thông tin hành khách đã được ẩn.'}

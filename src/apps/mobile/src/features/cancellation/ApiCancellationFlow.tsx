@@ -20,23 +20,12 @@ function durationLabel(departureAt: string, arrivalAt: string): string {
   return `${hours} giờ${minutes ? ` ${minutes} phút` : ''}`;
 }
 
-function cancellationPolicy(quote?: CancellationQuote | null): string {
-  if (!quote) {
-    return 'Phí hủy 10%, 20% hoặc 30% tùy thời điểm; không tự hủy trong 2 giờ cuối';
-  }
-  const gross = quote.feeVnd + quote.refundVnd;
-  const rate = gross > 0 ? Math.round((quote.feeVnd / gross) * 100) : 0;
-  if (rate === 10) return 'Mức 1 — Từ 24 giờ trở lên · phí 10%, hoàn 90%';
-  if (rate === 20) return 'Mức 2 — Từ 6 đến dưới 24 giờ · phí 20%, hoàn 80%';
-  if (rate === 30) return 'Mức 3 — Từ 2 đến dưới 6 giờ · phí 30%, hoàn 70%';
-  return `Theo báo giá backend${quote.policyVersion ? ` (${quote.policyVersion})` : ''}`;
-}
-
-function cancellationFeeLabel(quote: CancellationQuote | null): string {
-  if (!quote) return 'Phí hủy';
-  const gross = quote.feeVnd + quote.refundVnd;
-  const rate = gross > 0 ? Math.round((quote.feeVnd / gross) * 100) : 0;
-  return rate > 0 ? `Phí hủy ${rate}%` : 'Phí hủy theo báo giá';
+export function cancellationPolicy(quote: CancellationQuote | null, channel?: string): string {
+  if (!quote) return 'Chọn vé để xem phí hủy và số tiền được hoàn.';
+  if (channel === 'PAY_LATER' && quote.feeVnd === 0 && quote.refundVnd === 0)
+    return 'Vé trả sau chưa thu tiền nên không có khoản hoàn. Bạn không mất phí hủy.';
+  if (!quote.refundVnd) return 'Không có khoản hoàn cho các vé đã chọn.';
+  return 'Số tiền hoàn đã trừ phí hủy của các vé đã chọn.';
 }
 
 export function ApiCancellationFlow({
@@ -249,7 +238,7 @@ export function ApiCancellationFlow({
           ) : (
             <View style={{ height: 56 }} />
           )}
-          <ScrollView
+          <ScrollView key={stage}
             testID={`cancellation.api.${stage}`}
             contentContainerStyle={[s.scroll, { paddingTop: 0 }]}
           >
@@ -265,9 +254,11 @@ export function ApiCancellationFlow({
                     <Text style={s.small}>{pickupNames}</Text>
                   </View>
                   <View style={s.routeCenter}>
-                    <SearchIcon source={searchAssets.line} width={94} height={2} />
-                    <View style={{ position: 'absolute' }}>
-                      <SearchIcon source={searchAssets.bus} width={26} height={17} />
+                    <View style={{ height: 20, justifyContent: 'center', alignItems: 'center' }}>
+                      <SearchIcon source={searchAssets.line} width={94} height={2} />
+                      <View style={{ position: 'absolute' }}>
+                        <SearchIcon source={searchAssets.bus} width={26} height={17} />
+                      </View>
                     </View>
                     <Text style={s.small}>
                       {trip ? durationLabel(trip.departureAt, trip.arrivalAt) : ''}
@@ -366,7 +357,7 @@ export function ApiCancellationFlow({
                   <Image source={c.policy} style={{ width: 20, height: 20 }} />
                   <View style={s.flex}>
                     <Text style={s.small}>Chính sách hủy</Text>
-                    <Text style={s.body}>{cancellationPolicy(quote)}</Text>
+                    <Text style={s.body}>{cancellationPolicy(quote, selectedTickets[0]?.paymentChannel)}</Text>
                   </View>
                 </View>
                 <View style={s.field}>
@@ -377,7 +368,7 @@ export function ApiCancellationFlow({
                     <Text style={s.small}>
                       {busy && !quote
                         ? 'Đang tính phí hủy…'
-                        : `${cancellationFeeLabel(quote)}: ${formatFare(quote?.feeVnd ?? 0)}`}
+                        : `Phí hủy: ${formatFare(quote?.feeVnd ?? 0)}`}
                     </Text>
                   </View>
                   <Text style={[s.body, s.bold]}>
@@ -447,12 +438,12 @@ export function ApiCancellationFlow({
                 </Text>
                 <Text style={s.paymentSuccessNote}>
                   {stage === 'success'
-                    ? 'Backend đã xác nhận giao dịch hoàn tiền thành công.'
+                    ? 'Hệ thống đã xác nhận giao dịch hoàn tiền thành công.'
                     : stage === 'failed'
-                      ? 'Backend báo giao dịch hoàn tiền thất bại. Bạn có thể quay lại và kiểm tra vé.'
+                      ? 'Hệ thống báo giao dịch hoàn tiền thất bại. Bạn có thể quay lại và kiểm tra vé.'
                       : refund?.id
                         ? 'Vé đã hủy và ghế đã được trả trống. Yêu cầu hoàn tiền đang được xử lý.'
-                        : 'Backend đã nhận yêu cầu hủy vé; đang chờ tạo bản ghi hoàn tiền.'}
+                        : 'Hệ thống đã nhận yêu cầu hủy vé; đang chờ tạo bản ghi hoàn tiền.'}
                 </Text>
                 <View style={s.progress}>
                   <View style={[s.progressTrack, { left: '16.67%', right: '16.67%' }]} />
@@ -503,7 +494,7 @@ export function ApiCancellationFlow({
                 <View style={s.paymentSummary}>
                   <Text style={s.small}>Mã hoàn tiền</Text>
                   <Text testID="cancel.api.refund.reference" style={s.body}>
-                    {refund?.id || 'Đang chờ backend tạo mã hoàn tiền'}
+                    {refund?.id || 'Đang chờ tạo mã hoàn tiền'}
                   </Text>
                   <Text testID="cancel.api.refund.status" style={s.small}>
                     {refund?.state === 'succeeded'
@@ -549,7 +540,7 @@ export function ApiCancellationFlow({
                       : formatFare(quote?.refundVnd ?? 0)}
                   </Text>
                 </Text>
-                <Text style={s.small}>Theo điều kiện backend</Text>
+                <Text style={s.small}>Theo vé đã chọn</Text>
               </View>
             ) : null}
             {error ? (

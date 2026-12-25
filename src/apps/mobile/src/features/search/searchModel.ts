@@ -193,3 +193,12 @@ export function filterTrips(trips: readonly SearchTrip[], filters: SearchFilters
 export function formatFare(fare: number): string {
   return `${fare.toLocaleString('vi-VN')}đ`;
 }
+
+export function emptySearchMessage(filters: SearchFilters): string {
+  const price = Boolean(filters.minFare || filters.maxFare);
+  const other = filters.time || filters.period || filters.operator || filters.pickup || filters.dropoff;
+  if (other || (price && filters.vehicle)) return 'Không có chuyến phù hợp với bộ lọc hiện tại.';
+  if (price) return 'Không có chuyến trong khoảng giá đã chọn.';
+  if (filters.vehicle) return 'Không có chuyến thuộc loại xe đã chọn.';
+  return 'Chưa có chuyến cho hành trình và ngày đã chọn.';
+}

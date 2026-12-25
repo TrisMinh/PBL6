@@ -99,7 +99,7 @@ export function useDriverTripDetail(
         );
         return;
       }
-      const manifest = review
+      const manifest = review || repository.kind === 'http'
         ? null
         : await getManifestRepository(service, repository).load(tripId, session);
       if (request !== generation.current) return;

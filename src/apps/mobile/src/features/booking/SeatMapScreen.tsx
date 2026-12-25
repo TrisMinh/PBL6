@@ -165,10 +165,10 @@ export function SeatMapScreen({
           </Text>
         </View>
         <View style={s.spread}>
-          <Text style={s.small}>Ghế <Text style={s.body}>{state.seats.join(', ') || 'Chưa chọn'}</Text></Text>
+          <Text style={[s.small, { flexShrink: 1 }]}>Ghế <Text style={s.body}>{state.seats.join(', ') || 'Chưa chọn'}</Text></Text>
           <Text style={s.small}>Tổng cộng <Text style={[s.body, s.bold]}>{formatFare(state.seats.length * bookingTrip(state).fare)}</Text></Text>
         </View>
-        {state.error && <Text accessibilityRole="alert" style={s.error}>{state.error}</Text>}
+        <View style={{ minHeight: 28 }}>{state.error && <Text accessibilityRole="alert" style={s.error}>{state.error}</Text>}</View>
         <PrimaryButton testID="booking.seats.continue" label="Tiếp tục" onPress={onContinue} disabled={!state.seats.length} />
       </View>
       <AppNotice notice={notice} onClose={() => setNotice(null)} successIcon={a.paymentSuccess} />

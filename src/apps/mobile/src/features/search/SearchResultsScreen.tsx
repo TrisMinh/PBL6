@@ -18,6 +18,7 @@ import {
   tripDisplayCode,
   formatFare,
   type SearchTrip,
+  emptySearchMessage,
 } from './searchModel';
 import { SearchFilterSheet } from './SearchFilterSheet';
 import { SearchIcon, searchAssets as a } from './searchAssets';
@@ -366,10 +367,8 @@ export function SearchResultsScreen({
                 <Text style={s.emptyText}>
                   {isProductionApi
                     ? apiLoading
-                      ? 'Đang tải chuyến từ backend…'
-                      : apiError ?? (available.length
-                        ? 'Không có chuyến phù hợp với bộ lọc.'
-                        : 'Backend chưa có chuyến phù hợp với tuyến đã chọn.')
+                      ? 'Đang tìm chuyến xe…'
+                      : apiError ?? emptySearchMessage(filters)
                     : available.length
                       ? 'Không có chuyến phù hợp với bộ lọc.'
                       : 'Chưa có dữ liệu chuyến mô phỏng cho tuyến đã chọn.'}

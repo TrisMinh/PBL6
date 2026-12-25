@@ -87,10 +87,12 @@ export function GuestTicketLookupScreen({
       <Text style={styles.hint}>Bạn có thể tìm mã vé trong vé điện tử đã nhận.</Text>
       {form.result ? (
         <View style={styles.field} testID="guest.lookup.result">
-          <Text style={styles.label}>Mã vé: {form.result.code}</Text>
-          <Text style={styles.label}>Hành khách: {form.result.passengerName ?? '—'}</Text>
-          <Text style={styles.label}>Ghế: {form.result.seatId}</Text>
-          <Text style={styles.label}>Trạng thái: {form.result.status}</Text>
+          <Text style={styles.resultRow}>Mã vé: {form.result.code}</Text>
+          <Text style={styles.resultRow}>Hành khách: {form.result.passengerName ?? '—'}</Text>
+          <Text style={styles.resultRow}>Ghế: {form.result.seatId}</Text>
+          <Text style={styles.resultRow}>Trạng thái: {
+            ({ issued: 'Đã phát hành', checkedIn: 'Đã lên xe', cancelled: 'Đã hủy', refunded: 'Đã hoàn tiền', used: 'Đã sử dụng' } as Record<string, string>)[form.result.status ?? ''] ?? 'Chưa cập nhật'
+          }</Text>
         </View>
       ) : null}
     </GuestScreenLayout>
