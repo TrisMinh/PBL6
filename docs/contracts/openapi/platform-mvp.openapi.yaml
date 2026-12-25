@@ -2071,8 +2071,11 @@ components:
         active: {type: boolean}
     TripSeat:
       type: object
-      required: [id, code, type, status, price, rowVersion]
+      required: [id, code, type, status, price, rowVersion, deck, row, column]
       properties:
+        deck: {type: integer}
+        row: {type: integer}
+        column: {type: integer}
         id: {$ref: '#/components/schemas/Id'}
         code: {type: string}
         type: {type: string}

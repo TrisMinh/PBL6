@@ -26,7 +26,7 @@ export interface BookingState {
   dropoff: string;
   error: string | null;
 }
-export type BookingSeat = { id: string; floor: string; status: 'available' | 'held' | 'occupied' | 'disabled' };
+export type BookingSeat = { row?: number; column?: number; id: string; floor: string; status: 'available' | 'held' | 'occupied' | 'disabled' };
 export const SEATS: BookingSeat[] = ['A', 'B'].flatMap((floor) =>
   Array.from({ length: 17 }, (_, i) => ({
     id: `${floor}${String(i + 1).padStart(2, '0')}`,
@@ -189,7 +189,7 @@ export function seatsForTrip(trip?: SearchTrip, apiSeats?: Seat[]): BookingSeat[
     const status: BookingSeat['status'] = seat.state === 'available' ? 'available'
       : seat.state === 'heldByOther' ? 'held'
         : seat.state === 'booked' ? 'occupied' : 'disabled';
-    return { id: seat.label, floor: seat.label.match(/^[A-Z]/)?.[0] ?? 'A', status };
+    return { id: seat.label, floor: seat.deck == null ? '' : String(seat.deck), row: seat.row, column: seat.column, status };
   });
   if (!trip || trip.id === 'NK118') return SEATS;
   const capacity = Number(trip.vehicle.match(/\d+/)?.[0] ?? 34);
