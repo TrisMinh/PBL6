@@ -1,6 +1,6 @@
 .auth-page {
   background: var(--color-bg-subtle) url("../../../assets/auth/backdrop.png")
-    center/cover;
+    center/cover no-repeat;
   padding: var(--space-section-inset) var(--space-page-gutter);
   min-width: 0;
 }
@@ -190,8 +190,9 @@
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 1024px;
-  padding: 92px 80px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(24px, calc(50dvh - 420px), 92px) 80px;
   background-color: var(--color-auth-canvas);
   color: var(--color-auth-ink);
   font-family: var(--font-body);
@@ -757,7 +758,6 @@
 @media (max-width: 1439px) {
   .auth-page {
     display: block;
-    min-height: 100dvh;
     padding: 24px 16px;
   }
 
