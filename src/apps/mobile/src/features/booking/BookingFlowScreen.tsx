@@ -505,7 +505,7 @@ export function BookingFlowScreen({
   return (
     <View style={s.root}>
       {state.stage !== 'seats' && <BookingBackground />}
-      <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }}>
         <View style={s.content}>
           <BookingHeader
             title={

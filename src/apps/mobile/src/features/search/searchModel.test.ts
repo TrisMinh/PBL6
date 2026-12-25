@@ -1,3 +1,4 @@
+import { emptySearchMessage } from './searchModel';
 import { demoTripsFor, filterTrips, INITIAL_FILTERS, SEARCH_TRIPS } from './searchModel';
 test.each([
   ['TP.HCM', 'Đà Lạt'], ['Hồ Chí Minh', 'Lâm Đồng'], ['TP.HCM', 'Lâm Đồng'],
@@ -44,4 +45,12 @@ test('evening includes 18:00 and malformed times or inverted prices never match'
   expect(
     filterTrips(SEARCH_TRIPS, { ...INITIAL_FILTERS, minFare: '400000', maxFare: '300000' }),
   ).toEqual([]);
+});
+
+test('empty search distinguishes filters from an empty route', () => {
+  expect(emptySearchMessage(INITIAL_FILTERS)).toContain('hành trình');
+  const price = { ...INITIAL_FILTERS, maxFare: '100000' };
+  expect(emptySearchMessage(price)).toContain('khoảng giá');
+  expect(emptySearchMessage({ ...price, vehicle: 'Cabin' })).toContain('bộ lọc');
+  expect(emptySearchMessage({ ...INITIAL_FILTERS, vehicle: 'Cabin' })).toContain('loại xe');
 });

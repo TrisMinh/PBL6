@@ -82,6 +82,7 @@ export const guestStyles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 18,
   },
+  resultRow: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: colors.textPrimary, marginVertical: 4 },
   label: {
     position: 'absolute',
     top: -8,

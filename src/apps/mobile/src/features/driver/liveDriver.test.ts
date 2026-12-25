@@ -1,7 +1,7 @@
 import { createProductionApiRepository } from '../../repositories/api/createProductionApiRepository';
 import { createManifestRepository, createMemoryManifestStorage } from './driverManifestRepository';
 import { manifestSummary } from './manifestSummary';
-import type { DriverTripRepository } from './driverTripRepository';
+import { createDriverTripRepository, createMemoryTripStorage, type DriverTripRepository } from './driverTripRepository';
 import type { Session, ManifestEntry } from '../../domain/types';
 
 const session: Session = {
@@ -118,4 +118,29 @@ test('batches assigned trip details, preserves order and uses the assigned plate
     ok: true,
     value: [{ id: 'b' }, { id: 'a', plateNumber: 'TEST' }],
   });
+});
+
+test('driver detail separates manifest denial from assignment denial and retries without stale passengers', async () => {
+  const authority = {
+    kind: 'http',
+    validateSession: jest.fn().mockResolvedValue({ ok: true, value: session }),
+    getAssignedTrip: jest.fn().mockResolvedValue({ ok: true, value: {
+      id: 'trip', pickupStops: [], dropoffStops: [], plateNumber: 'TEST',
+      departureAt: '2026-12-26T00:00:00Z', arrivalAt: '2026-12-26T01:00:00Z',
+    } }),
+    getManifest: jest.fn().mockResolvedValueOnce({ ok: false, code: 'forbidden' })
+      .mockResolvedValueOnce({ ok: true, value: [] })
+      .mockResolvedValueOnce({ ok: false, code: 'network' })
+      .mockResolvedValueOnce({ ok: false, code: 'unauthorized' }),
+  };
+  const repo = createDriverTripRepository(authority as unknown as Parameters<typeof createDriverTripRepository>[0],
+    { storage: createMemoryTripStorage() });
+  const read = () => repo.get('trip', session);
+  await expect(read()).resolves.toMatchObject({ ok: true, value: { id: 'trip', boarded: null, capacity: null } });
+  await expect(read()).resolves.toMatchObject({ ok: true, value: { boarded: 0, capacity: 0 } });
+  await expect(read()).resolves.toMatchObject({ ok: true, value: { boarded: null, capacity: null } });
+  await expect(read()).resolves.toMatchObject({ ok: false, code: 'unauthorized' });
+  authority.getAssignedTrip.mockResolvedValueOnce({ ok: false, code: 'forbidden' });
+  await expect(read()).resolves.toMatchObject({ ok: false, code: 'forbidden' });
+  expect(authority.getManifest).toHaveBeenCalledTimes(4);
 });

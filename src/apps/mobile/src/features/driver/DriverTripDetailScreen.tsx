@@ -286,12 +286,21 @@ export function DriverTripDetailScreen({
                   <View style={s.divider} />
                   {infoRow('imgIconClock1', 'Ngày khởi hành', departureDate)}
                   {infoRow('imgIconBus', 'Phương tiện', trip.plate)}
-                  {infoRow('imgIconUser', 'Đã lên xe', `${trip.boarded} / ${trip.capacity} khách`)}
-                  <Action
-                    label="Danh sách hành khách"
-                    testID="driver.detail.passengers"
-                    onPress={() => setManifestOpen(true)}
-                  />
+                  {trip.boarded === null ? (
+                    <>
+                      <Text accessibilityRole="alert" style={d.lockHint}>Chưa tải được danh sách hành khách. Vui lòng thử lại.</Text>
+                      <Action label="Tải lại" testID="driver.detail.retryManifest" onPress={() => void detail.reload()} />
+                    </>
+                  ) : (
+                    <>
+                      {infoRow('imgIconUser', 'Đã lên xe', `${trip.boarded} / ${trip.capacity} khách`)}
+                      <Action
+                        label="Danh sách hành khách"
+                        testID="driver.detail.passengers"
+                        onPress={() => setManifestOpen(true)}
+                      />
+                    </>
+                  )}
                 </View>
                 <View style={[s.card, d.stops]}>
                   <View style={s.row}>

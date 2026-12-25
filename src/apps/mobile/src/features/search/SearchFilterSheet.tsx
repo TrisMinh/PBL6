@@ -168,7 +168,7 @@ export function SearchFilterSheet({
             {section === 'sort' && options('sort', SORTS)}
             {section === 'period' && options('period', PERIODS)}
             {section === 'vehicle' &&
-              options('vehicle', [['', apiMode ? 'T\u1ea5t c\u1ea3 lo\u1ea1i xe API' : 'T\u1ea5t c\u1ea3 15 lo\u1ea1i xe'], ...vehicleOptions])}
+              options('vehicle', [['', apiMode ? 'T\u1ea5t c\u1ea3 lo\u1ea1i xe' : 'T\u1ea5t c\u1ea3 15 lo\u1ea1i xe'], ...vehicleOptions])}
             {section === 'operator' &&
               options('operator', [
                 ['', 'Tất cả nhà xe'],

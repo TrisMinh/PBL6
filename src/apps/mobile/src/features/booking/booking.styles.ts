@@ -100,7 +100,7 @@ export const bookingStyles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 18,
-    height: 150,
+    minHeight: 150,
     borderRadius: 20,
     gap: 8,
     boxShadow: '0px -4px 16px rgba(10,26,56,0.13)',
