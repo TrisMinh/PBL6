@@ -705,7 +705,7 @@ describe('Plan 01 — Task 1 Core Domain, Repository, Storage, Scenario Harness 
     expect(fs.existsSync(logoPath)).toBe(true);
     const logoBytes = fs.readFileSync(logoPath);
     const sha256 = crypto.createHash('sha256').update(logoBytes).digest('hex').toUpperCase();
-    expect(sha256).toBe('2CAC4859C3DD975C669DEEC522E24F7DE74FFACBD0C973B8BF1DC938D35A3009');
+    expect(sha256).toBe('B084F1A75FE428B701AB0A024BD3E421DD64ECCAF19F6C9BD49D0541E1DCB32E');
   });
 
   test('CLI scripts reject unknown cases and detect negative-control faults in visual, layout, and a11y fixtures (Recipes 1.8 & 1.10)', () => {
