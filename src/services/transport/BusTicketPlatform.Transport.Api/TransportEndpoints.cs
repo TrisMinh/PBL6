@@ -51,6 +51,12 @@ public static class TransportEndpoints
         op.MapPost("/drivers/{driverId:guid}/deactivate", DeactivateDriverAsync);
         op.MapPost("/drivers/{driverId:guid}/activate", ActivateDriverAsync);
         op.MapGet("/routes", ListRoutesAsync);
+        op.MapGet("/stops", async (HttpContext context, TransportService service) =>
+        {
+            var actor = ActorOf(context);
+            return actor is null ? NeedUser(context.CorrelationId())
+                : (await service.ListStopsAsync(actor, context.RequestAborted)).ToHttp(context.CorrelationId());
+        });
         op.MapPost("/routes", CreateRouteAsync);
         op.MapPatch("/routes/{routeId:guid}", UpdateRouteAsync);
         op.MapPut("/routes/{routeId:guid}/stops", ReplaceStopsAsync);

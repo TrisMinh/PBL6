@@ -4,6 +4,8 @@ import {
   CREATE_ROUTE_DRAFT_KEY,
   loadCreateRouteDraft,
   saveCreateRouteDraft,
+  emptyCreateRouteDraft,
+  readSavedCreateRouteDraft,
 } from "./createRouteDraft";
 import { routeInputSchema, operatorRouteSchema } from "./routes.schema";
 describe("Create Operator route", () => {
@@ -13,7 +15,29 @@ describe("Create Operator route", () => {
     expect(loadCreateRouteDraft()).toEqual(incomplete);
     expect(routeInputSchema.safeParse(incomplete).success).toBe(false);
     sessionStorage.setItem(CREATE_ROUTE_DRAFT_KEY, "invalid");
-    expect(loadCreateRouteDraft().stops).toHaveLength(4);
+    expect(readSavedCreateRouteDraft()).toBeNull();
+    expect(loadCreateRouteDraft()).toMatchObject({
+      name: "",
+      origin: "",
+      destination: "",
+      stops: [],
+    });
+    sessionStorage.removeItem(CREATE_ROUTE_DRAFT_KEY);
+  });
+  it("starts a new route without sample data or reusing a saved draft", () => {
+    saveCreateRouteDraft(CREATE_ROUTE_SAMPLE);
+    const fresh = emptyCreateRouteDraft();
+    expect(fresh).toMatchObject({
+      name: "",
+      origin: "",
+      destination: "",
+      region: "",
+      distance: 0,
+      hours: 0,
+      stops: [],
+    });
+    expect(fresh.id).not.toBe(CREATE_ROUTE_SAMPLE.id);
+    expect(readSavedCreateRouteDraft()).toEqual(CREATE_ROUTE_SAMPLE);
     sessionStorage.removeItem(CREATE_ROUTE_DRAFT_KEY);
   });
   it("stores route name, direction and internal note through the API", async () => {

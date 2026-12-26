@@ -19,7 +19,7 @@ public sealed record BusInput(string PlateNumber, string Type, IReadOnlyList<str
 public sealed record BusDto(Guid Id, string PlateNumber, string Type, IReadOnlyList<string> Amenities, long ExpectedVersion, string Status, int SeatTemplateVersion, IReadOnlyList<SeatInput> Seats);
 public sealed record DriverInput(Guid UserId, string LicenseNumber, DateOnly LicenseExpiresOn, long ExpectedVersion);
 public sealed record DriverProfileDto(Guid Id, Guid UserId, string LicenseNumber, DateOnly LicenseExpiresOn, long ExpectedVersion, string Status);
-public sealed record RouteStopInput(string Name, string? Address, int Sequence, int OffsetMinutes, bool PickupAllowed, bool DropoffAllowed);
+public sealed record RouteStopInput(string Name, string? Address, int Sequence, int OffsetMinutes, bool PickupAllowed, bool DropoffAllowed, Guid? StopId = null);
 public sealed record TripStopDto(Guid Id, string Name, string? Address, int Sequence, int OffsetMinutes, bool PickupAllowed, bool DropoffAllowed);
 public sealed record RouteInput(string Name, string Origin, string Destination, decimal? DistanceKm, int? DurationMinutes, long ExpectedVersion,
     IReadOnlyList<RouteStopInput>? Stops = null, bool? Paused = null, System.Text.Json.JsonElement? Metadata = null);
@@ -123,6 +123,7 @@ public interface ITransportRepository
     Task<RouteRecord?> GetRouteAsync(Guid organizationId, Guid routeId, CancellationToken cancellationToken);
     Task<RouteRecord> SaveRouteAsync(Guid orgId, Guid routeId, RouteInput input, RouteRecord? current, CancellationToken cancellationToken);
     Task UpdateRouteAsync(RouteRecord route, IReadOnlyList<RouteStopRecord>? stops, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StopRecord>> ListStopsAsync(Guid organizationId, CancellationToken cancellationToken);
     Task<StopRecord> UpsertStopAsync(Guid organizationId, string name, string? address, CancellationToken cancellationToken);
     Task InsertTripsAsync(IReadOnlyList<TripDraftPlan> plans, CancellationToken cancellationToken, TripDraftPlan? source = null);
     Task InsertTripAsync(TripRecord trip, DriverAssignmentRecord assignment, CancellationToken cancellationToken);

@@ -249,3 +249,13 @@
     flex: 1 1 100%;
   }
 }
+.operator-new-route__empty {
+  margin-top: 20px;
+  padding: 24px 20px;
+  border: 1px dashed #c8d8ee;
+  border-radius: 10px;
+  background: #fafcff;
+  color: #71839a;
+  font-size: 12px;
+  line-height: 20px;
+}

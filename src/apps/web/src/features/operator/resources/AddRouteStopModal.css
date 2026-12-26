@@ -245,3 +245,68 @@
     flex: 1;
   }
 }
+.operator-add-stop__section {
+  margin-top: 0;
+}
+.operator-add-stop__field input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #10233e;
+  font: 600 12px var(--font-body);
+  line-height: 18px;
+}
+.operator-add-stop__field input::placeholder {
+  color: #8a9bb2;
+  font-weight: 400;
+}
+.operator-add-stop__field:focus-within {
+  border-color: #1f67e8;
+  box-shadow: 0 0 0 2px rgb(31 103 232 / 10%);
+}
+.operator-add-stop__field input:focus-visible,
+.operator-add-stop__field select:focus-visible {
+  outline: none;
+}
+.operator-add-stop__hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 17px;
+  color: #71839a;
+}
+.operator-add-stop__timing {
+  margin-top: 22px;
+}
+.operator-add-stop__field > span {
+  font-size: 10px;
+  line-height: 14px;
+}
+.operator-add-stop__field select {
+  font-size: 12px;
+}
+.operator-add-stop__header p {
+  font-size: 12px;
+  line-height: 18px;
+}
+.operator-add-stop__preview {
+  gap: 8px;
+  min-height: 0;
+  margin-top: 20px;
+}
+.operator-add-stop__preview > span,
+.operator-add-stop__types legend {
+  font-size: 10px;
+  line-height: 14px;
+}
+.operator-add-stop__types > div {
+  padding-right: 0;
+  gap: 10px;
+}
+.operator-add-stop__types label {
+  padding: 12px;
+  gap: 8px;
+  min-height: 52px;
+}

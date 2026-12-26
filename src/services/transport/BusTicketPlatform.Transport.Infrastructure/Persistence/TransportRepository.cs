@@ -338,7 +338,9 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
         {
             foreach (var item in items)
             {
-                var stop = await UpsertStopAsync(connection, tx, orgId, item.Name.Trim(), item.Address, cancellationToken);
+                var stop = item.StopId is { } stopId
+                    ? await ReadSavedStopAsync(connection, tx, orgId, stopId, cancellationToken)
+                    : await UpsertStopAsync(connection, tx, orgId, item.Name.Trim(), item.Address, cancellationToken);
                 var role = item.Sequence == 0 ? "ORIGIN" : item.Sequence == items.Count - 1 ? "DESTINATION" : "INTERMEDIATE";
                 stops.Add(new RouteStopRecord(ids.NewUuidV7(), routeId, stop.Id, item.Sequence, role,
                     item.OffsetMinutes, item.PickupAllowed, item.DropoffAllowed, stop.Name, stop.Address));
@@ -438,6 +440,34 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
         }
     }
 
+    private static async Task<StopRecord> ReadSavedStopAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid organizationId, Guid stopId, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT id, organization_id, name, address, province_code FROM stops
+            WHERE id = @id AND organization_id = @org AND status = 'ACTIVE';
+            """, connection, tx);
+        command.Parameters.AddWithValue("id", stopId);
+        command.Parameters.AddWithValue("org", organizationId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) throw new InvalidOperationException("Saved stop is unavailable.");
+        return new StopRecord(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3), reader.GetString(4));
+    }
+
+    public async Task<IReadOnlyList<StopRecord>> ListStopsAsync(Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT id, organization_id, name, address, province_code
+            FROM stops WHERE organization_id = @org AND status = 'ACTIVE' ORDER BY name, id;
+            """, connection);
+        command.Parameters.AddWithValue("org", organizationId);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var stops = new List<StopRecord>();
+        while (await reader.ReadAsync(cancellationToken))
+            stops.Add(new StopRecord(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+        return stops;
+    }
+
     public async Task<StopRecord> UpsertStopAsync(Guid organizationId, string name, string? address, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
@@ -448,12 +478,14 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
     {
         await using (var existing = new NpgsqlCommand("""
             SELECT id, organization_id, name, address, province_code
-            FROM stops WHERE organization_id = @org AND lower(name) = lower(@name)
+            FROM stops WHERE organization_id = @org AND lower(trim(name)) = lower(@name)
+              AND lower(trim(address)) = lower(@address) AND status = 'ACTIVE'
             LIMIT 1;
             """, connection, tx))
         {
             existing.Parameters.AddWithValue("org", organizationId);
-            existing.Parameters.AddWithValue("name", name);
+            existing.Parameters.AddWithValue("name", name.Trim());
+            existing.Parameters.AddWithValue("address", (address ?? name).Trim());
             await using var reader = await existing.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
             {
@@ -461,7 +493,7 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
             }
         }
 
-        var stop = new StopRecord(ids.NewUuidV7(), organizationId, name.Trim(), address ?? name.Trim(), "NA");
+        var stop = new StopRecord(ids.NewUuidV7(), organizationId, name.Trim(), (address ?? name).Trim(), "NA");
         await using var insert = new NpgsqlCommand("""
             INSERT INTO stops (id, organization_id, code, name, address, province_code, status, created_at, updated_at)
             VALUES (@id, @org, @code, @name, @address, @province, 'ACTIVE', NOW(), NOW());

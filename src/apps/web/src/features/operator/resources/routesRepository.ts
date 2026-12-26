@@ -20,8 +20,14 @@ function adapt(route: Row, extra: Row = {}): OperatorRoute {
     updatedAt: route.updatedAt ?? extra.updatedAt ?? "",
     stops: route.stops.map((s: Row, i: number) => ({
       id: s.id,
+      ...(typeof s.id === "string" && /^[0-9a-f-]{36}$/i.test(s.id)
+        ? { stopId: s.id }
+        : {}),
       name: s.name,
       address: s.address ?? "",
+      ...(s.offsetMinutes !== undefined
+        ? { offsetMinutes: s.offsetMinutes }
+        : {}),
       kind:
         s.pickupAllowed && s.dropoffAllowed
           ? "both"
@@ -67,10 +73,13 @@ export async function saveOperatorRoute(
       paused: value.status === "paused",
       metadata: value,
       stops: value.stops.map((s, i) => ({
+        stopId: s.stopId,
         name: s.name,
         address: s.address,
         sequence: i,
-        offsetMinutes: Math.round((s.km / value.distance) * value.hours * 60),
+        offsetMinutes:
+          s.offsetMinutes ??
+          Math.round((s.km / value.distance) * value.hours * 60),
         pickupAllowed: s.kind !== "dropoff",
         dropoffAllowed: s.kind !== "pickup",
       })),

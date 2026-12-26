@@ -1,23 +1,23 @@
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { displayCode } from "../components/displayCode";
 import { AddRouteStopModal } from "./AddRouteStopModal";
-import * as Dialog from "@radix-ui/react-dialog";
+
 import { useRef, useState, type ReactElement, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { OperatorSidebar } from "../components/OperatorSidebar";
 import { Button } from "@/shared/ui/Button/Button";
-import { Input } from "@/shared/ui/Input/Input";
+
 import {
   routeInputSchema,
-  stopSchema,
   STOP_KIND,
   type RouteStop,
   type OperatorRoute,
 } from "./routes.schema";
 import { saveOperatorRoute } from "./routesRepository";
 import {
-  loadCreateRouteDraft,
+  emptyCreateRouteDraft,
+  readSavedCreateRouteDraft,
   draftFromExistingRoute,
   saveCreateRouteDraft,
   CREATE_ROUTE_DRAFT_KEY,
@@ -52,89 +52,10 @@ function RouteField({
         step={type === "number" ? "any" : undefined}
         min={type === "number" ? 0 : undefined}
         maxLength={maxLength}
-        value={value}
+        value={type === "number" && value === 0 ? "" : value}
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
-  );
-}
-function DraftStopEditor({
-  stop,
-  distance,
-  save,
-}: {
-  stop?: RouteStop;
-  distance: number;
-  save: (stop: RouteStop) => void;
-}): ReactElement {
-  const [value, setValue] = useState<RouteStop>(
-    () =>
-      stop ?? {
-        id: crypto.randomUUID(),
-        name: "",
-        address: "",
-        kind: "both",
-        km: 0,
-      },
-  );
-  const [error, setError] = useState("");
-  return (
-    <form
-      className="operator-routes__editor"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const parsed = stopSchema.safeParse(value);
-        if (!parsed.success || value.km > distance) {
-          setError(
-            "Điền đầy đủ tên/địa chỉ và khoảng cách trong chiều dài tuyến.",
-          );
-          return;
-        }
-        save(parsed.data);
-      }}
-    >
-      <Input
-        label="Tên điểm dừng"
-        value={value.name}
-        required
-        maxLength={100}
-        onChange={(e) => setValue({ ...value, name: e.target.value })}
-      />
-      <Input
-        label="Địa chỉ"
-        value={value.address}
-        required
-        maxLength={200}
-        onChange={(e) => setValue({ ...value, address: e.target.value })}
-      />
-      <label>
-        Loại phục vụ
-        <select
-          value={value.kind}
-          onChange={(e) =>
-            setValue({ ...value, kind: e.target.value as RouteStop["kind"] })
-          }
-        >
-          {Object.entries(STOP_KIND).map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Input
-        label="Khoảng cách từ điểm đầu (km)"
-        type="number"
-        min={0}
-        max={distance}
-        step="any"
-        required
-        value={value.km}
-        onChange={(e) => setValue({ ...value, km: Number(e.target.value) })}
-      />
-      {error && <p role="alert">{error}</p>}
-      <Button type="submit">Lưu điểm dừng</Button>
-    </form>
   );
 }
 export function CreateRoutePage({
@@ -142,11 +63,14 @@ export function CreateRoutePage({
   returnTo = "/operator/routes",
 }: { route?: OperatorRoute; returnTo?: string } = {}): ReactElement {
   const [draft, setDraft] = useState(() =>
-      route ? draftFromExistingRoute(route) : loadCreateRouteDraft(),
+      route ? draftFromExistingRoute(route) : emptyCreateRouteDraft(),
     ),
     [message, setMessage] = useState(""),
     [draftSaved, setDraftSaved] = useState<boolean | null>(null),
     [errors, setErrors] = useState<string[]>([]);
+  const [savedDraft, setSavedDraft] = useState(() =>
+    route ? null : readSavedCreateRouteDraft(),
+  );
   const [stopEditor, setStopEditor] = useState<{ stop?: RouteStop } | null>(
     null,
   );
@@ -188,13 +112,14 @@ export function CreateRoutePage({
   const submit = (event: FormEvent): void => {
     event.preventDefault();
     if (lock.current) return;
-    const parsed = routeInputSchema.safeParse(draft);
+    const parsed = routeInputSchema.safeParse({
+      ...draft,
+      region:
+        draft.region.trim() ||
+        `${draft.origin.trim()} – ${draft.destination.trim()}`,
+    });
     if (!parsed.success) {
       const issues: string[] = [];
-      if (!/^RT-[A-Z0-9-]{3,40}$/.test(draft.id))
-        issues.push(
-          "Mã tuyến phải bắt đầu RT- và chỉ gồm chữ in hoa, số, dấu gạch ngang.",
-        );
       if (
         !draft.name.trim() ||
         !draft.origin.trim() ||
@@ -237,19 +162,49 @@ export function CreateRoutePage({
             ← Quản lý tuyến
           </Link>
         </header>
+        {savedDraft && (
+          <section
+            className="operator-new-route__panel"
+            aria-label="Bản nháp đã lưu"
+          >
+            <p>Bạn có bản nháp tuyến chưa hoàn tất.</p>
+            <Button
+              type="button"
+              onClick={() => {
+                setDraft({
+                  ...savedDraft,
+                  id: savedDraft.id || crypto.randomUUID(),
+                });
+                setSavedDraft(null);
+                setErrors([]);
+              }}
+            >
+              Tiếp tục bản nháp
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setDraft(emptyCreateRouteDraft());
+                setSavedDraft(null);
+                setErrors([]);
+                try {
+                  sessionStorage.removeItem(CREATE_ROUTE_DRAFT_KEY);
+                } catch {
+                  /* Continue with an empty form. */
+                }
+              }}
+            >
+              Tạo mới
+            </Button>
+          </section>
+        )}
         <form onSubmit={submit}>
           <div className="operator-new-route__top">
             <section className="operator-new-route__panel operator-new-route__basic">
               <h2>Thông tin tuyến</h2>
               <p>Khai báo thông tin cơ bản trước khi thêm các điểm dừng.</p>
               <div className="operator-new-route__basic-fields">
-                <RouteField
-                  label="MÃ TUYẾN"
-                  disabled={!!route}
-                  value={draft.id}
-                  maxLength={43}
-                  onChange={(value) => update("id", value.toUpperCase())}
-                />
                 <RouteField
                   label="TÊN TUYẾN"
                   value={draft.name}
@@ -258,13 +213,13 @@ export function CreateRoutePage({
                 />
                 <div className="operator-new-route__two">
                   <RouteField
-                    label="ĐIỂM ĐẦU"
+                    label="NƠI ĐI"
                     value={draft.origin}
                     maxLength={80}
                     onChange={(value) => update("origin", value)}
                   />
                   <RouteField
-                    label="ĐIỂM CUỐI"
+                    label="NƠI ĐẾN"
                     value={draft.destination}
                     maxLength={80}
                     onChange={(value) => update("destination", value)}
@@ -288,7 +243,13 @@ export function CreateRoutePage({
             </section>
             <section className="operator-new-route__panel operator-new-route__stop-editor">
               <h2>Điểm đón/trả trên tuyến</h2>
-              <p>Thêm điểm đón hoặc điểm trả rồi sắp xếp theo hành trình.</p>
+              <p>Khai báo các điểm đón/trả theo chiều nơi đi → nơi đến.</p>
+              {!draft.stops.length && (
+                <p className="operator-new-route__empty">
+                  Chưa có điểm đón/trả. Thêm điểm xuất phát, điểm đến và các
+                  điểm trung gian nếu có.
+                </p>
+              )}
               <ol className="operator-new-route__stops">
                 {draft.stops.map((stop, index) => (
                   <li key={stop.id}>
@@ -302,6 +263,14 @@ export function CreateRoutePage({
                       <strong>{stop.name}</strong>
                       <small>{stop.address}</small>
                       <em>{STOP_KIND[stop.kind]}</em>
+                      <small>
+                        {stop.km} km · Sau{" "}
+                        {stop.offsetMinutes ??
+                          Math.round(
+                            (stop.km / draft.distance) * draft.hours * 60,
+                          )}{" "}
+                        phút
+                      </small>
                     </button>
                     <button
                       type="button"
@@ -422,64 +391,31 @@ export function CreateRoutePage({
           </footer>
         </form>
         <AddRouteStopModal
-          open={!!stopEditor && !stopEditor.stop}
+          open={!!stopEditor}
           onOpenChange={(value) => {
             if (!value) setStopEditor(null);
           }}
           origin={draft.origin}
           destination={draft.destination}
           distance={draft.distance}
+          hours={draft.hours}
           stops={draft.stops}
+          stop={stopEditor?.stop}
           onAdd={(stop) => {
+            const next = stopEditor?.stop
+              ? draft.stops.map((item) => (item.id === stop.id ? stop : item))
+              : [...draft.stops, stop];
             update(
               "stops",
-              [...draft.stops, stop].sort((a, b) => a.km - b.km),
+              [...next].sort(
+                (a, b) =>
+                  a.km - b.km ||
+                  (a.offsetMinutes ?? 0) - (b.offsetMinutes ?? 0),
+              ),
             );
             setStopEditor(null);
           }}
         />
-        <Dialog.Root
-          open={!!stopEditor?.stop}
-          onOpenChange={(open) => {
-            if (!open) setStopEditor(null);
-          }}
-        >
-          <Dialog.Portal>
-            <Dialog.Overlay className="operator-routes__overlay" />
-            <Dialog.Content className="operator-routes__dialog">
-              <Dialog.Title>
-                {stopEditor?.stop
-                  ? "Chỉnh sửa điểm đón/trả"
-                  : "Thêm điểm đón/trả"}
-              </Dialog.Title>
-              <Dialog.Description>
-                Điểm dừng được sắp xếp theo khoảng cách từ điểm đầu tuyến.
-              </Dialog.Description>
-              {stopEditor && (
-                <DraftStopEditor
-                  key={stopEditor.stop?.id ?? "new"}
-                  stop={stopEditor.stop}
-                  distance={draft.distance}
-                  save={(stop) => {
-                    const stops = stopEditor.stop
-                      ? draft.stops.map((item) =>
-                          item.id === stop.id ? stop : item,
-                        )
-                      : [...draft.stops, stop];
-                    update(
-                      "stops",
-                      [...stops].sort((a, b) => a.km - b.km),
-                    );
-                    setStopEditor(null);
-                  }}
-                />
-              )}
-              <Dialog.Close asChild>
-                <Button variant="ghost">Hủy</Button>
-              </Dialog.Close>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
       </main>
     </div>
   );

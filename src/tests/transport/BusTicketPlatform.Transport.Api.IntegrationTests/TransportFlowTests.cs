@@ -289,6 +289,45 @@ public sealed class TransportFlowTests
     }
 
     [Fact]
+    public async Task Saved_stop_catalogue_is_tenant_scoped_and_routes_reuse_canonical_locations()
+    {
+        var client = _fixture.CreateClient();
+        var owner = await CreateResourcesAsync(client);
+        var foreign = await CreateResourcesAsync(client);
+        const string path = "/api/v1/operator/stops";
+        var anonymous = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        var catalogue = await SendAsync(client, HttpMethod.Get, path, bearer: owner.OperatorToken);
+        Assert.Equal(HttpStatusCode.OK, catalogue.Response.StatusCode);
+        var places = catalogue.Body.EnumerateArray().ToArray();
+        Assert.NotEmpty(places);
+        Assert.All(places, place => Assert.Equal(owner.OrganizationId, place.GetProperty("organizationId").GetGuid()));
+        var first = places[0];
+        var last = places[1];
+        var body = new RouteInput("Reuse saved locations", first.GetProperty("name").GetString()!, last.GetProperty("name").GetString()!, 100, 120, 0,
+            [new RouteStopInput("Untrusted name", "Wrong address", 0, 0, true, false, first.GetProperty("id").GetGuid()),
+             new RouteStopInput("Another untrusted name", "Wrong address", 1, 120, false, true, last.GetProperty("id").GetGuid())]);
+        var saved = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/routes", body, owner.OperatorToken, Idempotency());
+        Assert.True(saved.Response.StatusCode == HttpStatusCode.Created, saved.Body.ToString());
+        Assert.Equal(first.GetProperty("id").GetGuid(), saved.Body.GetProperty("stops")[0].GetProperty("id").GetGuid());
+        Assert.Equal(first.GetProperty("address").GetString(), saved.Body.GetProperty("stops")[0].GetProperty("address").GetString());
+        var after = await SendAsync(client, HttpMethod.Get, path, bearer: owner.OperatorToken);
+        Assert.Equal(places.Length, after.Body.GetArrayLength());
+        var typed = body with { Stops = [
+            new RouteStopInput(first.GetProperty("name").GetString()!, "New address entered by operator", 0, 0, true, false),
+            new RouteStopInput(last.GetProperty("name").GetString()!, last.GetProperty("address").GetString(), 1, 120, false, true)] };
+        var typedResult = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/routes", typed, owner.OperatorToken, Idempotency());
+        Assert.True(typedResult.Response.StatusCode == HttpStatusCode.Created, typedResult.Body.ToString());
+        Assert.Equal("New address entered by operator", typedResult.Body.GetProperty("stops")[0].GetProperty("address").GetString());
+        Assert.NotEqual(first.GetProperty("id").GetGuid(), typedResult.Body.GetProperty("stops")[0].GetProperty("id").GetGuid());
+        var unchanged = await SendAsync(client, HttpMethod.Get, path, bearer: owner.OperatorToken);
+        Assert.Equal(first.GetProperty("address").GetString(), unchanged.Body.EnumerateArray()
+            .Single(place => place.GetProperty("id").GetGuid() == first.GetProperty("id").GetGuid()).GetProperty("address").GetString());
+        var invalid = await SendAsync(client, HttpMethod.Post, "/api/v1/operator/routes", body, foreign.OperatorToken, Idempotency());
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task Failed_stop_write_rolls_back_route_and_new_stops()
     {
         var client = _fixture.CreateClient();

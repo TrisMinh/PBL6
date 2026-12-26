@@ -58,7 +58,22 @@ export const CREATE_ROUTE_SAMPLE: CreateRouteDraft = {
     },
   ],
 };
-export function loadCreateRouteDraft(): CreateRouteDraft {
+export function emptyCreateRouteDraft(): CreateRouteDraft {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    origin: "",
+    destination: "",
+    region: "",
+    distance: 0,
+    hours: 0,
+    status: "active",
+    direction: "one-way",
+    note: "",
+    stops: [],
+  };
+}
+export function readSavedCreateRouteDraft(): CreateRouteDraft | null {
   try {
     const raw = sessionStorage.getItem(CREATE_ROUTE_DRAFT_KEY);
     if (raw && raw.length < 50000) {
@@ -68,7 +83,10 @@ export function loadCreateRouteDraft(): CreateRouteDraft {
   } catch {
     /* The form remains usable without browser storage. */
   }
-  return structuredClone(CREATE_ROUTE_SAMPLE);
+  return null;
+}
+export function loadCreateRouteDraft(): CreateRouteDraft {
+  return readSavedCreateRouteDraft() ?? emptyCreateRouteDraft();
 }
 export function saveCreateRouteDraft(draft: CreateRouteDraft): boolean {
   try {
