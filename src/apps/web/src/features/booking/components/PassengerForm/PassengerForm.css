@@ -107,6 +107,7 @@
   z-index: 1;
 }
 .passenger-form__error-summary {
+  margin: 0 0 18px;
   padding: var(--space-control-inset);
   border: 1px solid var(--color-status-error);
   border-radius: var(--radius-control);

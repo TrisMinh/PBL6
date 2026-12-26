@@ -3,7 +3,7 @@
 insert into demo_people (id, full_name, email, phone, role, organization_id, created_at)
 values (
   pg_temp.demo_id('platform-admin', 1), 'Quản trị BLUE',
-  'admin@demo.blue.example.test', '+840029000001', 'PLATFORM_ADMIN', null, :'anchor'::timestamptz
+  'admin@demo.blue.example.test', '+84839000001', 'PLATFORM_ADMIN', null, :'anchor'::timestamptz
 );
 
 -- The local CustomerPass1 hash comes from identity/011_dev_login_seed.sql.

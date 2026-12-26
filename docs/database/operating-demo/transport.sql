@@ -6,7 +6,7 @@ insert into organizations (
 )
 select
   id, code, name, legal_name, 'lienhe.' || lower(code) || '@demo.blue.example.test',
-  '000900' || lpad(org_no::text, 4, '0'), 'ACTIVE',
+  '085900' || lpad(org_no::text, 4, '0'), 'ACTIVE',
   allow_pay_later, commission_rate, created_at, created_at
 from demo_orgs
 on conflict do nothing;

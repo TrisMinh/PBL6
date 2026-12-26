@@ -138,7 +138,7 @@ FROM demo_routes r CROSS JOIN LATERAL (VALUES
 CREATE TEMP TABLE demo_customers AS
 SELECT n AS customer_no, pg_temp.demo_id('customer', n) AS id, pg_temp.demo_name(n * 127 % 11951) AS full_name,
        'customer.' || lpad(n::text,5,'0') || '@demo.blue.example.test' AS email,
-       '+84081' || lpad(n::text,7,'0') AS phone,
+       '+8481' || lpad(n::text,7,'0') AS phone,
        anchor - make_interval(days => 115 + (n * 17) % 610) AS created_at
 FROM demo_config CROSS JOIN generate_series(1,12000) n;
 CREATE UNIQUE INDEX ON demo_customers(customer_no);
@@ -159,12 +159,12 @@ FROM demo_customers
 UNION ALL
 SELECT user_id, full_name,
        'driver.' || lpad(org_no::text,2,'0') || '.' || lpad(driver_no::text,2,'0') || '@demo.blue.example.test',
-       '+84001' || lpad((org_no*100+driver_no)::text,7,'0'), 'DRIVER', organization_id, created_at
+       '+8482' || lpad((org_no*100+driver_no)::text,7,'0'), 'DRIVER', organization_id, created_at
 FROM demo_drivers
 UNION ALL
 SELECT pg_temp.demo_id('staff', o.org_no, slot), pg_temp.demo_name(33000 + o.org_no*389 + slot*237),
        username || '.' || lpad(o.org_no::text,2,'0') || '@demo.blue.example.test',
-       '+84002' || lpad((o.org_no*100+slot)::text,7,'0'), role, o.id,
+       '+8483' || lpad((o.org_no*100+slot)::text,7,'0'), role, o.id,
        o.created_at + make_interval(days => slot)
 FROM demo_orgs o CROSS JOIN (VALUES
   (1,'operator','OPERATOR_ADMIN'), (2,'finance','OPERATOR_FINANCE'), (3,'scheduler','OPERATOR_SCHEDULER'),
