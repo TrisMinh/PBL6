@@ -16,26 +16,8 @@ import { BrandLogo } from "@/shared/ui/BrandLogo/BrandLogo";
 import "./CustomerLayout.css";
 import { useMockSession } from "@/features/auth/hooks/useMockSession";
 import { workspaceAccess } from "@/features/auth/lib/workspaceAccess";
+import { externalPortalHref } from "@/features/auth/lib/customerPortal";
 import { CustomerAccountMenu } from "./CustomerAccountMenu";
-
-function externalPortalHref(path: string): string | null {
-  if (isMockApi || typeof window === "undefined") return null;
-  const isOperator = path.startsWith("/operator/");
-  const isAdmin = path.startsWith("/admin/");
-  if (!isOperator && !isAdmin) return null;
-  const envOrigin = isOperator
-    ? import.meta.env.VITE_OPERATOR_WEB_ORIGIN
-    : import.meta.env.VITE_ADMIN_WEB_ORIGIN;
-  if (typeof envOrigin === "string" && envOrigin.trim()) {
-    return `${envOrigin.trim().replace(/\/+$/, "")}/login`;
-  }
-  const { protocol, hostname } = window.location;
-  if (hostname === "localhost" || hostname === "127.0.0.1") {
-    return `${protocol}//${hostname}:${isOperator ? 5174 : 5175}/login`;
-  }
-  const rootHost = hostname.replace(/^www\./, "");
-  return `${protocol}//${isOperator ? "operator" : "admin"}.${rootHost}/login`;
-}
 
 function AccountWorkspaceLink({
   onNavigate,

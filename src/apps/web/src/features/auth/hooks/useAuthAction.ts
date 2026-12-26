@@ -13,6 +13,7 @@ import type {
 import { httpAuthRepository } from "@/features/auth/repositories/httpAuthRepository";
 import { writeMockSession } from "@/features/auth/lib/sessionStorage";
 import { safeIntendedRedirect } from "@/features/auth/lib/intendedRedirect";
+import { staffLoginHref } from "@/features/auth/lib/customerPortal";
 import { workspaceRedirect } from "@/features/auth/lib/workspaceAccess";
 import { BookingRepositoryError } from "@/features/booking/repositories/bookingRepositoryError";
 
@@ -97,6 +98,8 @@ export function useAuthAction(): AuthActionResult {
       if (session && ref.current.mounted) {
         client.removeQueries({ queryKey: ["account-tickets"] });
         client.removeQueries({ queryKey: ["ticket-detail"] });
+        // LoginPage handles the full-page redirect when the session changes.
+        if (location.pathname === "/login" && staffLoginHref()) return;
         const target = isMockApi
           ? safeIntendedRedirect(fromState(location.state), session.role)
           : workspaceRedirect(fromState(location.state));
