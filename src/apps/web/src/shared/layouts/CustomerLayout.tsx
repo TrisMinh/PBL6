@@ -18,6 +18,25 @@ import { useMockSession } from "@/features/auth/hooks/useMockSession";
 import { workspaceAccess } from "@/features/auth/lib/workspaceAccess";
 import { CustomerAccountMenu } from "./CustomerAccountMenu";
 
+function externalPortalHref(path: string): string | null {
+  if (isMockApi || typeof window === "undefined") return null;
+  const isOperator = path.startsWith("/operator/");
+  const isAdmin = path.startsWith("/admin/");
+  if (!isOperator && !isAdmin) return null;
+  const envOrigin = isOperator
+    ? import.meta.env.VITE_OPERATOR_WEB_ORIGIN
+    : import.meta.env.VITE_ADMIN_WEB_ORIGIN;
+  if (typeof envOrigin === "string" && envOrigin.trim()) {
+    return `${envOrigin.trim().replace(/\/+$/, "")}/login`;
+  }
+  const { protocol, hostname } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return `${protocol}//${hostname}:${isOperator ? 5174 : 5175}/login`;
+  }
+  const rootHost = hostname.replace(/^www\./, "");
+  return `${protocol}//${isOperator ? "operator" : "admin"}.${rootHost}/login`;
+}
+
 function AccountWorkspaceLink({
   onNavigate,
   className,
@@ -32,6 +51,14 @@ function AccountWorkspaceLink({
         ? { home: ROUTES.adminOrganizations, label: "Quản trị hệ thống" }
         : workspaceAccess()
       : { home: ROUTES.accountTickets, label: "Hành trình của tôi" };
+  const externalHref = externalPortalHref(access.home);
+  if (externalHref) {
+    return (
+      <a className={className} href={externalHref} onClick={onNavigate}>
+        {access.label}
+      </a>
+    );
+  }
   return (
     <Link className={className} to={access.home} onClick={onNavigate}>
       {access.label}
