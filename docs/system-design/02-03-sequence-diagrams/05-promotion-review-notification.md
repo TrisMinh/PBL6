@@ -7,7 +7,7 @@ Nguồn nghiệp vụ: [SRS — Promotion, Review và Notification](../../SRS-PB
 ```mermaid
 sequenceDiagram
     autonumber
-    actor O as Operator/Admin
+    actor O as Quản trị viên nền tảng
     actor CUS as Customer
     participant UI as Back-office/Customer Client
     participant GW as API Gateway
@@ -15,31 +15,31 @@ sequenceDiagram
     participant DB as Booking DB
 
     alt Quản lý Promotion
-        O->>UI: Tạo/cập nhật/deactivate Promotion
-        UI->>GW: Promotion command
-        GW->>BK: Actor + tenant scope
-        BK->>DB: Check permission, code, scope, period và quota
+        O->>UI: Tạo, cập nhật hoặc ngừng áp dụng mã
+        UI->>GW: PUT /api/v1/admin/coupons
+        GW->>BK: Quyền PLATFORM_ADMIN và phạm vi mã
+        BK->>DB: Kiểm tra quyền và điều kiện mã
         alt Không có quyền hoặc dữ liệu sai
             BK-->>UI: Forbidden/validation error
         else Hợp lệ
-            BK->>DB: Save Promotion + audit
-            BK-->>UI: Promotion version mới
+            BK->>DB: Lưu mã vào coupons
+            BK-->>UI: Mã đã lưu
         end
     else Áp dụng Promotion
         CUS->>UI: Nhập mã khi tạo Booking
-        UI->>GW: Apply Promotion to hold/booking
+        UI->>GW: POST /api/v1/coupons/quote
         GW->>BK: Customer + code + booking context
-        BK->>DB: Check active, scope, condition, quota và usage
-        alt Không hợp lệ hoặc quota vừa hết
+        BK->>DB: Kiểm tra hiệu lực, tổ chức và giá trị đơn
+        alt Mã không đủ điều kiện
             BK-->>UI: Không áp dụng, total không đổi
         else Hợp lệ
-            BK->>DB: Server tính discount và reserve/commit redemption atomically
+            BK->>DB: Đọc điều kiện mã và tính số tiền được giảm
             BK-->>UI: Total + discount snapshot
         end
     end
 ```
 
-## UC-REVIEW-01 — Tạo và cập nhật Review
+## UC-REVIEW-01 — Thiết kế mở rộng · Tạo và cập nhật Review
 
 ```mermaid
 sequenceDiagram
@@ -71,7 +71,7 @@ sequenceDiagram
     end
 ```
 
-## UC-REVIEW-02 — Kiểm duyệt Review
+## UC-REVIEW-02 — Thiết kế mở rộng · Kiểm duyệt Review
 
 ```mermaid
 sequenceDiagram
@@ -111,6 +111,7 @@ sequenceDiagram
     participant N as Notification Service
     participant DB as Notification DB
     participant NP as Notification Provider
+    participant ID as Identity Service
 
     alt Xử lý sự kiện giao dịch
         MQ-->>N: Booking/Payment/Trip/Ticket/Refund event
@@ -132,11 +133,10 @@ sequenceDiagram
         N->>DB: Query hoặc mark read idempotently
         N-->>C: Notification list/read state
     else User cập nhật preference
-        U->>C: Bật/tắt kênh tùy chọn
-        C->>GW: Update preferences
-        GW->>N: User identity + preference command
-        N->>DB: Enforce mandatory transactional channels
-        N-->>C: Preferences đã lưu
+        U->>C: Chọn thông báo hành trình, nhắc nhở và ưu đãi
+        C->>GW: Cập nhật tùy chọn cá nhân
+        GW->>ID: /api/v1/users/me/preferences
+        ID-->>C: Tùy chọn đã lưu
     end
 ```
 

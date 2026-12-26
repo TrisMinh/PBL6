@@ -74,3 +74,40 @@ Shared library **không** được chứa entity, rule hoặc DTO nghiệp vụ 
 ## 6. Ownership rule
 
 Một component có đúng một owner chịu trách nhiệm contract, migration, SLO và vận hành. Consumer không được yêu cầu producer mở database; nếu thiếu dữ liệu, hai bên bổ sung API hoặc event contract có version.
+
+## 7. Ba lớp xử lý yêu cầu giữ ghế trong Booking Service
+
+Web và ứng dụng di động gửi yêu cầu `POST /api/v1/trips/{tripId}/seat-holds` qua API Gateway.
+
+```mermaid
+flowchart TB
+    client["Web / Mobile"] --> gateway["API Gateway"]
+    subgraph presentation["Presentation Layer · API"]
+        direction LR
+        api["BookingEndpoints"] -.-> idem["IIdempotencyStore"]
+    end
+    subgraph business["Business Logic Layer · Application"]
+        direction LR
+        app["BookingService"] -.-> policy["BookingPolicy"]
+    end
+    subgraph data["Data Access Layer · Infrastructure"]
+        direction LR
+        repo["BookingRepository"] -.-> cmd["NpgsqlCommand"]
+    end
+    gateway -->|"Yêu cầu giữ ghế"| api
+    api -->|"CreateHoldAsync"| app
+    app -->|"Qua IBookingRepository"| repo
+    repo -->|"Giao dịch SQL"| db[("PostgreSQL · booking_db")]
+    classDef component fill:#fff,stroke:#74a3bf,color:#173852
+    class client,gateway,api,idem,app,policy,repo,cmd,db component
+    style presentation fill:#e7f3fb,stroke:#74a3bf,color:#173852
+    style business fill:#e7f3fb,stroke:#74a3bf,color:#173852
+    style data fill:#e7f3fb,stroke:#74a3bf,color:#173852
+    linkStyle default stroke:#477695,stroke-width:1.5px
+```
+
+1. **Presentation Layer.** `BookingEndpoints` lấy thông tin người dùng và xử lý yêu cầu gửi lại theo `Idempotency-Key`. Khi bật yêu cầu xác minh số điện thoại, khách phải hoàn tất xác minh trước khi giữ ghế.
+2. **Business Logic Layer.** `BookingService` kiểm tra vai trò khách hàng, danh sách từ 1 đến 6 ghế không trùng nhau và hai mã điểm đón, trả khác nhau. Dịch vụ xử lý các lượt giữ quá hạn và kiểm tra chuyến còn mở bán.
+3. **Data Access Layer.** `BookingService` gọi `BookingRepository` qua `IBookingRepository` trong Application. Trong một giao dịch PostgreSQL, `BookingRepository` dùng `NpgsqlCommand` để kiểm tra hạn mức, khóa các ghế còn trống bằng `SELECT ... FOR UPDATE` và đối chiếu số ghế với yêu cầu.
+
+Nếu thiếu ghế, hệ thống hủy toàn bộ giao dịch. Khi đủ ghế, hệ thống ghi vào `seat_holds` và `seat_hold_items`, chuyển các ghế sang `HELD` và đặt thời hạn giữ là 10 phút. API trả về HTTP 201 cùng thông tin lượt giữ ghế.

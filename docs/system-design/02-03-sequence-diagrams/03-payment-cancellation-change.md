@@ -25,8 +25,8 @@ sequenceDiagram
     PAY->>PSP: Create payment intent
     PSP-->>C: Payment UI/redirect
     CUS->>PSP: Hoàn tất bước thanh toán
-    PSP->>PAY: Signed webhook
-    PAY->>PAY: Verify signature, replay key, amount và currency
+    PSP->>PAY: IPN SePay
+    PAY->>PAY: Xác thực X-Secret-Key, đối chiếu giao dịch, số tiền và tiền tệ
     alt Webhook không hợp lệ
         PAY-->>PSP: Reject, không phát event
     else Webhook duplicate
@@ -43,7 +43,7 @@ sequenceDiagram
             MQ-->>N: Tạo và gửi xác nhận
         else Hold hết hạn hoặc ghế không còn hợp lệ
             BK->>DBB: Lưu kết quả xử lý + Outbox compensation
-            BK->>MQ: PaymentCompensationRequested
+            BK->>MQ: RefundRequested (PAYMENT_AFTER_BOOKING_CLOSED)
             MQ-->>PAY: Yêu cầu refund/reconciliation
         end
     end
@@ -53,6 +53,8 @@ sequenceDiagram
 ```
 
 ## UC-CANCEL-01 — Hủy vé và hoàn tiền
+
+Sơ đồ mô tả thiết kế hoàn qua nhà cung cấp. [PaymentService](../../../src/services/payment/BusTicketPlatform.Payment.Application/PaymentService.cs) còn có luồng ghi nhận chuyển khoản hoàn do nhân sự tài chính thực hiện. Không dùng sơ đồ để kết luận SePay tự động hoàn mọi khoản.
 
 ```mermaid
 sequenceDiagram
@@ -107,7 +109,7 @@ sequenceDiagram
     end
 ```
 
-## UC-CHANGE-01 — Đổi vé
+## UC-CHANGE-01 — Thiết kế mở rộng · Đổi vé
 
 ```mermaid
 sequenceDiagram

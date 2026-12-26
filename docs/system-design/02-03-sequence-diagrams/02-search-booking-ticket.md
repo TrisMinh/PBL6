@@ -47,7 +47,6 @@ sequenceDiagram
     participant GW as API Gateway
     participant BK as Booking Service
     participant DB as Booking DB
-    participant R as Redis
     participant MQ as RabbitMQ
 
     CUS->>C: Chọn một hoặc nhiều ghế
@@ -58,9 +57,7 @@ sequenceDiagram
         BK->>DB: Rollback toàn bộ
         BK-->>C: SEAT_UNAVAILABLE
     else Tất cả ghế khả dụng
-        BK->>DB: SeatHold=ACTIVE, TripSeat=HELD + Outbox
-        BK->>R: Đặt TTL helper
-        BK->>MQ: SeatHoldCreated
+        BK->>DB: SeatHold=ACTIVE, TripSeat=HELD, hạn giữ 10 phút
         BK-->>C: holdToken, expiresAt, price snapshot
         CUS->>C: Nhập Passenger và điểm đón/trả
         C->>GW: Create Booking + holdToken + Idempotency-Key
@@ -119,6 +116,21 @@ sequenceDiagram
     participant BK as Booking Service
     participant DB as Booking DB
 
+    opt Tra cứu ngoài phiên bằng mã và thông tin liên hệ
+        CUS->>C: Nhập mã và email hoặc số điện thoại
+        C->>GW: POST /api/v1/tickets/lookup
+        GW->>BK: Chuyển yêu cầu xác minh
+        BK->>DB: Tìm đơn và đối chiếu liên hệ
+        alt Thông tin khớp và có vé
+            BK-->>C: Danh sách mã vé và quyền tra cứu 14 phút
+            C->>GW: GET /api/v1/tickets/lookup/{code} kèm token
+            GW->>BK: Mã vé và token tra cứu
+            BK-->>C: Chi tiết vé nếu đúng đơn và token còn hạn
+        else Sai thông tin hoặc chưa có vé
+            BK-->>C: Không trả chi tiết
+        end
+    end
+    opt Xem vé trong tài khoản
     CUS->>C: Mở Ticket
     C->>GW: Get ticket
     GW->>BK: Customer identity + ticket ID
@@ -137,5 +149,6 @@ sequenceDiagram
         C->>GW: Refresh ticket state
         GW->>BK: Get latest state
         BK-->>C: Trạng thái hiện hành
+    end
     end
 ```

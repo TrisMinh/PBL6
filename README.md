@@ -96,7 +96,7 @@ Ba cổng web và ứng dụng di động gửi yêu cầu qua **API Gateway**. 
 
 | Mục đích | Tài liệu tham khảo |
 |---|---|
-| Tìm hiểu đồ án | [Báo cáo PBL6](Bao_Cao_PBL6.docx) · [Đặc tả yêu cầu SRS](docs/SRS-PBL6.docx) |
+| Tìm hiểu đồ án | [Báo cáo PBL6](docs/bao-cao/README.md) · [Đặc tả yêu cầu SRS](docs/SRS-PBL6.docx) |
 | Đọc thiết kế | [Thiết kế hệ thống](docs/system-design/README.md) · [Thiết kế chi tiết](docs/detailed-design/README.md) · [Sơ đồ](docs/diagrams/README.md) |
 | Phát triển và kiểm thử | [Mã nguồn](src/README.md) · [Cơ sở dữ liệu](docs/database/README.md) · [OpenAPI và AsyncAPI](docs/contracts/README.md) · [Postman](postman/README.md) |
 | Triển khai | [Hướng dẫn PDF](docs/05-Huong-dan-trien-khai-PBL6.pdf) · [Bản Word](docs/05-Huong-dan-trien-khai-PBL6.docx) · [Mục lục tài liệu](docs/README.md) |

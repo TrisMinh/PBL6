@@ -2,12 +2,12 @@
 
 Tài liệu System Design chuyển các yêu cầu và ràng buộc trong SRS thành cấu trúc kỹ thuật có thể triển khai. SRS vẫn là nguồn quyết định cho hành vi nghiệp vụ; tài liệu này quyết định cách các thành phần được phân ranh giới, giao tiếp, lưu trữ, bảo vệ và vận hành.
 
-Phạm vi active của MVP là 56 FR `MUST`. Một số sơ đồ vẫn giữ thiết kế `SHOULD` để làm log/roadmap P1; các node đó không phải capability runtime. [MVP Traceability](../implementation/04-mvp-traceability.md), OpenAPI/AsyncAPI active và migration MVP là nguồn phân biệt phần được code ngay với phần để sau.
+Phạm vi active của MVP là 56 FR `MUST`. Mức ưu tiên trong SRS và mức triển khai được theo dõi riêng. Ví dụ UC-PROMO-01 là `SHOULD` nhưng đã có chức năng mã giảm giá. [MVP Traceability](../implementation/04-mvp-traceability.md), OpenAPI/AsyncAPI active và migration MVP là nguồn phân biệt phần được code ngay với phần để sau.
 
 ## Nội dung
 
 - [2.1 System Architecture](./02-01-system-architecture/README.md)
-- [2.2 Use Case Diagrams](./02-02-use-case-diagrams/README.md)
+- [2.2 Mô hình Use Case](./02-02-use-case-diagrams/README.md) · [Tác nhân](./02-02-use-case-diagrams/actors.md) · [Danh mục 28 Use Case](./02-02-use-case-diagrams/use-cases-by-actor.md)
 - [2.3 Sequence Diagrams](./02-03-sequence-diagrams/README.md)
 - [2.4 Activity Diagrams](./02-04-activity-diagrams/README.md)
 - [2.5 State Machine Diagrams](./02-05-state-machine-diagrams/README.md)

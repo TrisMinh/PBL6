@@ -8,8 +8,15 @@ Thư mục `docs/` chứa các tài liệu kỹ thuật phục vụ thiết kế
 - [Kiến trúc web](web/technical/ARCHITECTURE.md) và [hướng dẫn sử dụng](web/user/USER_GUIDE.md)
 - [BLUE Mobile](../src/apps/mobile/README.md) và [sơ đồ các màn hình](../src/apps/mobile/docs/technical/SCREEN_FLOWS.md)
 
+## Phân tích nghiệp vụ
+
+- [Xác định tác nhân và phạm vi quyền](system-design/02-02-use-case-diagrams/actors.md)
+- [Tra cứu Use Case theo tác nhân và mã SRS](system-design/02-02-use-case-diagrams/use-cases-by-actor.md)
+- [Sơ đồ tổng quát, sáu nhóm Use Case và đặc tả](system-design/02-02-use-case-diagrams/README.md)
+
 ## Bộ tài liệu hiện hành
 
+- [Báo cáo PBL6 và các phiên bản trước](./bao-cao/README.md)
 - [Đặc tả yêu cầu phần mềm](./SRS-PBL6.docx)
 - Hướng dẫn triển khai PBL6 ([Word](./05-Huong-dan-trien-khai-PBL6.docx) · [PDF](./05-Huong-dan-trien-khai-PBL6.pdf))
 - [System Design](./system-design/README.md): thiết kế kiến trúc, giao tiếp dịch vụ, RabbitMQ, dữ liệu, bảo mật và triển khai.

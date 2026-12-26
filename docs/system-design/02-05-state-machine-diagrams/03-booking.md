@@ -11,9 +11,8 @@ stateDiagram-v2
     PENDING_PAYMENT --> CANCELLED: cancelled before payment
     PAID --> COMPLETED: Trip completed<br/>[ticket obligations ended]
     CONFIRMED --> COMPLETED: Trip completed<br/>[no platform refund]
-    PAID --> CANCELLED: valid customer/trip cancellation
+    PAID --> REFUND_PENDING: Hủy đơn trả trước đã thu tiền
     CONFIRMED --> CANCELLED: cancel or no-show PAY_LATER
-    CANCELLED --> REFUND_PENDING: PREPAID amount must be refunded
     REFUND_PENDING --> REFUNDED: required refunds succeeded
     EXPIRED --> [*]
     COMPLETED --> [*]
@@ -25,5 +24,5 @@ stateDiagram-v2
 
 - `PAID`/`CONFIRMED` không cho sửa trực tiếp Passenger hoặc TripSeat.
 - Duplicate `PaymentSucceeded` không tạo lại transition, Ticket hoặc outbox event.
-- `CANCELLED` `PREPAID` có tiền cần hoàn thì bắt buộc `REFUND_PENDING`. `PAY_LATER` dừng ở `CANCELLED`.
+- Khi hủy, [BookingRepository](../../../src/services/booking/BusTicketPlatform.Booking.Infrastructure/Persistence/BookingRepository.cs) ghi trực tiếp `REFUND_PENDING` cho đơn trả trước đã thanh toán. Đơn trả sau chuyển từ `CONFIRMED` sang `CANCELLED`. Trạng thái của đơn khác với trạng thái từng vé.
 

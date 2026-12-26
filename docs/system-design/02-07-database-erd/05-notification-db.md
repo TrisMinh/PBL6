@@ -1,64 +1,71 @@
 # Notification Database ERD
 
-UserPreference trong ERD là P1. Migration/runtime MVP chỉ dùng Template, Notification và DeliveryAttempt cho kênh `IN_APP`/`EMAIL` theo allow-list policy.
+`notification_db` · [Cấu trúc ban đầu](../../database/notification/001_initial.sql) · [Yêu cầu của khách hàng](../../database/notification/002_customer_requests.sql)
 
-Database: `notification_db`. User/reference IDs là external reference và không có FK sang service khác.
+Bảng `templates` lưu mẫu thông báo. Mỗi thông báo có thể được gửi nhiều lần qua các kênh khác nhau. Bảng `customer_requests` lưu yêu cầu hỗ trợ và đăng ký đối tác.
 
 ```mermaid
 erDiagram
     TEMPLATES {
         uuid id PK
         varchar code
-        varchar channel
-        int version
-        varchar locale
-        text subject_template
-        text body_template
-        varchar status
-        timestamptz created_at
-    }
-    USER_PREFERENCES {
-        uuid id PK
-        uuid user_id_external
         varchar notification_type
         varchar channel
-        boolean enabled
-        bigint row_version
+        varchar locale
+        integer version
+        varchar subject_template
+        text body_template
+        jsonb variable_schema
+        boolean active
+        timestamptz created_at
         timestamptz updated_at
     }
+
     NOTIFICATIONS {
         uuid id PK
         uuid user_id_external
-        uuid template_id FK
+        uuid organization_id_external
         varchar notification_type
-        varchar safe_reference
+        varchar source_message_id
+        varchar source_reference
         varchar title
         text body
-        varchar read_status
-        timestamptz read_at
+        jsonb data
+        boolean essential
         timestamptz created_at
+        timestamptz read_at
+        timestamptz expires_at
     }
+
     DELIVERY_ATTEMPTS {
         uuid id PK
         uuid notification_id FK
         varchar channel
-        varchar provider_reference
+        integer attempt_no
+        varchar destination_hash
+        varchar provider_message_id
         varchar status
-        int attempt_no
-        varchar safe_error_code
+        varchar error_code
         timestamptz next_attempt_at
         timestamptz created_at
         timestamptz completed_at
     }
 
-    TEMPLATES ||--o{ NOTIFICATIONS : renders
-    NOTIFICATIONS ||--o{ DELIVERY_ATTEMPTS : delivered_by
+    CUSTOMER_REQUESTS {
+        uuid id PK
+        text kind
+        text reference UK
+        jsonb payload
+        uuid customer_id
+        timestamptz created_at
+    }
+
+    NOTIFICATIONS ||..o{ DELIVERY_ATTEMPTS : "notification_id"
 ```
 
-## Constraints và index bắt buộc
+## Ràng buộc dữ liệu
 
-- `UNIQUE(code, channel, locale, version)` trên Template; chỉ một version active theo policy.
-- `UNIQUE(user_id_external, notification_type, channel)` trên UserPreference.
-- `UNIQUE(notification_id, channel, attempt_no)` trên DeliveryAttempt.
-- Index `(user_id_external, created_at desc)` cho inbox người dùng và `(status, next_attempt_at)` cho worker.
-- Nội dung/template không được chứa secret, full token hoặc PII không cần thiết.
+- Mỗi bộ mã mẫu, kênh và ngôn ngữ chỉ có một phiên bản đang hoạt động. Các phiên bản của cùng một mẫu có số phiên bản khác nhau.
+- Một người dùng chỉ nhận một bản ghi thông báo cho cùng một `source_message_id`. Bảng `notifications` không có cột `template_id`.
+- Mỗi lần gửi được phân biệt bằng `(notification_id, channel, attempt_no)`. Nếu gửi thất bại, hệ thống có thể lưu mã lỗi và thời điểm thử lại.
+- Mỗi yêu cầu có mã tham chiếu riêng và thuộc một trong hai loại `support` hoặc `partner`.

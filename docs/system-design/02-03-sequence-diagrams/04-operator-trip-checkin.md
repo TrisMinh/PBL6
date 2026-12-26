@@ -35,7 +35,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor FM as Fleet Manager
+    actor FM as Quản trị hoặc lập lịch nhà xe
     participant BO as Back-office Web
     participant GW as API Gateway
     participant TR as Transport Service
@@ -183,7 +183,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor D as Driver/Operator
+    actor D as Tài xế, điều hành hoặc quản trị viên có quyền
     participant C as Mobile/Back-office
     participant GW as API Gateway
     participant BK as Booking Service
@@ -210,7 +210,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     autonumber
-    actor O as Operator/Admin
+    actor O as Quản trị hoặc điều hành nhà xe
     participant BO as Back-office Web
     participant GW as API Gateway
     participant TR as Transport Service
@@ -223,18 +223,27 @@ sequenceDiagram
     O->>BO: Chọn Trip, lý do và xác nhận
     BO->>GW: Cancel Trip + Idempotency-Key
     GW->>TR: Actor scope + cancellation command
-    TR->>TDB: Check permission, Trip state và version
-    alt Không được phép hoặc transition invalid
+    TR->>TDB: Kiểm tra quyền, tổ chức và phiên bản chuyến
+    alt Không đủ quyền hoặc phiên bản không khớp
         TR-->>BO: Từ chối, Trip giữ nguyên
     else Được phép hủy
         TR->>TDB: Trip=CANCELLED + logical cancellation + Outbox
+        TR-->>BO: Chấp nhận yêu cầu hủy chuyến
         TR->>MQ: TripCancelled
         MQ-->>BK: TripCancelled
-        BK->>BK: Batch idempotent theo Booking/Ticket
-        BK->>MQ: BookingCancelled + RefundRequested
-        MQ-->>PAY: RefundRequested theo từng payment
-        MQ-->>N: Thông báo Customer bị ảnh hưởng
-        TR-->>BO: Cancellation accepted + progress
+        BK->>BK: Ngừng bán, giải phóng lượt giữ và hủy vé liên quan
+        loop Mỗi đơn còn hiệu lực
+            alt PREPAID và PAID
+                BK->>BK: REFUND_PENDING, số tiền hoàn bằng tổng tiền
+            else PENDING_PAYMENT hoặc CONFIRMED
+                BK->>BK: CANCELLED, không phát sinh tiền hoàn
+            end
+        end
+        opt Thiết kế tiếp theo khi có khoản phải hoàn
+            BK->>MQ: Yêu cầu xử lý hoàn tiền
+            MQ-->>PAY: Đối chiếu khoản hoàn
+        end
+        MQ-->>N: Thông báo khách bị ảnh hưởng
     end
-    Note over BK,PAY: Batch resume từ checkpoint, Refund lỗi không khôi phục Trip/Ticket
+    Note over BK,PAY: Trạng thái chờ hoàn không phải xác nhận đã chuyển tiền
 ```

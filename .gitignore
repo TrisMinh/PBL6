@@ -74,3 +74,6 @@ __pycache__/
 /src/data-backup/*
 !/src/data-backup/README.md
 !/src/data-backup/PBL6-data-sample.zip
+
+/pbl6VM_key.pem
+/TAI-KHOAN-TEST.txt

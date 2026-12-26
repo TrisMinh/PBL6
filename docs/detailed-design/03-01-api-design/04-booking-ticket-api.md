@@ -2,7 +2,16 @@
 
 Owner: Booking Service. Nguồn: `UC-BOOK-*`, `UC-TICKET-01`, `UC-CANCEL-01`, `UC-CHANGE-01`, `UC-DRIVER-01`, `UC-PROMO-01`, `UC-REVIEW-*`, `UC-ADMIN-03`.
 
-MVP active: SeatHold, Booking, Ticket, cancellation và check-in. Ticket change, Promotion, Review và SupportCase là P1 vì requirement tương ứng là `SHOULD`; các route này không được đăng ký trong runtime MVP.
+Booking xử lý giữ ghế, đặt chỗ, vé, hủy vé và kiểm vé. Đổi vé, đánh giá và quản lý khiếu nại đầy đủ thuộc thiết kế mở rộng. Phần mã giảm giá của UC-PROMO-01 đã có trong [BookingEndpoints](../../../src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs).
+
+| Mục tiêu | API hiện có | Giới hạn |
+|---|---|---|
+| Tra cứu vé ngoài phiên | `POST /api/v1/tickets/lookup`, sau đó `GET /api/v1/tickets/lookup/{code}` | Đối chiếu mã và thông tin liên hệ, gửi quyền tra cứu tạm thời bằng `X-Ticket-Lookup-Token`. |
+| Tra cứu vé của tôi | `POST /api/v1/tickets/my-lookup` | Yêu cầu xác thực tài khoản. |
+| Liệt kê mã và tính giá | `GET /api/v1/trips/{tripId}/coupons`, `POST /api/v1/coupons/quote` | Tính ưu đãi theo điều kiện mã. |
+| Quản trị mã | `PUT /api/v1/admin/coupons` | [BookingService](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) kiểm tra PLATFORM_ADMIN. |
+
+Các route Promotion tổng quát trong thiết kế phía dưới không thay thế các route coupon này.
 
 ## Seat availability và SeatHold
 
@@ -30,10 +39,10 @@ Response trả opaque `holdToken`, seat code/price, `currency`, `expiresAt` và 
 | `createBooking` | `POST /api/v1/bookings` | Customer | Required |
 | `listMyBookings` | `GET /api/v1/bookings` | Customer owner | No |
 | `getMyBooking` | `GET /api/v1/bookings/{bookingId}` | Customer owner | No |
-| `getTripManifest` | `GET /api/v1/operator/trips/{tripId}/manifest` | `tenant.manifest.read` + assigned/tenant Trip, hoặc `platform.support.read` có reason | No |
+| `getTripManifest` | `GET /api/v1/operator/trips/{tripId}/manifest` | Tài xế được phân công, quản trị hoặc điều hành đúng nhà xe, hoặc PLATFORM_ADMIN | No |
 | `searchBookingsForSupport` | `GET /api/v1/admin/bookings` | `tenant.booking.read` hoặc `platform.support.read`, luôn filter theo scope | No |
 
-Create body MVP gồm `holdToken`, `paymentChannel` (`PREPAID` | `PAY_LATER`), Booking contact, đúng một Passenger trên mỗi `seatId` và pickup/dropoff. Client có thể gửi expected price để cảnh báo thay đổi nhưng server tự tính subtotal/discount/fee/total. `promotionCode` chưa được nhận trong MVP. `PAY_LATER` khi org tắt: `PAY_LATER_NOT_ALLOWED`, không consume hold.
+Create body MVP gồm `holdToken`, `paymentChannel` (`PREPAID` | `PAY_LATER`), Booking contact, đúng một Passenger trên mỗi `seatId` và pickup/dropoff. Client gửi `expectedTotal` để cảnh báo thay đổi nhưng server tự tính subtotal/discount/fee/total. [CreateBookingRequest](../../../src/services/booking/BusTicketPlatform.Booking.Application/Contracts.cs) nhận mã giảm giá tùy chọn qua `couponCode`. `PAY_LATER` khi org tắt: `PAY_LATER_NOT_ALLOWED`, không consume hold.
 
 ```json
 {
@@ -82,8 +91,8 @@ Change request gửi hold token mới. Nếu phải thu thêm tiền, response `
 |---|---|---|---|
 | `listMyTickets` | `GET /api/v1/tickets` | Customer owner | Filter upcoming/used/cancelled/refunded |
 | `getMyTicket` | `GET /api/v1/tickets/{ticketId}` | Customer owner | QR/public code chỉ khi policy cho phép |
-| `validateTicket` | `POST /api/v1/tickets/validate` | `tenant.ticket.validate` + assigned/tenant Trip | Read-only validation, không check-in |
-| `checkInTicket` | `POST /api/v1/tickets/{ticketId}/check-in` | `tenant.ticket.checkin` + assigned/tenant Trip | Idempotency required; `ISSUED→CHECKED_IN` |
+| `validateTicket` | `POST /api/v1/tickets/validate` | Cùng phạm vi quyền với danh sách hành khách | Read-only validation, không check-in |
+| `checkInTicket` | `POST /api/v1/tickets/{ticketId}/check-in` | Cùng phạm vi quyền với danh sách hành khách | Idempotency required; `ISSUED→CHECKED_IN` |
 
 Check-in body có `tripId`, `scannedToken/publicCode`, `expectedVersion`. Scan lặp trả `TICKET_ALREADY_CHECKED_IN` kèm `checkedInAt` an toàn và không tạo audit transition thứ hai.
 

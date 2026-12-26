@@ -112,25 +112,28 @@ sequenceDiagram
     participant MQ as RabbitMQ
     participant N as Notification Service
 
-    U->>C: Yêu cầu quên mật khẩu
-    C->>GW: Submit email/phone
-    GW->>ID: Request password reset
-    ID->>DB: Kiểm tra rate limit và định danh
-    ID-->>C: Luôn trả thông báo chung
+    U->>C: Chọn “Quên mật khẩu?” và nhập email đã đăng ký
+    C->>GW: Gửi email của tài khoản
+    GW->>ID: Yêu cầu đặt lại mật khẩu
+    ID->>DB: Kiểm tra tài khoản và số lần yêu cầu
+    ID-->>C: Thông báo đã tiếp nhận yêu cầu
     opt Tài khoản hợp lệ
-        ID->>DB: Lưu one-time token + Outbox
-        ID->>MQ: NotificationRequested
-        MQ-->>N: Gửi OTP/link khôi phục
+        ID->>DB: Lưu mã dùng một lần và yêu cầu gửi mã
+        ID->>MQ: Yêu cầu gửi mã khôi phục
+        MQ-->>N: Chuyển yêu cầu gửi mã qua email
+        N-->>U: Gửi mã đến email đã đăng ký
     end
-    U->>C: Gửi token và mật khẩu mới
-    C->>GW: Confirm password reset
-    GW->>ID: Reset password
-    ID->>DB: Verify token và password policy
-    alt Token hợp lệ
-        ID->>DB: Đổi password hash, consume token, revoke sessions
+    U->>C: Nhập mã xác minh và mật khẩu mới
+    C->>GW: Xác nhận đổi mật khẩu
+    GW->>ID: Đặt lại mật khẩu
+    ID->>DB: Kiểm tra mã và mật khẩu mới
+    alt Mã và mật khẩu mới hợp lệ
+        ID->>DB: Đổi mật khẩu, hủy mã và thu hồi các phiên
         ID-->>C: Đặt lại mật khẩu thành công
-    else Token sai, hết hạn hoặc đã dùng
+    else Mã sai, hết hạn hoặc đã dùng
         ID-->>C: Từ chối, mật khẩu không đổi
+    else Mật khẩu mới không hợp lệ
+        ID-->>C: Yêu cầu nhập lại mật khẩu mới
     end
 ```
 

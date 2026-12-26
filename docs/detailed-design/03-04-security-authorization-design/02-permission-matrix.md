@@ -2,7 +2,20 @@
 
 Permission code có dạng `<scope>.<resource>.<action>`. `platform.*` áp toàn nền tảng; `tenant.*` luôn yêu cầu active OrganizationMembership tương ứng.
 
-## Actor capability
+## Đối chiếu quyền với Use Case
+
+[Xác định tác nhân](../../system-design/02-02-use-case-diagrams/actors.md) mô tả các nhóm nghiệp vụ. Bảng sau nêu các điểm cần phân biệt khi đọc ma trận quyền thiết kế.
+
+| Nghiệp vụ | Điều kiện trong mã nguồn |
+|---|---|
+| Tra cứu vé | [BookingEndpoints](../../../src/services/booking/BusTicketPlatform.Booking.Api/BookingEndpoints.cs) tách tra cứu công khai có xác minh và xem vé theo tài khoản. Người tra cứu không được quản lý đơn bằng quyền xem này. |
+| Xem danh sách khách và kiểm vé | [BookingService](../../../src/services/booking/BusTicketPlatform.Booking.Application/BookingService.cs) cho phép quản trị viên nền tảng, quản trị hoặc điều hành đúng tổ chức và tài xế được phân công. |
+| Hủy chuyến | [TransportService](../../../src/services/transport/BusTicketPlatform.Transport.Application/TransportService.cs) kiểm tra OPERATOR_ADMIN hoặc OPERATOR_OPERATIONS và tổ chức. PLATFORM_ADMIN không tự có quyền hủy. |
+| Báo cáo Power BI nhúng | [Reporting API](../../../src/services/reporting/BusTicketPlatform.Reporting.Api/Program.cs) yêu cầu mã tổ chức và quyền OPERATOR_ADMIN hoặc OPERATOR_FINANCE. |
+
+## Phạm vi quyền theo thiết kế
+
+Các quyền kiểm duyệt, đổi vé, hỗ trợ và xuất báo cáo dưới đây có cả phần dự kiến. Khi mô tả kết quả triển khai, đối chiếu từng API và phạm vi tổ chức.
 
 | Resource/action | Guest | Customer | Driver | Operator Staff | Admin |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -10,10 +23,10 @@ Permission code có dạng `<scope>.<resource>.<action>`. `platform.*` áp toàn
 | Search/view public Trip/review | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Profile/session | — | Own | Own | Own | Own |
 | SeatHold/Booking/Payment | — | Own | — | Scoped read only | Scoped support/read |
-| Ticket/QR/cancel/change/review | — | Own | Validate/check-in assigned Trip | Scoped operations/moderation | Scoped support/moderation |
-| Manifest | — | — | Assigned Trip | Tenant + permission | Platform support only when justified |
+| Ticket/QR/cancel/change/review | Tra cứu có xác minh | Own | Validate/check-in assigned Trip | Scoped operations/moderation | Scoped support/moderation |
+| Manifest | — | — | Assigned Trip | Tenant + permission | PLATFORM_ADMIN |
 | Organization/Bus/Driver/Route | — | — | Assignment read | Tenant + resource permission | Platform organization management |
-| Trip create/publish/operate/cancel | — | — | Assigned transition permission | Tenant + permission | Platform override where approved |
+| Trip create/publish/operate/cancel | — | — | Assigned transition permission | Tenant + permission | Không tự có quyền hủy chuyến |
 | Payment/Refund intervention | — | Own status only | — | Finance read in tenant (settlement) | Explicit finance/reconcile/payout permission |
 | User/role/membership | — | — | — | Limited tenant membership if approved | Platform permission |
 | Report/export | — | — | — | Tenant finance/report permission | Platform/scoped report permission |

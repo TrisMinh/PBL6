@@ -2,9 +2,11 @@
 
 Nguồn: `BP-06`, `UC-TRIP-01`, `BR-TRIP-004..006`, `BR-CANCEL-008`, `BR-PAY-007..008`.
 
+Đây là quy trình đích. Phần xử lý theo lô, lưu điểm tiếp tục và đối soát tự động cần xác nhận riêng. Xem [điều kiện hủy chuyến trong mã](../02-02-use-case-diagrams/04-operator-trip-checkin.md#uc-trip-01).
+
 ```mermaid
 flowchart TB
-    START((Bắt đầu)) --> A1["Operator Operations/Admin: chọn Trip và nhập reason"]
+    START((Bắt đầu)) --> A1["Điều hành hoặc quản trị nhà xe chọn chuyến và nhập lý do"]
     A1 --> A2["Hệ thống: kiểm tra quyền, tenant, Trip state/version và đếm ảnh hưởng"]
     A2 --> D1{"Được phép hủy?"}
     D1 -- Không --> N1["Từ chối; không tiết lộ dữ liệu ngoài scope"] --> END0((Kết thúc))

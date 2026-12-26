@@ -13,6 +13,10 @@ Các sơ đồ mô tả mô hình miền logic, aggregate boundary và cardinali
 | Notification | [Notification domain](./05-notification-domain.md) | Notification, Template, UserPreference |
 | Reporting | [Reporting domain](./06-reporting-domain.md) | ReportProjection, ExportJob |
 
+[Lược đồ Class thực thi của sáu service](./07-design-classes.md)
+
+[3.2. Phân loại Persistent Class và Non-persistent Class](./08-persistence-classification.md)
+
 ## Quy ước
 
 - `*--`: composition, vòng đời child nằm trong aggregate/root.

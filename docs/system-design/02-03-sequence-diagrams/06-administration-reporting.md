@@ -68,7 +68,7 @@ sequenceDiagram
     end
 ```
 
-## UC-ADMIN-03 — Quản lý khiếu nại
+## UC-ADMIN-03 — Thiết kế mở rộng · Quản lý khiếu nại
 
 ```mermaid
 sequenceDiagram
@@ -127,7 +127,7 @@ sequenceDiagram
         else Hợp lệ
             REP-->>BO: Metrics + definitions + dataAsOf
         end
-    else Xuất báo cáo
+    else Thiết kế mở rộng cho xuất báo cáo bất đồng bộ
         A->>BO: Yêu cầu CSV với cùng bộ lọc
         BO->>GW: Create Export Job
         GW->>REP: Actor scope + export command
