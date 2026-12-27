@@ -1,5 +1,7 @@
 import React from 'react';
-import { Alert, Pressable, Text, View, TextInput } from 'react-native';
+import { Alert, Keyboard, Pressable, Text, View, TextInput } from 'react-native';
+import { GuestTicketSheet } from './GuestTicketSheet';
+import { scannedPublicCode } from './useGuestQrScanner';
 import { GuestScreenLayout } from './GuestScreenLayout';
 import { guestStyles as styles } from './guest.styles';
 import { useGuestLookupForm } from './useGuestLookupForm';
@@ -14,7 +16,12 @@ export function GuestTicketLookupScreen({
   onBack?: () => void;
 }): React.ReactElement {
   const form = useGuestLookupForm(scannedCode);
-  const signed = form.ticketCode.startsWith('BT1.');
+  const publicCode = scannedPublicCode(form.ticketCode);
+  const contact = React.useRef<TextInput>(null);
+  const submit = (): void => {
+    Keyboard.dismiss();
+    void form.submit();
+  };
   return (
     <GuestScreenLayout
       title="Tra cứu vé của bạn."
@@ -22,31 +29,43 @@ export function GuestTicketLookupScreen({
       testID="screen.NEW-GUEST-LOOKUP"
       onBack={onBack}
     >
-      <View style={styles.field}>
+      <View style={[styles.field, styles.codeRow]}>
         <Text style={styles.label}>Mã vé</Text>
         <TextInput
-          style={styles.input}
+          style={[styles.input, styles.codeInput]}
           testID="guest.lookup.ticketCode"
           accessibilityLabel="Mã vé"
           placeholder="Nhập mã vé"
           placeholderTextColor={colors.textSecondary}
-          value={signed ? 'Đã quét QR vé BLUE' : form.ticketCode}
-          editable={!signed}
+          value={publicCode ?? form.ticketCode}
+          editable={!publicCode && !form.isLoading}
           onChangeText={form.setTicketCode}
           autoCapitalize="characters"
           autoCorrect={false}
           returnKeyType="next"
+          onSubmitEditing={() => contact.current?.focus()}
         />
-        {signed && <Pressable onPress={() => form.setTicketCode('')} accessibilityRole="button">
-          <Text>Nhập mã khác</Text>
-        </Pressable>}
+        {publicCode && (
+          <Pressable
+            style={styles.changeCode}
+            disabled={form.isLoading}
+            onPress={() => form.setTicketCode('')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.secondaryText}>Đổi mã</Text>
+          </Pressable>
+        )}
       </View>
       <View style={styles.field}>
         <Text style={styles.label}>Số điện thoại hoặc email đặt vé</Text>
         <TextInput
           style={styles.input}
           testID="guest.lookup.bookingPhone"
-          accessibilityLabel="Số điện thoại đặt vé"
+          ref={contact}
+          editable={!form.isLoading}
+          accessibilityLabel="Số điện thoại hoặc email đặt vé"
+          returnKeyType="search"
+          onSubmitEditing={submit}
           placeholder="Nhập số điện thoại hoặc email"
           placeholderTextColor={colors.textSecondary}
           value={form.bookingPhone}
@@ -70,13 +89,14 @@ export function GuestTicketLookupScreen({
         testID="guest.lookup.submit"
         accessibilityRole="button"
         disabled={form.isLoading}
-        onPress={() => void form.submit()}
+        onPress={submit}
       >
         <Text style={styles.primaryText}>{form.isLoading ? 'Đang tra cứu…' : 'Tra cứu vé'}</Text>
       </Pressable>
       <Pressable
         style={[styles.choice, styles.secondary, styles.qrButton]}
         testID="guest.lookup.qr"
+        disabled={form.isLoading}
         accessibilityRole="button"
         onPress={
           onScanQr ?? (() => Alert.alert('Quét QR', 'Chức năng quét QR sẽ sớm được cập nhật.'))
@@ -85,16 +105,7 @@ export function GuestTicketLookupScreen({
         <Text style={styles.secondaryText}>Hoặc quét QR</Text>
       </Pressable>
       <Text style={styles.hint}>Bạn có thể tìm mã vé trong vé điện tử đã nhận.</Text>
-      {form.result ? (
-        <View style={styles.field} testID="guest.lookup.result">
-          <Text style={styles.resultRow}>Mã vé: {form.result.code}</Text>
-          <Text style={styles.resultRow}>Hành khách: {form.result.passengerName ?? '—'}</Text>
-          <Text style={styles.resultRow}>Ghế: {form.result.seatId}</Text>
-          <Text style={styles.resultRow}>Trạng thái: {
-            ({ issued: 'Đã phát hành', checkedIn: 'Đã lên xe', cancelled: 'Đã hủy', refunded: 'Đã hoàn tiền', used: 'Đã sử dụng' } as Record<string, string>)[form.result.status ?? ''] ?? 'Chưa cập nhật'
-          }</Text>
-        </View>
-      ) : null}
+      {form.result ? <GuestTicketSheet ticket={form.result} onClose={form.dismissResult} /> : null}
     </GuestScreenLayout>
   );
 }

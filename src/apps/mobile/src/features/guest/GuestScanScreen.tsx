@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import { scanStyles as styles } from './guestScan.styles';
-import { useGuestQrScanner } from './useGuestQrScanner';
+import { scannedPublicCode, useGuestQrScanner } from './useGuestQrScanner';
 const assets = {
   back: require('../../shared/assets/guest-scan/back.svg') as string,
   shield: require('../../shared/assets/guest-scan/shield.svg') as string,
@@ -188,7 +188,7 @@ export function GuestScanScreen({
                   style={styles.code}
                   testID="guest.scan.ticketCode"
                   accessibilityLabel="Mã vé đã quét"
-                  value={scanner.ticketCode.startsWith('BT1.') ? 'Đã quét QR vé BLUE' : scanner.ticketCode}
+                  value={scannedPublicCode(scanner.ticketCode) ?? scanner.ticketCode}
                   placeholder="Chưa quét được mã vé"
                   placeholderTextColor="#7487A3"
                   editable={false}

@@ -8,6 +8,7 @@ export function useGuestLookupForm(scannedCode = ''): {
   hasError: boolean;
   isLoading: boolean;
   result: Ticket | null;
+  dismissResult: () => void;
   setTicketCode: (value: string) => void;
   setBookingPhone: (value: string) => void;
   submit: () => Promise<void>;
@@ -25,13 +26,14 @@ export function useGuestLookupForm(scannedCode = ''): {
     setHasError(false);
   };
   useEffect(() => {
+    if (!scannedCode) return;
     updateCode(scannedCode);
     clear();
   }, [scannedCode]);
   const submit = (): void => {
     if (!ticketCode.trim() || !bookingPhone.trim()) {
       setHasError(true);
-      setMessage('Vui lòng nhập mã vé và số điện thoại đặt vé');
+      setMessage('Nhập mã vé và số điện thoại hoặc email đã dùng khi đặt vé.');
       return;
     }
     setHasError(false);
@@ -48,17 +50,24 @@ export function useGuestLookupForm(scannedCode = ''): {
       return;
     }
     setIsLoading(true);
-    setHasError(false);
-    const lookup = await repository.lookupTicket({ code: ticketCode.trim(), phone: bookingPhone.trim() });
-    setIsLoading(false);
-    if (!lookup.ok) {
+    clear();
+    try {
+      const lookup = await repository.lookupTicket({
+        code: ticketCode.trim(),
+        phone: bookingPhone.trim(),
+      });
+      if (!lookup.ok) {
+        setHasError(true);
+        setMessage(lookup.message);
+        return;
+      }
+      setResult(lookup.value);
+    } catch {
       setHasError(true);
-      setMessage(lookup.message);
-      setResult(null);
-      return;
+      setMessage('Không thể tra cứu vé. Vui lòng thử lại.');
+    } finally {
+      setIsLoading(false);
     }
-    setResult(lookup.value);
-    setMessage('Đã tìm thấy vé.');
   };
   return {
     ticketCode,
@@ -76,5 +85,6 @@ export function useGuestLookupForm(scannedCode = ''): {
     submit: submitApi,
     isLoading,
     result,
+    dismissResult: () => setResult(null),
   };
 }

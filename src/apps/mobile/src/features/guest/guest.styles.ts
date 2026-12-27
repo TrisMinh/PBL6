@@ -82,7 +82,9 @@ export const guestStyles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 18,
   },
-  resultRow: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: colors.textPrimary, marginVertical: 4 },
+  codeRow: { flexDirection: 'row', alignItems: 'center' },
+  codeInput: { flex: 1 },
+  changeCode: { paddingVertical: 7, paddingLeft: 10 },
   label: {
     position: 'absolute',
     top: -8,

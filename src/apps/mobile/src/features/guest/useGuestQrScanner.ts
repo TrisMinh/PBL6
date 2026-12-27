@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
 import { MAX_QR_PAYLOAD_LENGTH, parseTicketQr } from '../../shared/native/cameraGateway';
+
+// Booking issues TK + the last 12 hex digits of the ticket ID. Keep the
+// original signed payload for lookup; this code is only for display.
+export function scannedPublicCode(token: string): string | undefined {
+  const match = /^BT1\.([a-fA-F0-9]{32})\.[a-fA-F0-9]{64}$/.exec(token);
+  return match?.[1] ? 'TK' + match[1].slice(-12).toUpperCase() : undefined;
+}
+
 export function useGuestQrScanner(): {
   ticketCode: string;
   error: string | null;
@@ -16,7 +24,7 @@ export function useGuestQrScanner(): {
       return;
     }
     const token = data.trim();
-    if (/^BT1\.[a-f0-9]{32}\.[A-Za-z0-9_=-]+$/i.test(token) && token.length <= 133) {
+    if (scannedPublicCode(token)) {
       locked.current = true;
       setTicketCode(token);
       setError(null);

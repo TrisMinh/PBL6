@@ -100,10 +100,12 @@ export function RootNavigator(): React.ReactElement {
         <Stack.Screen name="GuestTicketLookup">
           {({ navigation, route }) => (
             <GuestTicketLookupScreen
-              key={route.key + (route.params?.scannedCode ? '-scan' : '')}
               scannedCode={route.params?.scannedCode}
               onBack={() => navigation.goBack()}
-              onScanQr={() => navigation.navigate('GuestScan')}
+              onScanQr={() => {
+                navigation.setParams({ scannedCode: undefined });
+                navigation.navigate('GuestScan');
+              }}
             />
           )}
         </Stack.Screen>
