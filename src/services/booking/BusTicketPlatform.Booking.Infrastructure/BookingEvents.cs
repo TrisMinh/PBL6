@@ -24,8 +24,10 @@ public sealed class BookingEvents(OutboxWriter outbox, IIdGenerator ids) : IBook
     public Task RefundRequestedAsync(Guid bookingId, Guid paymentId, long amount, string currency, string reason, Guid correlationId, CancellationToken cancellationToken, Guid? requestId = null) =>
         Enqueue("RefundRequested", bookingId, null, correlationId, new { bookingId, paymentId, amount, currency, reason }, cancellationToken, requestId);
 
-    public Task BookingCancelledAsync(BookingRecord booking, string reason, Guid correlationId, CancellationToken cancellationToken) =>
-        Enqueue("BookingCancelled", booking.Id, booking.OrganizationId, correlationId, Fact(booking, "CANCELLED", 0, 0) with { Reason = reason }, cancellationToken);
+    internal static EventMessage Cancellation(BookingRecord booking, string reason, Guid eventId, Guid correlationId) =>
+        new(eventId, "BookingCancelled", 1, DateTimeOffset.UtcNow, "booking", correlationId, booking.Id,
+            JsonSerializer.SerializeToElement(Fact(booking, "CANCELLED", 0, 0) with { Reason = reason }, EventMessageJson.Options),
+            null, null, booking.OrganizationId);
 
     private static BookingFactPayload Fact(BookingRecord booking, string status, long cancellationFee, long refundedAmount) =>
         new(

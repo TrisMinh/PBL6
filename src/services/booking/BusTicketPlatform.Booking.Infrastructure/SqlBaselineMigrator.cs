@@ -32,6 +32,7 @@ public sealed class SqlBaselineMigrator(BookingDatabaseOptions options)
         await ApplyFileAsync(connection, "sql.seat-hold-protection", "008_seat_hold_protection.sql", cancellationToken);
         await ApplyFileAsync(connection, "sql.explicit-hold-cancellation", "009_explicit_hold_cancellation.sql", cancellationToken);
         await ApplyFileAsync(connection, "sql.ticket-refund-request", "010_ticket_refund_request.sql", cancellationToken);
+        await ApplyFileAsync(connection, "sql.email", "001_email_outbox.sql", cancellationToken);
     }
 
     private static async Task ApplyFileAsync(

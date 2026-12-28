@@ -75,6 +75,7 @@ services:
       Smtp__Username: ${SMTP_USERNAME:?SMTP_USERNAME is required}
       Smtp__Password: ${SMTP_PASSWORD:?SMTP_PASSWORD is required}
       Smtp__EnableSsl: "true"
+      Smtp__FrontendBaseUrl: ${CUSTOMER_PUBLIC_ORIGIN:?CUSTOMER_PUBLIC_ORIGIN is required}
       Smtp__CaptureChallenges: "false"
       Sms__Endpoint: ${SMS_ENDPOINT:-}
       Sms__Token: ${SMS_TOKEN:-}
@@ -92,6 +93,12 @@ services:
     <<: *api-hardening
     ports: !reset []
     environment:
+      Smtp__Host: ${SMTP_HOST:?SMTP_HOST is required}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__From: ${SMTP_FROM:?SMTP_FROM is required}
+      Smtp__Username: ${SMTP_USERNAME:?SMTP_USERNAME is required}
+      Smtp__Password: ${SMTP_PASSWORD:?SMTP_PASSWORD is required}
+      Smtp__EnableSsl: "true"
       Authentication__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required}
       Messaging__AmqpUri: amqp://platform:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672/bus-ticket
       ConnectionStrings__Booking: Host=postgres;Port=5432;Database=booking;Username=platform;Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -121,6 +128,12 @@ services:
     <<: *api-hardening
     ports: !reset []
     environment:
+      Smtp__Host: ${SMTP_HOST:?SMTP_HOST is required}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__From: ${SMTP_FROM:?SMTP_FROM is required}
+      Smtp__Username: ${SMTP_USERNAME:?SMTP_USERNAME is required}
+      Smtp__Password: ${SMTP_PASSWORD:?SMTP_PASSWORD is required}
+      Smtp__EnableSsl: "true"
       Authentication__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is required}
       Messaging__AmqpUri: amqp://platform:${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}@rabbitmq:5672/bus-ticket
       ConnectionStrings__Notification: Host=postgres;Port=5432;Database=notification;Username=platform;Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}

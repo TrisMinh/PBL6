@@ -54,6 +54,133 @@ public sealed class BookingFlowTests
     }
 
     [Fact]
+    public async Task Transactional_mail_uses_issued_tickets_and_suppresses_stale_reminders()
+    {
+        await using var inbox = new MailpitInbox();
+        await inbox.StartAsync();
+        var config = inbox.Config;
+        var api = inbox.Api;
+        var client = _fixture.CreateClient();
+        var trip = await ImportTrip(client, seatCount: 2);
+        var token = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var hold = await CreateHold(client,trip,trip.SeatIds,token);
+        var total = hold.Body.GetProperty("seats").EnumerateArray().Sum(s => s.GetProperty("price").GetProperty("amount").GetInt64());
+        var booking = await CreateBooking(client,trip,hold.Body.GetProperty("holdToken").GetString()!,token,total,"PREPAID",
+            trip.SeatIds.Select(id => Passenger(trip,id,"Nguyễn An")).ToArray());
+        var id = booking.Body.GetProperty("id").GetGuid();
+        var services = _fixture.Factory.Services;
+        var service = services.GetRequiredService<BookingService>();
+        using var worker = new BookingMailWorker(services.GetRequiredService<BookingDatabaseOptions>(),
+            services.GetRequiredService<TicketQrOptions>(),config,Microsoft.Extensions.Logging.Abstractions.NullLogger<BookingMailWorker>.Instance);
+        await ExecuteSql("UPDATE email_outbox SET due_at=now()+interval '1 day' WHERE source_id<>@id", id);
+        var smtpPort = config["Smtp:Port"];
+        config["Smtp:Port"] = "-1";
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.False(await worker.ProcessNextAsync(default));
+        config["Smtp:Port"] = smtpPort;
+        await ExecuteSql("UPDATE email_outbox SET due_at=now() WHERE source_id=@id AND kind='pending'",id);
+        Assert.True(await worker.ProcessNextAsync(default));
+        var payment = new PaymentSucceededMessage(id,Guid.CreateVersion7(),total,"VND");
+        await service.ApplyPaymentSucceededAsync(payment,Guid.NewGuid(),default);
+        await service.ApplyPaymentSucceededAsync(payment,Guid.NewGuid(),default);
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.False(await worker.ProcessNextAsync(default));
+        var messages = (await api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+        Assert.Equal(2,messages.GetArrayLength());
+        var issued = messages.EnumerateArray().Single(m => m.GetProperty("Attachments").GetInt32()==3);
+        Assert.Contains("Đã nhận thanh toán", issued.GetProperty("Subject").GetString());
+        await service.ApplyTripStatusAsync(new TripStatusChangedMessage(trip.TripId,"CANCELLED"),default);
+        await ExecuteSql("UPDATE email_outbox SET due_at=now() WHERE source_id=@id AND kind='reminder'",id);
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.False(await worker.ProcessNextAsync(default));
+        var after = (await api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+        Assert.Equal(3,after.GetArrayLength());
+        Assert.Contains(after.EnumerateArray(),m=>m.GetProperty("Subject").GetString()!.Contains("hủy chuyến"));
+    }
+
+    [Fact]
+    public async Task Check_in_after_preview_prevents_the_entire_group_cancellation()
+    {
+        var client = _fixture.CreateClient();
+        var driver = Guid.CreateVersion7();
+        var org = Guid.CreateVersion7();
+        var trip = await ImportTrip(client, seatCount: 2, organizationId: org, driverUserId: driver);
+        var token = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var hold = await CreateHold(client, trip, trip.SeatIds, token);
+        var total = hold.Body.GetProperty("seats").EnumerateArray().Sum(s => s.GetProperty("price").GetProperty("amount").GetInt64());
+        var booking = await CreateBooking(client, trip, hold.Body.GetProperty("holdToken").GetString()!, token, total, "PAY_LATER",
+            trip.SeatIds.Select(id => Passenger(trip, id, "Passenger")).ToArray());
+        var id = booking.Body.GetProperty("id").GetGuid();
+        var store = _fixture.Factory.Services.GetRequiredService<IBookingRepository>();
+        var current = await store.GetBookingAsync(id, default);
+        var list = (await Send(client, HttpMethod.Get, "/api/v1/tickets", null, token)).Body.GetProperty("items");
+        var ticketIds = list.EnumerateArray().Select(t => t.GetProperty("id").GetGuid()).ToArray();
+        var preview = await Send(client, HttpMethod.Post, $"/api/v1/bookings/{id}/cancellation-preview", new { ticketIds }, token);
+        var scan = new { tripId = trip.TripId, scannedToken = list[0].GetProperty("qrPayload").GetString(), expectedVersion = 0 };
+        var checkIn = await Send(client, HttpMethod.Post, $"/api/v1/tickets/{ticketIds[0]}/check-in", scan,
+            TestJwt.Mint(driver, ["DRIVER"], org), Guid.NewGuid().ToString("N"));
+        Assert.True(checkIn.Response.IsSuccessStatusCode);
+        var cancel = await Send(client, HttpMethod.Post, $"/api/v1/bookings/{id}/cancel", new
+        {
+            previewId = preview.Body.GetProperty("previewId").GetGuid(), reason = "Change of plans", expectedVersion = current!.RowVersion
+        }, token, Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Gone, cancel.Response.StatusCode);
+        Assert.Equal("PREVIEW_STALE", cancel.Body.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal("CONFIRMED", (await store.GetBookingAsync(id, default))!.Status);
+        Assert.Equal("CHECKED_IN", (await store.GetTicketAsync(ticketIds[0], default))!.Status);
+        Assert.Equal("ISSUED", (await store.GetTicketAsync(ticketIds[1], default))!.Status);
+        Assert.All(await store.ListSeatsAsync(trip.TripId, default), seat => Assert.Equal("BOOKED", seat.Status));
+    }
+
+    [Fact]
+    public async Task Pay_later_mail_has_no_receipt_and_reminders_only_list_active_seats()
+    {
+        await using var inbox = new MailpitInbox();
+        await inbox.StartAsync();
+        var config = inbox.Config;
+        var api = inbox.Api;
+        var client = _fixture.CreateClient();
+        var trip = await ImportTrip(client,seatCount:2);
+        var token = TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]);
+        var hold = await CreateHold(client,trip,trip.SeatIds,token);
+        var total = hold.Body.GetProperty("seats").EnumerateArray().Sum(s => s.GetProperty("price").GetProperty("amount").GetInt64());
+        var booking = await CreateBooking(client,trip,hold.Body.GetProperty("holdToken").GetString()!,token,total,"PAY_LATER",
+            trip.SeatIds.Select(id => Passenger(trip,id,"Nguyễn An")).ToArray());
+        var id = booking.Body.GetProperty("id").GetGuid();
+        var services = _fixture.Factory.Services;
+        using var worker = new BookingMailWorker(services.GetRequiredService<BookingDatabaseOptions>(),
+            services.GetRequiredService<TicketQrOptions>(),config,Microsoft.Extensions.Logging.Abstractions.NullLogger<BookingMailWorker>.Instance);
+        await ExecuteSql("UPDATE email_outbox SET due_at=now()+interval '1 day' WHERE source_id<>@id", id);
+        Assert.True(await worker.ProcessNextAsync(default));
+        var store = services.GetRequiredService<IBookingRepository>();
+        var tickets = await store.ListTicketsForBookingAsync(id, default);
+        var preview = await Send(client, HttpMethod.Post, $"/api/v1/bookings/{id}/cancellation-preview",
+            new { ticketIds = new[] { tickets[0].Id } }, token);
+        var current = await store.GetBookingAsync(id, default);
+        var cancelled = await Send(client, HttpMethod.Post, $"/api/v1/bookings/{id}/cancel", new
+        {
+            previewId = preview.Body.GetProperty("previewId").GetGuid(), reason = "Change of plans", expectedVersion = current!.RowVersion
+        }, token, Guid.NewGuid().ToString("N"));
+        Assert.Equal(HttpStatusCode.Accepted, cancelled.Response.StatusCode);
+        Assert.Equal("CONFIRMED", (await store.GetBookingAsync(id, default))!.Status);
+        var next = await Send(client, HttpMethod.Post, $"/api/v1/bookings/{id}/cancellation-preview",
+            new { ticketIds = new[] { tickets[1].Id } }, token);
+        Assert.Equal(HttpStatusCode.OK, next.Response.StatusCode);
+        Assert.True(await worker.ProcessNextAsync(default));
+        await ExecuteSql("UPDATE email_outbox SET due_at=now() WHERE source_id=@id AND kind='reminder'",id);
+        Assert.True(await worker.ProcessNextAsync(default));
+        var messages = (await api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+        Assert.Equal(3,messages.GetArrayLength());
+        var issued = messages.EnumerateArray().Single(m => m.GetProperty("Attachments").GetInt32()==2);
+        Assert.Contains("trả sau",issued.GetProperty("Subject").GetString());
+        var reminder = messages.EnumerateArray().Single(m => m.GetProperty("Subject").GetString()!.Contains("sắp khởi hành"));
+        var body = (await api.GetFromJsonAsync<JsonElement>("/api/v1/message/"+reminder.GetProperty("ID").GetString())).GetProperty("Text").GetString();
+        Assert.Contains("Ghế: 2A",body);
+        Assert.DoesNotContain("Ghế: 1A",body);
+    }
+
+    [Fact]
     public async Task Customer_can_hold_seat_and_pay_later_book()
     {
         var client = _fixture.CreateClient();

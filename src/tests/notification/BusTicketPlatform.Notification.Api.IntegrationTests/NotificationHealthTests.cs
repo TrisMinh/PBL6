@@ -43,6 +43,30 @@ public sealed class NotificationHealthTests
     public NotificationHealthTests(NotificationPostgresFixture fixture) => _fixture = fixture;
 
     [Fact]
+    public async Task Public_requests_acknowledge_the_reference_only_when_an_email_is_provided()
+    {
+        await using var inbox = new MailpitInbox();
+        await inbox.StartAsync();
+        var config = inbox.Config;
+        var api = inbox.Api;
+        var client = _fixture.CreateClient();
+        var partner = new { @operator="Nhà xe", contact="An", phone="0911111111", route="Huế", email="partner@example.test" };
+        (await client.PostAsJsonAsync("/api/v1/customer-requests/partner",partner)).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/v1/customer-requests/partner",partner with {email=""})).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/v1/customer-requests/support",
+            new {email="customer@example.test", message="Tôi cần hỗ trợ điểm đón."})).EnsureSuccessStatusCode();
+        using var worker = new NotificationMailWorker(_fixture.Factory.Services.GetRequiredService<NotificationDatabaseOptions>(),
+            config,Microsoft.Extensions.Logging.Abstractions.NullLogger<NotificationMailWorker>.Instance);
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.True(await worker.ProcessNextAsync(default));
+        Assert.False(await worker.ProcessNextAsync(default));
+        var messages = (await api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+        Assert.Equal(2,messages.GetArrayLength());
+        Assert.Contains(messages.EnumerateArray(),m=>m.GetProperty("Subject").GetString()!.Contains("hợp tác"));
+        Assert.Contains(messages.EnumerateArray(),m=>m.GetProperty("Subject").GetString()!.Contains("hỗ trợ"));
+    }
+
+    [Fact]
     public async Task Ready_succeeds() =>
         Assert.Equal(HttpStatusCode.OK, (await _fixture.CreateClient().GetAsync("/ready")).StatusCode);
 

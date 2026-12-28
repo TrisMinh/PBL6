@@ -1,3 +1,5 @@
+using System.Text.Json;
+using BusTicketPlatform.BuildingBlocks.Messaging;
 using BusTicketPlatform.Booking.Application;
 using BusTicketPlatform.BuildingBlocks.Ids;
 using Npgsql;
@@ -108,52 +110,61 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
         }
 
         if (status == "CANCELLED")
-        {
-            await using (var cancelTickets = new NpgsqlCommand("""
-                UPDATE tickets t
-                SET status = 'CANCELLED', cancelled_at = NOW(), row_version = t.row_version + 1
-                FROM bookings b
-                WHERE t.booking_id = b.id
-                  AND b.trip_id = @trip
-                  AND t.status IN ('ISSUED', 'CHECKED_IN');
-                """, connection, tx))
-            {
-                cancelTickets.Parameters.AddWithValue("trip", tripId);
-                await cancelTickets.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await using (var releaseBookedSeats = new NpgsqlCommand("""
-                UPDATE trip_seats s
-                SET status = 'AVAILABLE', active_booking_item_id = NULL, updated_at = NOW(), row_version = s.row_version + 1
-                FROM booking_items i
-                JOIN bookings b ON b.id = i.booking_id
-                WHERE b.trip_id = @trip
-                  AND s.active_booking_item_id = i.id;
-                """, connection, tx))
-            {
-                releaseBookedSeats.Parameters.AddWithValue("trip", tripId);
-                await releaseBookedSeats.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await using var cancelBookings = new NpgsqlCommand("""
-                UPDATE bookings
-                SET status = CASE
-                      WHEN payment_channel = 'PREPAID' AND status = 'PAID' THEN 'REFUND_PENDING'
-                      ELSE 'CANCELLED'
-                    END,
-                    cancelled_at = NOW(),
-                    cancellation_fee = 0,
-                    refund_amount = CASE WHEN payment_channel = 'PREPAID' AND status = 'PAID' THEN total_amount ELSE 0 END,
-                    updated_at = NOW(),
-                    row_version = row_version + 1
-                WHERE trip_id = @trip
-                  AND status IN ('PENDING_PAYMENT', 'CONFIRMED', 'PAID');
-                """, connection, tx);
-            cancelBookings.Parameters.AddWithValue("trip", tripId);
-            await cancelBookings.ExecuteNonQueryAsync(cancellationToken);
-        }
+            await CancelTripBookingsAsync(connection, tx, tripId, cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
+    }
+
+    private static async Task CancelTripBookingsAsync(NpgsqlConnection db, NpgsqlTransaction tx, Guid tripId, CancellationToken ct)
+    {
+        // Serialize with payment capture, customer cancellation and refund completion before reading seats.
+        await using var cmd = new NpgsqlCommand("""
+            SELECT id FROM bookings WHERE trip_id=@trip AND status IN ('CONFIRMED','PAID','REFUND_PENDING','PENDING_PAYMENT')
+            ORDER BY id FOR UPDATE;
+
+            WITH affected AS MATERIALIZED (
+                SELECT b.id, b.currency, b.organization_id_external, b.status,
+                    CASE WHEN b.status IN ('PAID','REFUND_PENDING') THEN
+                        coalesce(sum(i.line_total) FILTER (WHERE t.status IN ('ISSUED','CHECKED_IN')),0)::bigint
+                        ELSE 0 END AS amount,
+                    gen_random_uuid() AS request_id
+                FROM bookings b
+                LEFT JOIN tickets t ON t.booking_id=b.id
+                LEFT JOIN booking_items i ON i.id=t.booking_item_id
+                WHERE b.trip_id=@trip AND b.status IN ('CONFIRMED','PAID','REFUND_PENDING','PENDING_PAYMENT')
+                GROUP BY b.id
+                HAVING b.status='PENDING_PAYMENT' OR bool_or(t.status IN ('ISSUED','CHECKED_IN'))
+                    OR (b.status='CONFIRMED' AND count(t.id)=0)
+            ), cancelled AS (
+                UPDATE tickets t SET status='CANCELLED', cancelled_at=clock_timestamp(), row_version=t.row_version+1,
+                    refund_request_id=CASE WHEN a.amount>0 THEN a.request_id END
+                FROM affected a WHERE t.booking_id=a.id AND t.status IN ('ISSUED','CHECKED_IN')
+            ), released AS (
+                UPDATE trip_seats s SET status='AVAILABLE', active_booking_item_id=NULL,
+                    updated_at=now(), row_version=s.row_version+1
+                FROM booking_items i JOIN affected a ON a.id=i.booking_id WHERE s.active_booking_item_id=i.id
+            ), changed AS (
+                UPDATE bookings b SET
+                    status=CASE WHEN a.amount>0 OR a.status='REFUND_PENDING' THEN 'REFUND_PENDING' ELSE 'CANCELLED' END,
+                    cancelled_at=coalesce(b.cancelled_at,now()), cancellation_fee=coalesce(b.cancellation_fee,0),
+                    refund_amount=coalesce(b.refund_amount,0)+a.amount, updated_at=now(), row_version=b.row_version+1
+                FROM affected a WHERE b.id=a.id
+            ), mail AS (
+                INSERT INTO email_outbox(job_key,source_id,kind,refund)
+                SELECT 'trip:'||id,id,'trip',amount FROM affected ON CONFLICT DO NOTHING
+            )
+            INSERT INTO outbox_messages(id,message_type,schema_version,aggregate_id,payload,correlation_id,occurred_at,attempt_count)
+            SELECT request_id,'RefundRequested',1,id,
+                jsonb_build_object('eventId',request_id,'eventType','RefundRequested','version',1,
+                  'occurredAt',now(),'producer','booking','correlationId',@trip,'aggregateId',id,
+                  'tenantId',organization_id_external,'payload',jsonb_build_object(
+                    'bookingId',id,'paymentId','00000000-0000-0000-0000-000000000000',
+                    'amount',amount,'currency',currency,'reason','TRIP_CANCELLED')),
+                @trip,now(),0
+            FROM affected WHERE amount>0;
+            """, db, tx);
+        cmd.Parameters.AddWithValue("trip", tripId);
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     public async Task ExpireHoldsAsync(CancellationToken cancellationToken)
@@ -633,6 +644,14 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
             await pax.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        if (booking.PaymentChannel == "PREPAID")
+        {
+            await using var pending = new NpgsqlCommand("""
+                INSERT INTO email_outbox(job_key,source_id,kind) VALUES ('pending:'||@id,@id,'pending')
+                """, connection, tx);
+            pending.Parameters.AddWithValue("id", booking.Id);
+            await pending.ExecuteNonQueryAsync(cancellationToken);
+        }
         await tx.CommitAsync(cancellationToken);
         return await GetBookingAsync(booking.Id, cancellationToken);
         }
@@ -812,6 +831,19 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
             outbox.Parameters.AddWithValue("booking", bookingId);
             await outbox.ExecuteNonQueryAsync(cancellationToken);
         }
+        await using (var mail = new NpgsqlCommand("""
+            INSERT INTO email_outbox(job_key,source_id,kind,due_at)
+            SELECT 'issued:'||b.id,b.id,'issued',now() FROM bookings b WHERE b.id=@id
+            UNION ALL
+            SELECT 'reminder:'||b.id,b.id,'reminder',s.departure_at - interval '2 hours'
+            FROM bookings b JOIN trip_snapshots s ON s.trip_id=b.trip_id
+            WHERE b.id=@id AND s.departure_at > now()+interval '2 hours'
+            ON CONFLICT DO NOTHING
+            """, connection, tx))
+        {
+            mail.Parameters.AddWithValue("id", bookingId);
+            await mail.ExecuteNonQueryAsync(cancellationToken);
+        }
         await tx.CommitAsync(cancellationToken);
         return true;
     }
@@ -869,80 +901,122 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
             reader.IsDBNull(10) ? null : new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(10), DateTimeKind.Utc)));
     }
 
-    public async Task CancelAsync(Guid bookingId, IReadOnlyList<Guid> ticketIds, long fee, long refund, Guid? refundRequestId, CancellationToken cancellationToken)
+    public async Task<bool> CancelAsync(BookingRecord booking, CancellationPreviewRecord preview, Guid? refundRequestId,
+        string reason, Guid correlationId, CancellationToken cancellationToken)
     {
-        await using var connection = await OpenAsync(cancellationToken);
-        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
-        var tickets = ticketIds.ToArray();
-        await using (var ticketsCmd = new NpgsqlCommand("""
-            UPDATE tickets SET status = 'CANCELLED', cancelled_at = NOW(), refund_request_id = @refund_request
-            WHERE booking_id = @booking AND status = 'ISSUED' AND (id = ANY(@tickets) OR booking_item_id = ANY(@tickets));
-            """, connection, tx))
+        await using var db = await OpenAsync(cancellationToken);
+        await using var tx = await db.BeginTransactionAsync(cancellationToken);
+        await using (var guard = new NpgsqlCommand("""
+            SELECT id FROM bookings WHERE id=@id AND row_version=@version AND status IN ('PAID','CONFIRMED') FOR UPDATE
+            """, db, tx))
         {
-            ticketsCmd.Parameters.AddWithValue("tickets", tickets);
-            ticketsCmd.Parameters.AddWithValue("booking", bookingId);
-            ticketsCmd.Parameters.AddWithValue("refund_request", NpgsqlTypes.NpgsqlDbType.Uuid, (object?)refundRequestId ?? DBNull.Value);
-            await ticketsCmd.ExecuteNonQueryAsync(cancellationToken);
+            guard.Parameters.AddWithValue("id", booking.Id);
+            guard.Parameters.AddWithValue("version", booking.RowVersion);
+            if (await guard.ExecuteScalarAsync(cancellationToken) is null) return false;
         }
 
-        await using (var seats = new NpgsqlCommand("""
-            UPDATE trip_seats s
-            SET status = 'AVAILABLE', active_booking_item_id = NULL, updated_at = NOW()
-            FROM tickets t JOIN booking_items i ON i.id = t.booking_item_id
-            WHERE (t.id = ANY(@tickets) OR t.booking_item_id = ANY(@tickets)) AND s.id = i.trip_seat_id;
-            """, connection, tx))
+        // Only seats actually cancelled by this operation may return to inventory.
+        await using (var cancel = new NpgsqlCommand("""
+            WITH consumed AS (
+                UPDATE cancellation_previews SET consumed_at=now()
+                WHERE id=@preview AND booking_id=@booking AND consumed_at IS NULL AND expires_at>clock_timestamp()
+                RETURNING booking_item_ids
+            ), cancelled AS (
+                UPDATE tickets t SET status='CANCELLED', cancelled_at=now(), refund_request_id=@request,
+                    row_version=t.row_version+1
+                FROM consumed p WHERE t.booking_id=@booking AND t.status='ISSUED'
+                  AND t.booking_item_id=ANY(p.booking_item_ids)
+                RETURNING t.id,t.booking_item_id
+            ), released AS (
+                UPDATE trip_seats s SET status='AVAILABLE', active_booking_item_id=NULL,
+                    updated_at=now(), row_version=s.row_version+1
+                FROM cancelled c JOIN booking_items i ON i.id=c.booking_item_id
+                WHERE s.id=i.trip_seat_id AND s.status='BOOKED' AND s.active_booking_item_id=i.id
+                RETURNING s.id
+            ), mail AS (
+                INSERT INTO email_outbox(job_key,source_id,kind,fee,refund,ticket_ids)
+                SELECT 'cancel:'||@preview,@booking,'cancel',@fee,@refund,array_agg(id)
+                FROM cancelled HAVING count(*)>0
+            )
+            SELECT count(*) FROM released
+            """, db, tx))
         {
-            seats.Parameters.AddWithValue("tickets", tickets);
-            await seats.ExecuteNonQueryAsync(cancellationToken);
+            cancel.Parameters.AddWithValue("booking", booking.Id);
+            cancel.Parameters.AddWithValue("preview", preview.Id);
+            cancel.Parameters.AddWithValue("fee", preview.Fee);
+            cancel.Parameters.AddWithValue("refund", preview.Refund);
+            cancel.Parameters.AddWithValue("request", NpgsqlTypes.NpgsqlDbType.Uuid, (object?)refundRequestId ?? DBNull.Value);
+            if (Convert.ToInt64(await cancel.ExecuteScalarAsync(cancellationToken)) != preview.BookingItemIds.Count)
+                return false; // Dispose rolls back the entire selection, including any other seats and mail.
         }
 
-        await using (var booking = new NpgsqlCommand("""
-            UPDATE bookings
-            SET status = CASE WHEN payment_channel = 'PREPAID' THEN 'REFUND_PENDING' ELSE 'CANCELLED' END,
-                cancelled_at = NOW(), cancellation_fee = @fee, refund_amount = @refund, updated_at = NOW(),
-                row_version = row_version + 1
-            WHERE id = @booking;
-            """, connection, tx))
+        await using var update = new NpgsqlCommand("""
+            WITH remaining AS (
+                SELECT EXISTS (SELECT 1 FROM tickets WHERE booking_id=@id AND status IN ('ISSUED','CHECKED_IN','USED')) AS active
+            )
+            UPDATE bookings b SET status=CASE WHEN @refund>0 THEN 'REFUND_PENDING'
+                    WHEN active THEN b.status ELSE 'CANCELLED' END,
+                cancelled_at=CASE WHEN @refund>0 OR NOT active THEN now() END,
+                cancellation_fee=coalesce(cancellation_fee,0)+@fee, refund_amount=coalesce(refund_amount,0)+@refund,
+                updated_at=now(), row_version=row_version+1
+            FROM remaining WHERE b.id=@id RETURNING active
+            """, db, tx);
+        update.Parameters.AddWithValue("id", booking.Id);
+        update.Parameters.AddWithValue("fee", preview.Fee);
+        update.Parameters.AddWithValue("refund", preview.Refund);
+        var hasTickets = (bool)(await update.ExecuteScalarAsync(cancellationToken))!;
+        if (!hasTickets)
+            await OutboxWriter.InsertAsync(db, tx,
+                BookingEvents.Cancellation(booking, reason, ids.NewUuidV7(), correlationId), cancellationToken);
+        if (refundRequestId is Guid requestId)
         {
-            booking.Parameters.AddWithValue("fee", fee);
-            booking.Parameters.AddWithValue("refund", refund);
-            booking.Parameters.AddWithValue("booking", bookingId);
-            await booking.ExecuteNonQueryAsync(cancellationToken);
+            var payload = JsonSerializer.SerializeToElement(new
+            {
+                bookingId = booking.Id, paymentId = Guid.Empty, amount = preview.Refund,
+                currency = booking.Currency, reason = "CUSTOMER_CANCELLATION"
+            });
+            await OutboxWriter.InsertAsync(db, tx, new EventMessage(requestId, "RefundRequested", 1,
+                DateTimeOffset.UtcNow, "booking", correlationId, booking.Id, payload), cancellationToken);
         }
-
-        await using (var preview = new NpgsqlCommand("""
-            UPDATE cancellation_previews SET consumed_at = NOW() WHERE booking_id = @booking AND consumed_at IS NULL;
-            """, connection, tx))
-        {
-            preview.Parameters.AddWithValue("booking", bookingId);
-            await preview.ExecuteNonQueryAsync(cancellationToken);
-        }
-
         await tx.CommitAsync(cancellationToken);
+        return true;
     }
 
     public async Task CompleteCancellationRefundAsync(Guid bookingId, Guid requestEventId, long amount, string currency, CancellationToken cancellationToken)
     {
-        await using var connection = await OpenAsync(cancellationToken);
+        await using var db = await OpenAsync(cancellationToken);
+        await using var tx = await db.BeginTransactionAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
-            WITH remaining AS (
-              SELECT EXISTS (SELECT 1 FROM tickets WHERE booking_id = @booking
-                AND status IN ('ISSUED', 'CHECKED_IN', 'USED')) AS has_tickets
-            )
-            UPDATE bookings SET status = CASE WHEN r.has_tickets THEN 'PAID' ELSE 'REFUNDED' END,
-              cancelled_at = CASE WHEN NOT r.has_tickets THEN cancelled_at END,
-              refunded_at = CASE WHEN NOT r.has_tickets THEN NOW() END,
-              updated_at = NOW(), row_version = row_version + 1
-            FROM remaining r WHERE id = @booking AND status = 'REFUND_PENDING'
-              AND refund_amount = @amount AND currency = @currency
-              AND @request = (SELECT id FROM outbox_messages WHERE aggregate_id = @booking
-                AND message_type = 'RefundRequested' ORDER BY occurred_at DESC, id DESC LIMIT 1)
-            """, connection);
+            SELECT id FROM bookings WHERE id=@booking FOR UPDATE;
+            UPDATE tickets t SET status='REFUNDED', refunded_at=now(), row_version=t.row_version+1
+            FROM bookings b, outbox_messages o
+            WHERE b.id=@booking AND b.status='REFUND_PENDING' AND b.currency=@currency
+              AND o.id=@request AND o.aggregate_id=b.id AND o.message_type='RefundRequested'
+              AND o.payload #>> '{payload,amount}' = @amount::text
+              AND t.booking_id=b.id AND t.refund_request_id=o.id AND t.status='CANCELLED'
+              AND t.cancelled_at>=b.cancelled_at;
+            """, db, tx);
         command.Parameters.AddWithValue("booking", bookingId);
         command.Parameters.AddWithValue("amount", amount);
         command.Parameters.AddWithValue("currency", currency);
         command.Parameters.AddWithValue("request", requestEventId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        if (await command.ExecuteNonQueryAsync(cancellationToken) <= 0) return;
+
+        // cancelled_at is the start of the current refund cycle. A trip cancellation may add a second request.
+        await using var finish = new NpgsqlCommand("""
+            WITH remaining AS (
+                SELECT EXISTS (SELECT 1 FROM tickets WHERE booking_id=@booking AND status IN ('ISSUED','CHECKED_IN','USED')) AS active
+            )
+            UPDATE bookings b SET status=CASE WHEN active THEN 'PAID' ELSE 'REFUNDED' END,
+                cancelled_at=CASE WHEN NOT active THEN b.cancelled_at END,
+                refunded_at=CASE WHEN NOT active THEN now() END, updated_at=now(), row_version=row_version+1
+            FROM remaining WHERE b.id=@booking AND b.status='REFUND_PENDING'
+              AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.booking_id=b.id AND t.status='CANCELLED'
+                    AND t.refund_request_id IS NOT NULL AND t.cancelled_at>=b.cancelled_at)
+            """, db, tx);
+        finish.Parameters.AddWithValue("booking", bookingId);
+        await finish.ExecuteNonQueryAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
     }
 
     public Task<IReadOnlyList<TicketRecord>> ListTicketsForBookingAsync(Guid bookingId, CancellationToken cancellationToken) =>
@@ -995,17 +1069,18 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
         return items.Count == 0 ? null : items[0];
     }
 
-    public async Task CheckInAsync(Guid ticketId, Guid actorId, CancellationToken cancellationToken)
+    public async Task<bool> CheckInAsync(Guid ticketId, Guid actorId, long version, CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
             UPDATE tickets
             SET status = 'CHECKED_IN', checked_in_at = NOW(), checked_in_by_external = @actor, row_version = row_version + 1
-            WHERE id = @id AND status = 'ISSUED';
+            WHERE id = @id AND status = 'ISSUED' AND row_version = @version;
             """, connection);
         command.Parameters.AddWithValue("id", ticketId);
         command.Parameters.AddWithValue("actor", actorId);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.Parameters.AddWithValue("version", version);
+        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
     }
 
     public async Task<ManifestDto> GetManifestAsync(Guid tripId, CancellationToken cancellationToken)

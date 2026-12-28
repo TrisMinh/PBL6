@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\..\services\payment\BusTicketPlatform.Payment.Infrastructure\BusTicketPlatform.Payment.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\services\booking\BusTicketPlatform.Booking.Api\BusTicketPlatform.Booking.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../MailpitInbox.cs" Link="MailpitInbox.cs" />
+  </ItemGroup>
 </Project>

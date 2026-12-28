@@ -11,6 +11,9 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="QRCoder" />
+    <EmbeddedResource Include="../../../apps/mobile/src/shared/assets/fonts/BeVietnamPro-Regular.ttf" LogicalName="BLUE.ttf" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\..\..\docs\database\_shared\000_integration_tables.sql" LogicalName="sql.shared" />
@@ -24,5 +27,8 @@
     <EmbeddedResource Include="..\..\..\..\docs\database\booking\008_seat_hold_protection.sql" LogicalName="sql.seat-hold-protection" />
     <EmbeddedResource Include="..\..\..\..\docs\database\booking\009_explicit_hold_cancellation.sql" LogicalName="sql.explicit-hold-cancellation" />
     <EmbeddedResource Include="..\..\..\..\docs\database\booking\010_ticket_refund_request.sql" LogicalName="sql.ticket-refund-request" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../../docs/database/_shared/001_email_outbox.sql" LogicalName="sql.email" />
   </ItemGroup>
 </Project>

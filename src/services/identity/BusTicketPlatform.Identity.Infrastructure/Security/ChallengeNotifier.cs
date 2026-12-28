@@ -1,3 +1,4 @@
+using BusTicketPlatform.BuildingBlocks.Messaging;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Mail;
@@ -68,11 +69,13 @@ public sealed class ChallengeNotifier(
         {
             var path = challengeType == "PASSWORD_RESET" ? "/reset-password" : "/verify-email";
             var link = $"{options.FrontendBaseUrl.TrimEnd('/')}{path}?challengeId={challengeId}&email={Uri.EscapeDataString(email)}";
-            using var message = new MailMessage(options.From, email)
-            {
-                Subject = challengeType == "PASSWORD_RESET" ? "Reset your password" : "Verify your email",
-                Body = $"Mã xác minh: {code}\nMở liên kết để tiếp tục: {link}\nchallengeId={challengeId}; code={code}"
-            };
+            var reset = challengeType == "PASSWORD_RESET";
+            var mail = new TransactionalMail(email,
+                reset ? "Đặt lại mật khẩu" : "Xác minh email của bạn",
+                reset ? "Nhập mã bên dưới để đặt mật khẩu mới." : "Nhập mã bên dưới để hoàn tất đăng ký tài khoản BLUE.",
+                [("Mã xác minh", code)],
+                "Không chia sẻ mã này với bất kỳ ai. Nếu bạn không gửi yêu cầu, hãy bỏ qua email này.") { ActionUrl = link };
+            using var message = mail.Message(options.From);
             using var client = new SmtpClient(options.Host, options.Port)
             {
                 DeliveryMethod = SmtpDeliveryMethod.Network,

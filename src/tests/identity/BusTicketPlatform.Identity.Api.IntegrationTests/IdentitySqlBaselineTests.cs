@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BusTicketPlatform.Identity.Infrastructure.Security;
 using BusTicketPlatform.Identity.Application;
 using BusTicketPlatform.Identity.Domain;
 using BusTicketPlatform.Identity.Infrastructure;
@@ -61,6 +62,27 @@ public sealed class IdentitySqlBaselineTests
     private readonly IdentityPostgresFixture _fixture;
 
     public IdentitySqlBaselineTests(IdentityPostgresFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public async Task Registration_and_recovery_send_codes_and_public_links()
+    {
+        await using var inbox = new MailpitInbox();
+        await inbox.StartAsync();
+        var config = inbox.Config;
+        var api = inbox.Api;
+        var options = new SmtpOptions {Host=config["Smtp:Host"]!,Port=int.Parse(config["Smtp:Port"]!),
+            From="blue@example.test",FrontendBaseUrl="https://blue.example.test"};
+        var notifier = new ChallengeNotifier(new CapturingChallengeNotifier(), Microsoft.Extensions.Options.Options.Create(options),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<ChallengeNotifier>.Instance);
+        foreach (var type in new[]{"PASSWORD_RESET","REGISTRATION"})
+        {
+            await notifier.NotifyAsync("customer@example.test",type,Guid.NewGuid(),"012345",default);
+            var messages = (await api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+            var html = (await api.GetFromJsonAsync<JsonElement>("/api/v1/message/"+messages[0].GetProperty("ID").GetString())).GetProperty("HTML").GetString();
+            Assert.Contains("012345",html);
+            Assert.Contains(type=="PASSWORD_RESET" ? "https://blue.example.test/reset-password" : "https://blue.example.test/verify-email",html);
+        }
+    }
 
     [Fact]
     public async Task Ready_succeeds_after_baseline_from_empty()

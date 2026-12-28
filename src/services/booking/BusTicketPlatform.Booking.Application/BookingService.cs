@@ -234,7 +234,8 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
 
         if (request.Contact is null
             || string.IsNullOrWhiteSpace(request.Contact.FullName)
-            || string.IsNullOrWhiteSpace(request.Contact.Email)
+            || !System.Net.Mail.MailAddress.TryCreate(request.Contact.Email?.Trim(), out var recipient)
+            || recipient.Address != request.Contact.Email.Trim()
             || string.IsNullOrWhiteSpace(request.Contact.Phone))
         {
             return Result<BookingDto>.Failure(PlatformErrors.Validation("Booking contact is incomplete.", "contact"));
@@ -319,7 +320,7 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
             trip.OrganizationId,
             actor.UserId,
             request.Contact.FullName,
-            request.Contact.Email,
+            recipient.Address,
             request.Contact.Phone,
             request.PaymentChannel,
             prepaid ? "PENDING_PAYMENT" : "CONFIRMED",
@@ -548,12 +549,8 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
         }
 
         Guid? refundRequestId = preview.Refund > 0 ? ids.NewUuidV7() : null;
-        await store.CancelAsync(bookingId, preview.TicketIds, preview.Fee, preview.Refund, refundRequestId, cancellationToken);
-        await events.BookingCancelledAsync(booking, request.Reason, correlationId, cancellationToken);
-        if (refundRequestId is Guid requestId)
-        {
-            await events.RefundRequestedAsync(bookingId, Guid.Empty, preview.Refund, booking.Currency, "CUSTOMER_CANCELLATION", correlationId, cancellationToken, requestId);
-        }
+        if (!await store.CancelAsync(booking, preview, refundRequestId, request.Reason, correlationId, cancellationToken))
+            return Result<OperationAccepted>.Failure(PlatformErrors.PreviewStale());
 
         return Result<OperationAccepted>.Success(new OperationAccepted(bookingId, "ACCEPTED", AcceptedAt: DateTimeOffset.UtcNow, RefundRequestId: refundRequestId));
     }
@@ -774,7 +771,8 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
             return Result<TicketDto>.Failure(PlatformErrors.TicketAlreadyCheckedIn());
         }
 
-        await store.CheckInAsync(ticketId, actor.UserId, cancellationToken);
+        if (!await store.CheckInAsync(ticketId, actor.UserId, request.ExpectedVersion, cancellationToken))
+            return Result<TicketDto>.Failure(PlatformErrors.VersionConflict());
         var updated = await store.GetTicketAsync(ticketId, cancellationToken);
         return Result<TicketDto>.Success(MapTicket(updated!));
     }

@@ -42,12 +42,31 @@ public static class BookingEventHandlers
         if (message.EventType == "RefundSucceeded")
         {
             var reference = EventPayload.String(message.Payload, "refundReference", "");
+            if (!EventPayload.TryGuid(message.Payload, "bookingId", out var bookingIdForRefund) ||
+                !EventPayload.TryGuid(message.Payload, "refundId", out var refundId) ||
+                !message.Payload.TryGetProperty("amount", out var refundedAmount) ||
+                !refundedAmount.TryGetInt64(out var amount) || amount <= 0) return;
+            var currency = EventPayload.String(message.Payload, "currency", "");
             if (reference.StartsWith("EVENT-", StringComparison.Ordinal) &&
-                Guid.TryParseExact(reference[6..], "N", out var requestId) &&
-                EventPayload.TryGuid(message.Payload, "bookingId", out var refundedBooking) &&
-                message.Payload.TryGetProperty("amount", out var refundedAmount) && refundedAmount.TryGetInt64(out var amount) && amount > 0)
-                await services.GetRequiredService<BookingService>().CompleteCancellationRefundAsync(refundedBooking, requestId, amount,
-                    EventPayload.String(message.Payload, "currency", ""), cancellationToken);
+                Guid.TryParseExact(reference[6..], "N", out var requestId))
+                await services.GetRequiredService<BookingService>().CompleteCancellationRefundAsync(
+                    bookingIdForRefund, requestId, amount, currency, cancellationToken);
+
+            // A late payment can also be refunded after its booking has expired.
+            var options = services.GetRequiredService<BookingDatabaseOptions>();
+            await using var db = new Npgsql.NpgsqlConnection(options.ConnectionString);
+            await db.OpenAsync(cancellationToken);
+            await using var mail = new Npgsql.NpgsqlCommand("""
+                INSERT INTO email_outbox(job_key,source_id,kind,refund)
+                SELECT 'refund:'||@refund,id,'refund',@amount FROM bookings
+                WHERE id=@booking AND currency=@currency AND total_amount>=@amount
+                ON CONFLICT DO NOTHING
+                """, db);
+            mail.Parameters.AddWithValue("refund", refundId);
+            mail.Parameters.AddWithValue("booking", bookingIdForRefund);
+            mail.Parameters.AddWithValue("amount", amount);
+            mail.Parameters.AddWithValue("currency", currency);
+            await mail.ExecuteNonQueryAsync(cancellationToken);
             return;
         }
 

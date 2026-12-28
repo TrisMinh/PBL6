@@ -17,4 +17,7 @@
     <EmbeddedResource Include="..\..\..\..\docs\database\notification\001_initial.sql" LogicalName="sql.notification" />
     <EmbeddedResource Include="..\..\..\..\docs\database\notification\002_customer_requests.sql" LogicalName="sql.customer_requests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../../docs/database/_shared/001_email_outbox.sql" LogicalName="sql.email" />
+  </ItemGroup>
 </Project>

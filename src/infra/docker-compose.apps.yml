@@ -98,6 +98,9 @@ services:
         PROJECT: src/services/booking/BusTicketPlatform.Booking.Api/BusTicketPlatform.Booking.Api.csproj
     command: ["BusTicketPlatform.Booking.Api.dll"]
     environment:
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      Smtp__From: noreply@example.test
       <<: *api-env
       ConnectionStrings__Booking: Host=postgres;Port=5432;Database=booking;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
       SeatProtection__RequireVerifiedPhone: ${SEAT_REQUIRE_VERIFIED_PHONE:-false}
@@ -121,6 +124,9 @@ services:
         PROJECT: src/services/notification/BusTicketPlatform.Notification.Api/BusTicketPlatform.Notification.Api.csproj
     command: ["BusTicketPlatform.Notification.Api.dll"]
     environment:
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      Smtp__From: noreply@example.test
       <<: *api-env
       ConnectionStrings__Notification: Host=postgres;Port=5432;Database=notification;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
     ports:

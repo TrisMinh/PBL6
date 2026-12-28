@@ -33,7 +33,8 @@ public static partial class CustomerRequests
         return SaveAsync(context, database, "partner", "BLUE-NX-", new { @operator = name, contact, phone, email, route });
     }
 
-    private static bool ValidEmail(string value) => value.Length is > 0 and <= 254 && new EmailAddressAttribute().IsValid(value);
+    private static bool ValidEmail(string value) => value.Length is > 0 and <= 254 && new EmailAddressAttribute().IsValid(value)
+        && System.Net.Mail.MailAddress.TryCreate(value, out var address) && address.Address == value;
 
     [GeneratedRegex(@"^(?:\+84|0)[0-9]{9}$")]
     private static partial Regex PhonePattern();
@@ -50,6 +51,8 @@ public static partial class CustomerRequests
         await using var command = new NpgsqlCommand("""
             INSERT INTO customer_requests(id, kind, reference, payload, customer_id)
             VALUES (@id, @kind, @reference, CAST(@payload AS jsonb), @customer);
+            INSERT INTO email_outbox(job_key,source_id,kind)
+            SELECT @reference,@id,@kind WHERE coalesce(CAST(@payload AS jsonb)->>'email','') <> '';
             """, connection);
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("kind", kind);

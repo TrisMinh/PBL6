@@ -25,8 +25,12 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
     [InlineData(false, true, false)]
     [InlineData(true, true, false)]
     [InlineData(false, false, true)]
+    [InlineData(false, false, false, "trip")]
+    [InlineData(false, true, false, "customer-first")]
+    [InlineData(false, false, false, "trip-first")]
+    [InlineData(false, false, false, "already-refunded")]
     public async Task Two_seats_to_SePay_capture_to_booking_tickets_manifest_and_refund(
-        bool bookingExpiresBeforeEvent, bool withCoupon, bool scheduled)
+        bool bookingExpiresBeforeEvent, bool withCoupon, bool scheduled, string scenario = "customer")
     {
         var dbName = "booking_" + Guid.NewGuid().ToString("N");
         await using (var connection = new NpgsqlConnection(fixture.Container.GetConnectionString()))
@@ -149,6 +153,71 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
         Assert.Equal(2, manifest.GetProperty("passengers").GetArrayLength());
         var stateBooking = await Send(bookingClient, HttpMethod.Get, $"/api/v1/bookings/{bookingId}", token);
         Assert.Equal("PAID", stateBooking.GetProperty("status").GetString());
+        if (scenario != "customer")
+        {
+            var service = bookingFactory.Services.GetRequiredService<Booking.Application.BookingService>();
+            var admin = TestJwt.Mint(Guid.CreateVersion7(), ["PLATFORM_ADMIN"]);
+            var expected = payable;
+            async Task FinishAsync(EventMessage request)
+            {
+                var items = (await Send(paymentClient, HttpMethod.Get, $"/api/v1/refunds?bookingId={bookingId}", token)).GetProperty("items");
+                var item = items.EnumerateArray().Single(r => r.GetProperty("refundReference").GetString() == "EVENT-" + request.EventId.ToString("N"));
+                var rid = item.GetProperty("id").GetGuid();
+                var amount = item.GetProperty("amount").GetInt64();
+                Assert.Equal(request.Payload.GetProperty("amount").GetInt64(), amount);
+                await Send(paymentClient, HttpMethod.Put, $"/api/v1/admin/refunds/{rid}/transfer", admin,
+                    new { transferReference = "SANDBOX-" + rid.ToString("N"), amount });
+                var completed = await ReadEvent(fixture.Container.GetConnectionString(), "RefundSucceeded", rid);
+                await BookingEventHandlers.HandlePaymentAsync(bookingFactory.Services, completed, default);
+                await BookingEventHandlers.HandlePaymentAsync(bookingFactory.Services, completed, default);
+            }
+            EventMessage? first = null;
+            if (scenario != "trip")
+            {
+                var quote = await Send(bookingClient, HttpMethod.Post, $"/api/v1/bookings/{bookingId}/cancellation-preview", token,
+                    new { ticketIds = new[] { tickets[0].GetProperty("id").GetGuid() } });
+                await Send(bookingClient, HttpMethod.Post, $"/api/v1/bookings/{bookingId}/cancel", token,
+                    new { previewId = quote.GetProperty("previewId").GetGuid(), expectedVersion = stateBooking.GetProperty("rowVersion").GetInt64(), reason = "Change of plans" });
+                first = await ReadEvent(connectionString, "RefundRequested", bookingId);
+                Assert.Equal(quote.GetProperty("refundAmount").GetInt64(), first.Payload.GetProperty("amount").GetInt64());
+                expected = tickets[1].GetProperty("unitPrice").GetInt64();
+                await PaymentEventHandlers.HandleAsync(fixture.Factory.Services, first, default);
+                if (scenario == "already-refunded") await FinishAsync(first);
+            }
+
+            for (var i = 0; i < 2; i++)
+                await service.ApplyTripStatusAsync(new Booking.Application.TripStatusChangedMessage(trip, "CANCELLED"), default);
+            await using var db = new NpgsqlConnection(connectionString);
+            await db.OpenAsync();
+            await using var query = new NpgsqlCommand("""
+                SELECT payload::text FROM outbox_messages WHERE aggregate_id=@id AND message_type='RefundRequested'
+                AND payload #>> '{payload,reason}'='TRIP_CANCELLED'
+                """, db);
+            query.Parameters.AddWithValue("id", bookingId);
+            EventMessage tripRequest;
+            await using (var tripReader = await query.ExecuteReaderAsync())
+            {
+                Assert.True(await tripReader.ReadAsync());
+                tripRequest = JsonSerializer.Deserialize<EventMessage>(tripReader.GetString(0), EventMessageJson.Options)!;
+                Assert.False(await tripReader.ReadAsync());
+            }
+            Assert.Equal(expected, tripRequest.Payload.GetProperty("amount").GetInt64());
+            await PaymentEventHandlers.HandleAsync(fixture.Factory.Services, tripRequest, default);
+            await PaymentEventHandlers.HandleAsync(fixture.Factory.Services, tripRequest, default);
+            var requests = (await Send(paymentClient, HttpMethod.Get, $"/api/v1/refunds?bookingId={bookingId}", token)).GetProperty("items");
+            Assert.Equal(first is null ? 1 : 2, requests.GetArrayLength());
+            if (first != null && scenario != "already-refunded")
+            {
+                await FinishAsync(scenario == "trip-first" ? tripRequest : first);
+                Assert.Equal("REFUND_PENDING", (await Send(bookingClient, HttpMethod.Get, $"/api/v1/bookings/{bookingId}", token)).GetProperty("status").GetString());
+            }
+            await FinishAsync(scenario == "trip-first" ? first! : tripRequest);
+            Assert.Equal("REFUNDED", (await Send(bookingClient, HttpMethod.Get, $"/api/v1/bookings/{bookingId}", token)).GetProperty("status").GetString());
+            Assert.Equal(first is null ? "REFUNDED" : "PARTIALLY_REFUNDED",
+                (await Send(paymentClient, HttpMethod.Get, $"/api/v1/payments/{paymentId}", token)).GetProperty("status").GetString());
+            return;
+        }
+
         var preview = await Send(bookingClient, HttpMethod.Post, $"/api/v1/bookings/{bookingId}/cancellation-preview", token,
             new { ticketIds = tickets.EnumerateArray().Select(t => t.GetProperty("id").GetGuid()).ToArray() });
         var cancellation = await Send(bookingClient, HttpMethod.Post, $"/api/v1/bookings/{bookingId}/cancel", token, new {
@@ -193,6 +262,9 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
         await BookingEventHandlers.HandlePaymentAsync(bookingFactory.Services, recorded, default);
         Assert.Equal("REFUNDED", (await Send(bookingClient, HttpMethod.Get, $"/api/v1/bookings/{bookingId}", token)).GetProperty("status").GetString());
 
+        if (!withCoupon && !scheduled)
+            await VerifyRefundMailAsync(bookingFactory.Services);
+
         await using var verify = new NpgsqlConnection(fixture.Container.GetConnectionString());
         await verify.OpenAsync();
         await using var result = new NpgsqlCommand("""
@@ -215,6 +287,24 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
             CancellationToken cancellationToken) =>
             Task.FromResult(Result<IReadOnlyList<SePayNotification>>.Success(
                 invoice == capture.Invoice ? [capture] : []));
+    }
+
+    private static async Task VerifyRefundMailAsync(IServiceProvider services)
+    {
+        await using var mail = new MailpitInbox();
+        await mail.StartAsync();
+        using var worker = new BookingMailWorker(services.GetRequiredService<BookingDatabaseOptions>(),
+            services.GetRequiredService<Booking.Application.TicketQrOptions>(), mail.Config,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<BookingMailWorker>.Instance);
+        // Drain after refund: the stale payment request and both cancelled QR codes must be suppressed.
+        for (var i = 0; i < 4; i++)
+            Assert.True(await worker.ProcessNextAsync(default));
+        Assert.False(await worker.ProcessNextAsync(default));
+        var messages = (await mail.Api.GetFromJsonAsync<JsonElement>("/api/v1/messages")).GetProperty("messages");
+        Assert.Equal(3, messages.GetArrayLength());
+        Assert.Single(messages.EnumerateArray(), m => m.GetProperty("Subject").GetString()!.Contains("Đã hoàn tiền"));
+        Assert.Single(messages.EnumerateArray(), m => m.GetProperty("Subject").GetString()!.Contains("Đã hủy vé"));
+        Assert.Equal(1, messages.EnumerateArray().Sum(m => m.GetProperty("Attachments").GetInt32()));
     }
 
     private static async Task<EventMessage> ReadEvent(string connectionString, string type, Guid aggregate)

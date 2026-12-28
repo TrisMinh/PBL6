@@ -8,9 +8,15 @@ public sealed class OutboxWriter(BookingDatabaseOptions options)
 {
     public async Task EnqueueAsync(EventMessage message, CancellationToken cancellationToken)
     {
-        var payload = JsonSerializer.Serialize(message, EventMessageJson.Options);
         await using var connection = new NpgsqlConnection(options.ConnectionString);
         await connection.OpenAsync(cancellationToken);
+        await InsertAsync(connection, null, message, cancellationToken);
+    }
+
+    internal static async Task InsertAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction,
+        EventMessage message, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Serialize(message, EventMessageJson.Options);
         await using var command = new NpgsqlCommand("""
             INSERT INTO outbox_messages (
               id, message_type, schema_version, aggregate_id, aggregate_version, payload,
@@ -18,7 +24,7 @@ public sealed class OutboxWriter(BookingDatabaseOptions options)
             VALUES (
               @id, @type, @version, @aggregate, @aggregateVersion, CAST(@payload AS jsonb),
               @correlation, @occurred, 0);
-            """, connection);
+            """, connection, transaction);
         command.Parameters.AddWithValue("id", message.EventId);
         command.Parameters.AddWithValue("type", message.EventType);
         command.Parameters.AddWithValue("version", message.Version);

@@ -102,7 +102,8 @@ public interface IBookingRepository
     Task<bool> ApplyPaidAsync(Guid bookingId, IReadOnlyList<TicketRecord> tickets, CancellationToken cancellationToken, Guid correlationId = default);
     Task<CancellationPreviewRecord> InsertPreviewAsync(CancellationPreviewRecord preview, CancellationToken cancellationToken);
     Task<CancellationPreviewRecord?> GetPreviewAsync(Guid previewId, CancellationToken cancellationToken);
-    Task CancelAsync(Guid bookingId, IReadOnlyList<Guid> ticketIds, long fee, long refund, Guid? refundRequestId, CancellationToken cancellationToken);
+    Task<bool> CancelAsync(BookingRecord booking, CancellationPreviewRecord preview, Guid? refundRequestId,
+        string reason, Guid correlationId, CancellationToken cancellationToken);
     Task CompleteCancellationRefundAsync(Guid bookingId, Guid requestEventId, long amount, string currency, CancellationToken cancellationToken);
     Task<IReadOnlyList<TicketRecord>> ListTicketsForCustomerAsync(Guid customerId, int page, int size, string scope, CancellationToken cancellationToken);
     Task<IReadOnlyList<TicketRecord>> ListTicketsForBookingAsync(Guid bookingId, CancellationToken cancellationToken);
@@ -110,7 +111,7 @@ public interface IBookingRepository
     Task<TicketRecord?> GetTicketAsync(Guid ticketId, CancellationToken cancellationToken);
     Task<TicketRecord?> GetTicketByHashAsync(string tokenHash, CancellationToken cancellationToken);
     Task<TicketRecord?> GetTicketByPublicCodeAsync(string publicCode, CancellationToken cancellationToken);
-    Task CheckInAsync(Guid ticketId, Guid actorId, CancellationToken cancellationToken);
+    Task<bool> CheckInAsync(Guid ticketId, Guid actorId, long version, CancellationToken cancellationToken);
     Task<ManifestDto> GetManifestAsync(Guid tripId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ManifestCount>> GetManifestCountsAsync(Guid organizationId, CancellationToken cancellationToken);
     Task<IReadOnlyList<CancelledSeat>> GetCancelledSeatsAsync(Guid organizationId, Guid[] bookings, CancellationToken cancellationToken);
@@ -141,7 +142,6 @@ public interface IBookingEvents
     Task TicketsIssuedAsync(IReadOnlyList<TicketRecord> tickets, Guid correlationId, CancellationToken cancellationToken);
     Task TicketsReadyAsync(BookingRecord booking, Guid correlationId, CancellationToken cancellationToken);
     Task RefundRequestedAsync(Guid bookingId, Guid paymentId, long amount, string currency, string reason, Guid correlationId, CancellationToken cancellationToken, Guid? requestId = null);
-    Task BookingCancelledAsync(BookingRecord booking, string reason, Guid correlationId, CancellationToken cancellationToken);
     Task InventoryReadyAsync(Guid tripId, Guid correlationId, CancellationToken cancellationToken);
 }
 

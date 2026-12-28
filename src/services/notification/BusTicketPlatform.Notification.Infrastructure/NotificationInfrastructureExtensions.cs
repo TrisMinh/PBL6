@@ -19,6 +19,8 @@ public static class NotificationInfrastructureExtensions
         services.AddSingleton(options);
         services.AddSingleton<SqlBaselineMigrator>();
         services.AddHostedService<SqlBaselineHostedService>();
+        if (options.IsConfigured && !string.IsNullOrWhiteSpace(configuration["Smtp:Host"]))
+            services.AddHostedService<NotificationMailWorker>();
         services.AddSingleton<IIdempotencyStore, IdempotencyStore>();
         services.AddSingleton<INotificationRepository, NotificationRepository>();
         services.AddSingleton<NotificationService>();

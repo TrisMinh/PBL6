@@ -17,4 +17,7 @@
     <ProjectReference Include="..\..\..\services\identity\BusTicketPlatform.Identity.Api\BusTicketPlatform.Identity.Api.csproj" />
     <ProjectReference Include="..\..\..\services\identity\BusTicketPlatform.Identity.Infrastructure\BusTicketPlatform.Identity.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../MailpitInbox.cs" Link="MailpitInbox.cs" />
+  </ItemGroup>
 </Project>
