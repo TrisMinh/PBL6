@@ -32,11 +32,11 @@ export function ForgotPasswordForm(): ReactElement {
       >
         <fieldset className="auth-page__fields" disabled={action.isPending}>
           <legend className="auth-page__sr-only">
-            Khôi phục tài khoản mô phỏng
+            Khôi phục tài khoản
           </legend>
           <Input
             className="auth-page__control auth-page__control--identity"
-            label="EMAIL HOẶC SỐ ĐIỆN THOẠI"
+            label="EMAIL"
             placeholder="nhap@email.com"
             type="email"
             autoComplete="email"

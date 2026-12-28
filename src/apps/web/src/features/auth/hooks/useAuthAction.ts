@@ -42,9 +42,10 @@ function useAttempt(): RefObject<Attempt> {
   }, []);
   return ref;
 }
-async function execute(
-  ref: RefObject<Attempt>,
-): Promise<AuthSession | undefined> {
+type Challenge = { challengeId: string; email: string; reset: boolean };
+type AuthResult = AuthSession | Challenge | undefined;
+
+async function execute(ref: RefObject<Attempt>): Promise<AuthResult> {
   const action = ref.current.action,
     signal = ref.current.controller?.signal;
   delete ref.current.action;
@@ -58,14 +59,26 @@ async function execute(
       session = await httpAuthRepository.oauth(action.input, signal);
       break;
     case "register":
-      await httpAuthRepository.register(action.input, signal);
+    case "forgot": {
+      const challengeId =
+        action.kind === "register"
+          ? await httpAuthRepository.register(action.input, signal)
+          : await httpAuthRepository.forgot(action.input, signal);
+      if (challengeId)
+        return {
+          challengeId,
+          email: action.input.email,
+          reset: action.kind === "forgot",
+        };
       break;
-    case "forgot":
-      await httpAuthRepository.forgot(action.input, signal);
-      break;
+    }
   }
   if (!ref.current.mounted) throw new BookingRepositoryError("ABORTED");
-  if (session && import.meta.env.VITE_APP_TARGET === "customer" && session.role !== "customer")
+  if (
+    session &&
+    import.meta.env.VITE_APP_TARGET === "customer" &&
+    session.role !== "customer"
+  )
     throw new BookingRepositoryError("INVALID_CREDENTIALS", 403);
   if (session && !writeMockSession(session))
     throw new BookingRepositoryError("STORAGE_UNAVAILABLE");
@@ -87,15 +100,18 @@ export function useAuthAction(): AuthActionResult {
     navigate = useNavigate(),
     location = useLocation(),
     client = useQueryClient();
-  const mutation = useMutation<
-    AuthSession | undefined,
-    BookingRepositoryError,
-    void
-  >({
+  const mutation = useMutation<AuthResult, BookingRepositoryError, void>({
     retry: false,
     mutationFn: () => execute(ref),
     onSuccess: (session) => {
-      if (session && ref.current.mounted) {
+      if (!ref.current.mounted) return;
+      if (session && "challengeId" in session) {
+        void navigate(session.reset ? "/reset-password" : "/verify-email", {
+          state: session,
+        });
+        return;
+      }
+      if (session) {
         client.removeQueries({ queryKey: ["account-tickets"] });
         client.removeQueries({ queryKey: ["ticket-detail"] });
         // LoginPage handles the full-page redirect when the session changes.

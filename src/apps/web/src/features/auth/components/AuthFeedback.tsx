@@ -40,17 +40,8 @@ export function NeutralSuccess({
   reset = false,
 }: {
   reset?: boolean;
-}): ReactElement {
-  if (!isMockApi)
-    return (
-      <div className="auth-page__success">
-        <Toast message="Yêu cầu đã được tiếp nhận. Vui lòng kiểm tra email để thực hiện bước tiếp theo." />
-        <Link to={reset ? "/reset-password" : "/verify-email"}>
-          {reset ? "Đặt lại mật khẩu" : "Xác minh email"}
-        </Link>
-        <Link to={ROUTES.login}>Quay lại đăng nhập</Link>
-      </div>
-    );
+}): ReactElement | null {
+  if (!isMockApi) return null;
   return (
     <div className="auth-page__success">
       <Toast message="Yêu cầu mô phỏng đã được tiếp nhận." />

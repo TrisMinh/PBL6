@@ -18,6 +18,6 @@ export type OAuthInput = {
 export interface AuthRepository {
   login(input: LoginInput, signal?: AbortSignal): Promise<AuthSession>;
   oauth(input: OAuthInput, signal?: AbortSignal): Promise<AuthSession>;
-  register(input: RegisterInput, signal?: AbortSignal): Promise<void>;
-  forgot(input: ForgotInput, signal?: AbortSignal): Promise<void>;
+  register(input: RegisterInput, signal?: AbortSignal): Promise<string | void>;
+  forgot(input: ForgotInput, signal?: AbortSignal): Promise<string | void>;
 }

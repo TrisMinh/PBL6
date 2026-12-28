@@ -1,10 +1,11 @@
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { useState, type FormEvent, type ReactElement } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { isMockApi } from "@/shared/api/config";
 import {
   verifyEmail,
   resetPassword,
+  backendAuthRepository,
   resendVerification,
 } from "../repositories/backendAuthRepository";
 import { AuthShell } from "../components/AuthShell";
@@ -21,6 +22,11 @@ export function MockAccountChallenge({
   reset: boolean;
 }): ReactElement {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const state = location.state?.reset === reset ? location.state : null;
+  const challengeId = params.get("challengeId") || state?.challengeId;
+  const email = state?.email || params.get("email");
   const [pending, setPending] = useState(false);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +37,7 @@ export function MockAccountChallenge({
   const [complete, setComplete] = useState(false);
   async function submit(event: FormEvent): Promise<void> {
     event.preventDefault();
+    if (pending) return;
     setNotice("");
     if (isMockApi && Date.now() >= expiresAt) {
       setError("Mã đã hết hạn. Vui lòng gửi lại mã.");
@@ -52,9 +59,8 @@ export function MockAccountChallenge({
       setPending(true);
       if (isMockApi) await completeDemoChallenge(reset, password);
       else {
-        const challengeId = params.get("challengeId") ?? "";
         if (!challengeId)
-          throw new Error("Mở liên kết xác minh trong email để tiếp tục.");
+          throw new Error("Thiếu thông tin xác minh. Hãy yêu cầu mã mới.");
         if (reset) await resetPassword(challengeId, code, password);
         else await verifyEmail(challengeId, code);
       }
@@ -81,8 +87,13 @@ export function MockAccountChallenge({
             </>
           ) : (
             <>
-              Nhập mã xác minh được gửi đến email của bạn. Mở trang này bằng
-              liên kết trong email.
+              {challengeId ? (
+                "Nhập mã 6 chữ số trong email ngay tại đây."
+              ) : (
+                <Link to={reset ? "/forgot-password" : "/register"}>
+                  Yêu cầu mã xác minh mới
+                </Link>
+              )}
             </>
           )}
         </p>
@@ -163,8 +174,7 @@ export function MockAccountChallenge({
               disabled={pending}
               onClick={async () => {
                 if (!isMockApi) {
-                  const email = params.get("email");
-                  if (!email || reset) {
+                  if (!email) {
                     setError(
                       "Vui lòng quay lại trang đăng ký hoặc quên mật khẩu để gửi yêu cầu mới.",
                     );
@@ -172,10 +182,17 @@ export function MockAccountChallenge({
                   }
                   setPending(true);
                   try {
-                    await resendVerification(email);
-                    setNotice(
-                      "Yêu cầu đã được tiếp nhận. Mở liên kết mới trong email.",
-                    );
+                    const nextId = reset
+                      ? await backendAuthRepository.forgot({ email })
+                      : await resendVerification(email);
+                    if (!nextId) throw new Error();
+                    await navigate(location.pathname, {
+                      replace: true,
+                      state: { challengeId: nextId, email, reset },
+                    });
+                    setCode("");
+                    setError("");
+                    setNotice("Hãy nhập mã trong email mới nhất.");
                   } catch {
                     setError("Chưa gửi lại được mã. Hãy thử lại sau.");
                   } finally {

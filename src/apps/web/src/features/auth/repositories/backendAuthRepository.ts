@@ -67,7 +67,7 @@ export const backendAuthRepository: AuthRepository = {
     }, true),
   register: (input, signal) =>
     authAction(async () => {
-      await apiJson("/api/v1/auth/register", accepted, {
+      const result = await apiJson("/api/v1/auth/register", accepted, {
         method: "POST",
         auth: false,
         signal,
@@ -78,16 +78,18 @@ export const backendAuthRepository: AuthRepository = {
           password: input.password,
         },
       });
+      return result.operationId;
     }),
   forgot: (input, signal) =>
     authAction(async () => {
-      await apiJson("/api/v1/auth/forgot-password", accepted, {
+      const result = await apiJson("/api/v1/auth/forgot-password", accepted, {
         method: "POST",
         auth: false,
         body: input,
         signal,
         idempotencyKey: crypto.randomUUID(),
       });
+      return result.operationId;
     }),
   oauth: () => authAction(async () => unavailable("Đăng nhập Google/Facebook")),
 };
@@ -103,13 +105,14 @@ export async function verifyEmail(
     idempotencyKey: crypto.randomUUID(),
   });
 }
-export async function resendVerification(email: string): Promise<void> {
-  await apiJson("/api/v1/auth/resend-verification", accepted, {
+export async function resendVerification(email: string): Promise<string> {
+  const result = await apiJson("/api/v1/auth/resend-verification", accepted, {
     method: "POST",
     auth: false,
     body: { email },
     idempotencyKey: crypto.randomUUID(),
   });
+  return result.operationId;
 }
 export async function resetPassword(
   challengeId: string,
