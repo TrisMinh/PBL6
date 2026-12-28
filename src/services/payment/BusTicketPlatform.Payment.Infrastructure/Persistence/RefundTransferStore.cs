@@ -22,7 +22,7 @@ public sealed partial class PaymentRepository
         }
 
         // Read after acquiring the payment lock so concurrent requests see the committed refund state.
-        await using (var current = new NpgsqlCommand("SELECT status, transfer_reference FROM refunds WHERE id = @id", connection, tx))
+        await using (var current = new NpgsqlCommand("SELECT status, transfer_reference, destination_approved_at FROM refunds WHERE id = @id FOR UPDATE", connection, tx))
         {
             current.Parameters.AddWithValue("id", refund.Id);
             await using var row = await current.ExecuteReaderAsync(cancellationToken);
@@ -30,12 +30,12 @@ public sealed partial class PaymentRepository
                 return Result<OperationAccepted>.Failure(PlatformErrors.NotFound());
             if (row.GetString(0) == "SUCCEEDED" && !row.IsDBNull(1) && row.GetString(1) == reference)
                 return Result<OperationAccepted>.Success(new OperationAccepted(refund.Id, "SUCCEEDED"));
-            if (row.GetString(0) is not ("REQUESTED" or "PROCESSING"))
+            if (row.IsDBNull(2) || row.GetString(0) is not ("REQUESTED" or "PROCESSING"))
                 return Result<OperationAccepted>.Failure(PlatformErrors.InvalidStateTransition());
         }
 
         await using (var complete = new NpgsqlCommand("""
-            UPDATE refunds SET status = 'SUCCEEDED', transfer_reference = @reference, transfer_recorded_by = @actor,
+            UPDATE refunds SET status = 'SUCCEEDED', destination_cipher = NULL, transfer_reference = @reference, transfer_recorded_by = @actor,
               succeeded_at = NOW(), updated_at = NOW(), row_version = row_version + 1 WHERE id = @id
             """, connection, tx))
         {

@@ -15,6 +15,8 @@ public sealed class AuthService(
     IClock clock,
     IIdGenerator ids)
 {
+    public sealed class InvitationDeliveryException(Exception? inner = null) : Exception("Invitation delivery unavailable.", inner);
+
     public const int LockoutThreshold = 5;
     public const int LockoutMinutes = 15;
     public const int ChallengeMinutes = 30;
@@ -267,6 +269,11 @@ public sealed class AuthService(
         return Result.Success();
     }
 
+    private async Task<bool> IsInvitedStaffAsync(UserRecord user, CancellationToken ct) =>
+        user.Status == UserStatuses.PendingVerification &&
+        (await users.GetMembershipsForUserAsync(user.Id, ct)).Any(m =>
+            m.Status == "ACTIVE" && m.RoleCodes.Any(r => r is "OPERATOR_ADMIN" or "OPERATOR_OPERATIONS" or "OPERATOR_SCHEDULER" or "OPERATOR_FINANCE"));
+
     public async Task<Result<AcceptedResponse>> ForgotPasswordAsync(EmailCommand command, Guid correlationId, CancellationToken cancellationToken)
     {
         if (!IdentityNormalizer.IsEmail(command.Email))
@@ -281,6 +288,8 @@ public sealed class AuthService(
         }
 
         var user = await users.FindByNormalizedEmailAsync(normalizedEmail, cancellationToken);
+        if (user is not null && await IsInvitedStaffAsync(user, cancellationToken))
+            return await IssueChallengeAsync(user, ChallengeTypes.PasswordReset, user.Email, correlationId, cancellationToken, staffInvite: true);
         if (user is { Status: UserStatuses.Active or UserStatuses.Locked })
         {
             return await IssueChallengeAsync(user, ChallengeTypes.PasswordReset, command.Email.Trim(), correlationId, cancellationToken);
@@ -309,12 +318,17 @@ public sealed class AuthService(
             return Result.Failure(IdentityErrors.VerificationInvalid());
         }
 
+        var invitation = await IsInvitedStaffAsync(user, cancellationToken);
+        if (user.Status == UserStatuses.PendingVerification && !invitation)
+            return Result.Failure(IdentityErrors.VerificationInvalid());
+
         var updated = user with
         {
             PasswordHash = passwords.Hash(command.NewPassword),
+            EmailVerifiedAt = invitation ? clock.UtcNow : user.EmailVerifiedAt,
             FailedLoginCount = 0,
             LockoutUntil = null,
-            Status = user.Status == UserStatuses.Locked ? UserStatuses.Active : user.Status,
+            Status = invitation || user.Status == UserStatuses.Locked ? UserStatuses.Active : user.Status,
             AuthorizationVersion = user.AuthorizationVersion + 1,
             RowVersion = user.RowVersion + 1
         };
@@ -329,7 +343,7 @@ public sealed class AuthService(
         string type,
         string email,
         Guid correlationId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool staffInvite = false)
     {
         await users.RevokeActiveChallengesAsync(user.Id, type, cancellationToken);
         var now = clock.UtcNow;
@@ -345,7 +359,7 @@ public sealed class AuthService(
             0,
             now.AddMinutes(ChallengeMinutes));
         await users.InsertChallengeAsync(challenge, cancellationToken);
-        await notifier.NotifyAsync(email, type, challengeId, code, cancellationToken);
+        await notifier.NotifyAsync(email, staffInvite ? "STAFF_INVITE" : type, challengeId, code, cancellationToken);
         await users.InsertAuditAsync(user.Id, user.Id, type, "SUCCEEDED", "CHALLENGE_ISSUED", correlationId, cancellationToken);
         return Result<AcceptedResponse>.Success(new AcceptedResponse(challengeId, "ACCEPTED"));
     }

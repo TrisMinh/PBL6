@@ -10,7 +10,10 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
+import { useNavigate, useLocation } from "react-router";
+import { notificationPath } from "./notificationPath";
+import { ROUTES } from "@/shared/config/routes";
 
 import { useAccountSession } from "@/features/auth/hooks/useAccountSession";
 import { isMockApi } from "@/shared/api/config";
@@ -128,6 +131,9 @@ export function NotificationBell(): ReactElement | null {
 function LiveNotificationBell(): ReactElement | null {
   const { session } = useAccountSession();
   const client = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const selection = useRef(0);
   const enabled = Boolean(session);
   const queryKey = ["live-api", session?.userId, "notifications"] as const;
 
@@ -216,9 +222,22 @@ function LiveNotificationBell(): ReactElement | null {
                   className="notification-bell__item"
                   data-unread={!item.read}
                   key={item.id}
-                  onSelect={(event) => {
-                    event.preventDefault();
+                  onSelect={() => {
                     if (!item.read) markRead.mutate(item.id);
+                    const request = ++selection.current;
+                    const operator = location.pathname.startsWith("/operator");
+                    const source = window.location.href;
+                    void notificationPath(item, operator)
+                      .catch(() =>
+                        operator ? "/operator/bookings" : ROUTES.accountTickets,
+                      )
+                      .then((path) => {
+                        if (
+                          request === selection.current &&
+                          window.location.href === source
+                        )
+                          void navigate(path);
+                      });
                   }}
                 >
                   <NotificationContent item={item} />

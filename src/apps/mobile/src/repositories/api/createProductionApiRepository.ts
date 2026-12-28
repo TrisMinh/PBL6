@@ -631,8 +631,8 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
     async search(input: SearchInput) {
       return resultOf(async () => {
         const query = new URLSearchParams({
-          origin: input.origin,
-          destination: input.destination,
+          ...(input.origin ? { origin: input.origin } : {}),
+          ...(input.destination ? { destination: input.destination } : {}),
           departureDate: input.departureDate,
           passengerCount: String(input.passengerCount),
           page: '0',
@@ -655,8 +655,13 @@ export function createProductionApiRepository(baseUrl: string): TravelRepository
           query.set('departureTimeFrom', '18:00');
           query.set('departureTimeTo', '23:59');
         }
-        const page = await api<{ items: ApiTrip[] }>(`/trips?${query.toString()}`);
-        return page.items.map(mapTrip);
+        const trips: Trip[] = [];
+        for (let index = 0; ; index++) {
+          query.set('page', String(index));
+          const page = await api<{ items: ApiTrip[]; totalPages: number }>(`/trips?${query.toString()}`);
+          trips.push(...page.items.map(mapTrip));
+          if (!page.items.length || !(index + 1 < page.totalPages)) return trips;
+        }
       });
     },
     async getTripsByIds(ids) {

@@ -20,6 +20,7 @@ import "../schedule/SchedulePage.css";
 import "./OperatorWorkspace.css";
 import "./SettlementsPage.css";
 import { operatorDefaultRange } from "../operatorDates";
+import { canOpenOperator } from "@/features/auth/lib/workspaceAccess";
 import { isMockApi } from "@/shared/api/config";
 import { liveQueryKey } from "@/shared/api/liveRequest";
 const labels = {
@@ -511,12 +512,14 @@ export function SettlementsPage(): ReactElement {
                   </details>
                 </div>
                 <div className="operator-settlements__dialog-footer">
-                  <Link
-                    className="button button--secondary"
-                    to={`/operator/bookings?search=${encodeURIComponent(detail.bookingCode)}`}
-                  >
-                    Tra cứu đơn đặt vé
-                  </Link>
+                  {(isMockApi || canOpenOperator("/operator/bookings")) && (
+                    <Link
+                      className="button button--secondary"
+                      to={`/operator/bookings?search=${encodeURIComponent(detail.bookingCode)}`}
+                    >
+                      Tra cứu đơn đặt vé
+                    </Link>
+                  )}
                   {canConfirm ? (
                     <Button
                       type="submit"

@@ -28,19 +28,13 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.booking-review__card a,
-.booking-review__card summary {
+.booking-review__card a {
   display: inline-flex;
   align-items: center;
   min-height: var(--size-control-min);
   color: var(--color-bg-brand);
   font-size: 0.75rem;
   cursor: pointer;
-}
-.booking-review__card summary:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--radius-control);
 }
 .booking-review__operator {
   display: flex;
@@ -217,35 +211,6 @@
   color: var(--color-text-muted);
   font-weight: 400;
 }
-.booking-review__policy-details {
-  position: relative;
-  margin-left: auto;
-  white-space: nowrap;
-}
-.booking-review__policy-details summary {
-  color: var(--color-brand-editorial);
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-.booking-review__policy-details summary::-webkit-details-marker {
-  display: none;
-}
-.booking-review__policy-details p {
-  position: absolute;
-  z-index: 1;
-  top: calc(100% + 4px);
-  right: 0;
-  width: 260px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-surface);
-  box-shadow: var(--shadow-card);
-  white-space: normal;
-}
 .booking-review__card p {
   font-size: 0.75rem;
   line-height: 1.6;
@@ -305,9 +270,6 @@
     margin-left: 0;
     padding: 8px 14px;
     text-align: center;
-  }
-  .booking-review__policy-details {
-    margin-left: 38px;
   }
 }
 

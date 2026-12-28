@@ -1,3 +1,4 @@
+import { ticketStatusLabel } from "@/features/tickets/lib/ticketStatusLabel";
 import { ticketCancellationAction } from "@/features/tickets/lib/ticketCancellationAction";
 import { useEffect, useState, type ReactElement } from "react";
 import { isMockApi } from "@/shared/api/config";
@@ -31,7 +32,7 @@ function TicketHeader({ ticket }: { ticket: TicketDetail }): ReactElement {
       <div className="ticket-card__brand">
         <BrandLogo placement="header" className="ticket-card__brand-logo" />
         <StatusBadge tone={ticket.status === "issued" ? "success" : "error"}>
-          {ticket.status === "issued" ? "Đã phát hành" : "Đã hủy"}
+          {ticketStatusLabel[ticket.status]}
         </StatusBadge>
         <span>
           Mã đặt vé <strong>{ticket.bookingCode}</strong>
@@ -144,7 +145,7 @@ function TicketStub({ ticket }: { ticket: TicketDetail }): ReactElement {
               : ticket.qrPayload
                 ? "Quét mã khi lên xe"
                 : "Mã QR không khả dụng"
-            : "Vé đã hủy — mã vé không còn hiệu lực"}
+            : "Mã vé không còn hiệu lực"}
         </figcaption>
       </figure>
       <strong className="ticket-card__code">{ticket.ticketCode}</strong>
@@ -182,9 +183,7 @@ export function TicketCard(props: Props): ReactElement {
     <article
       className="ticket-card ticket-card--mock"
       data-status={props.ticket.status}
-      aria-label={
-        props.ticket.status === "issued" ? "Vé đã phát hành" : "Vé đã hủy"
-      }
+      aria-label={"Vé " + ticketStatusLabel[props.ticket.status].toLowerCase()}
     >
       <TicketHeader ticket={props.ticket} />
       <div className="ticket-card__body">
@@ -209,15 +208,19 @@ export function TicketCard(props: Props): ReactElement {
             <p className="ticket-card__notice">
               <Prohibit size={22} aria-hidden />
               <span>
-                <strong>Vé đã hủy</strong>Vé này không còn hiệu lực cho chuyến
-                đi.
+                <strong>
+                  Vé {ticketStatusLabel[props.ticket.status].toLowerCase()}
+                </strong>
+                Vé này không còn hiệu lực cho chuyến đi.
               </span>
             </p>
           )}
           <p className="ticket-card__policy">
             {isMockApi
               ? "Vé và thanh toán trong môi trường mô phỏng."
-              : "Vui lòng chuẩn bị mã vé và giấy tờ khi lên xe."}
+              : props.ticket.status === "issued"
+                ? "Vui lòng chuẩn bị mã vé và giấy tờ khi lên xe."
+                : null}
           </p>
         </div>
         <TicketStub ticket={props.ticket} />

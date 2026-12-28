@@ -37,8 +37,10 @@ function links(
 }
 export function LiveTransactionFacts({
   item,
+  children,
 }: {
   item: Item;
+  children?: ReactNode;
 }): ReactElement | null {
   const info = item.live;
   if (!info) return null;
@@ -109,11 +111,14 @@ export function LiveTransactionFacts({
   if (info.expectedRefundVnd !== undefined)
     related.push(["Khoản phải hoàn", transactionMoney(info.expectedRefundVnd)]);
   return (
-    <section className="transaction-page__detail-grid">
+    <section
+      className="transaction-page__detail-grid"
+      data-refund={refund || undefined}
+    >
       {[
         ["Thông tin giao dịch", main],
         ["Giao dịch liên quan", related],
-      ].map(([title, facts]) => (
+      ].map(([title, facts], index) => (
         <article className="transaction-page__card" key={String(title)}>
           <h2>{title as string}</h2>
           <dl>
@@ -124,6 +129,7 @@ export function LiveTransactionFacts({
               </div>
             ))}
           </dl>
+          {index === 1 && children}
         </article>
       ))}
     </section>

@@ -17,6 +17,7 @@ import { liveQueryKey } from "@/shared/api/liveRequest";
 import { canReissueDriverPassword } from "@/features/auth/lib/workspaceAccess";
 import { DriverPasswordReissue } from "./DriverPasswordReissue";
 import {
+  type DriverTripWork,
   driverTripCode,
   driverTripStatus,
   driverTripTime,
@@ -79,6 +80,29 @@ function StatusBadge({ status }: { status: DriverStatus }): ReactElement {
   return (
     <OperatorStatusBadge state={status}>
       {DRIVER_STATUSES[status]}
+    </OperatorStatusBadge>
+  );
+}
+function AssignmentBadge({
+  trip,
+  status,
+  compact = false,
+}: {
+  trip?: DriverTripWork;
+  status: DriverStatus;
+  compact?: boolean;
+}): ReactElement {
+  if (!trip || status === "paused") return <StatusBadge status={status} />;
+  if (trip.needsUpdate)
+    return (
+      <OperatorStatusBadge state="needs-update">
+        Chờ xác nhận đến nơi
+      </OperatorStatusBadge>
+    );
+  const pending = trip.phase === "PENDING";
+  return (
+    <OperatorStatusBadge state={pending ? "awaiting_departure" : trip.status}>
+      {pending && compact ? "Chờ xác nhận" : driverTripStatus(trip)}
     </OperatorStatusBadge>
   );
 }
@@ -430,33 +454,12 @@ export function DriversPage(): ReactElement {
                       )}
                     </span>
                     <span className="operator-drivers__identity">
-                      <strong>{d.name}</strong>
-                      <small>
-                        <span>{displayCode(d.id, "TX")}</span>
-                        {d.phone && <span>{phoneLabel(d.phone)}</span>}
-                      </small>
-                      {trip && (
-                        <small className="operator-drivers__current-trip">
-                          <span>{driverTripCode(trip)}</span>
-                          <span>{trip.plateNumber}</span>
-                        </small>
-                      )}
+                      <strong title={d.name}>{d.name}</strong>
+                      <small>{displayCode(d.id, "TX")}</small>
                     </span>
                     <span className="operator-drivers__row-tags">
                       <LicenseTag grade={d.licenseClass} />
-                      {trip && d.status !== "paused" ? (
-                        <OperatorStatusBadge
-                          state={
-                            trip.phase === "PENDING"
-                              ? "awaiting_departure"
-                              : trip.status
-                          }
-                        >
-                          {driverTripStatus(trip)}
-                        </OperatorStatusBadge>
-                      ) : (
-                        <StatusBadge status={d.status} />
-                      )}
+                      <AssignmentBadge trip={trip} status={d.status} compact />
                     </span>
                   </button>
                 );
@@ -495,9 +498,7 @@ export function DriversPage(): ReactElement {
                       {displayCode(selected.id, "TX")} / Tham gia{" "}
                       {dateLabel(selected.joinedAt)}
                     </p>
-                    {(!selectedTrip || selected.status === "paused") && (
-                      <StatusBadge status={selected.status} />
-                    )}
+                    {isMockApi && <StatusBadge status={selected.status} />}
                   </div>
                   <div className="operator-drivers__profile-actions">
                     {!isMockApi &&
@@ -536,49 +537,64 @@ export function DriversPage(): ReactElement {
                   </div>
                 </header>
                 {!isMockApi && (
-                  <section className="operator-drivers__personal">
-                    <h3>Chuyến đang phụ trách</h3>
-                    {currentTrips.isError ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => void currentTrips.refetch()}
-                      >
-                        Tải lại thông tin chuyến
-                      </Button>
-                    ) : selectedTrip ? (
-                      <dl>
-                        <Field
-                          label="Chuyến"
-                          value={
+                  <section
+                    className="operator-drivers__assignment"
+                    aria-label="Phân công chuyến"
+                  >
+                    <header>
+                      <h3>Phân công chuyến</h3>
+                      {currentTrips.isError ? (
+                        <button
+                          type="button"
+                          onClick={() => void currentTrips.refetch()}
+                        >
+                          Tải lại thông tin chuyến
+                        </button>
+                      ) : currentTrips.isPending ? (
+                        <span>Đang tải…</span>
+                      ) : (
+                        <AssignmentBadge
+                          trip={selectedTrip}
+                          status={selected.status}
+                        />
+                      )}
+                    </header>
+                    <dl>
+                      <Field
+                        label="Mã chuyến"
+                        value={
+                          selectedTrip ? (
                             <Link to={`/operator/trips/${selectedTrip.tripId}`}>
-                              {driverTripCode(selectedTrip)} ·{" "}
-                              {selectedTrip.origin} → {selectedTrip.destination}
+                              {driverTripCode(selectedTrip)}
                             </Link>
-                          }
-                        />
-                        <Field label="Xe" value={selectedTrip.plateNumber} />
-                        <Field
-                          label="Trạng thái"
-                          value={driverTripStatus(selectedTrip)}
-                        />
-                        <Field
-                          label="Giờ đến dự kiến"
-                          value={driverTripTime(selectedTrip.arrivalAt)}
-                        />
-                        {selectedTrip.needsUpdate && (
-                          <Field
-                            label="Cập nhật"
-                            value="Quá giờ đến · Chờ xác nhận"
-                          />
-                        )}
-                      </dl>
-                    ) : (
-                      <p>
-                        {currentTrips.isPending
-                          ? "Đang tải thông tin chuyến…"
-                          : "Chưa có chuyến đang vận hành."}
-                      </p>
-                    )}
+                          ) : currentTrips.isSuccess ? (
+                            "Chưa có chuyến"
+                          ) : (
+                            "—"
+                          )
+                        }
+                      />
+                      <Field
+                        label="Tuyến phụ trách"
+                        value={
+                          selectedTrip
+                            ? `${selectedTrip.origin} → ${selectedTrip.destination}`
+                            : driverRouteLabel(selected.assignedRouteId, routes)
+                        }
+                      />
+                      <Field
+                        label="Biển số xe"
+                        value={selectedTrip?.plateNumber || "—"}
+                      />
+                      <Field
+                        label="Giờ đến dự kiến"
+                        value={
+                          selectedTrip
+                            ? driverTripTime(selectedTrip.arrivalAt)
+                            : "—"
+                        }
+                      />
+                    </dl>
                   </section>
                 )}
                 <section className="operator-drivers__personal">
@@ -596,10 +612,15 @@ export function DriversPage(): ReactElement {
                       }
                     />
                     <Field label="Địa chỉ" value={selected.address || "—"} />
-                    <Field
-                      label="Tuyến phụ trách"
-                      value={driverRouteLabel(selected.assignedRouteId, routes)}
-                    />
+                    {isMockApi && (
+                      <Field
+                        label="Tuyến phụ trách"
+                        value={driverRouteLabel(
+                          selected.assignedRouteId,
+                          routes,
+                        )}
+                      />
+                    )}
                   </dl>
                 </section>
                 <section className="operator-drivers__license">

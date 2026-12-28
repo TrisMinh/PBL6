@@ -77,3 +77,6 @@ __pycache__/
 
 /pbl6VM_key.pem
 /TAI-KHOAN-TEST.txt
+
+# Local Android release signing material
+/.blue-signing/

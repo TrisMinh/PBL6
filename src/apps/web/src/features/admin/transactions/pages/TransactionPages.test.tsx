@@ -1,3 +1,5 @@
+import { http, HttpResponse } from "msw";
+import { server } from "@/mocks/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -147,12 +149,36 @@ describe("admin transaction pages", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the transfer controls immediately for a processing SePay refund", async () => {
+  it("requires approval of the submitted account before recording a transfer", async () => {
     repository.getRefund.mockResolvedValue({
       ...refund,
       live: { provider: "SEPAY", history: [], label: "Đang xử lý" },
     });
+    let approved = false;
+    const version = crypto.randomUUID();
+    server.use(
+      http.get("*/api/v1/admin/refunds/:id/destination", () =>
+        HttpResponse.json({
+          approved,
+          version,
+          destination: {
+            bankBin: "970415",
+            bankName: "VietinBank",
+            accountNumber: "00123456789",
+            accountHolder: "NGUYEN VAN A",
+          },
+        }),
+      ),
+      http.put("*/api/v1/admin/refunds/:id/approve", async ({ request }) => {
+        expect(await request.json()).toEqual({ version });
+        approved = true;
+        return HttpResponse.json({ saved: true });
+      }),
+    );
     renderPage(<RefundDetailPage refundId={refund.id} />);
+    const approve = await screen.findByText("Duyệt thông tin nhận tiền");
+    expect(screen.queryByText("Xác nhận đã chuyển tiền")).toBeNull();
+    await userEvent.click(approve);
     expect(
       await screen.findByRole("textbox", { name: "Mã giao dịch chuyển khoản" }),
     ).toBeVisible();

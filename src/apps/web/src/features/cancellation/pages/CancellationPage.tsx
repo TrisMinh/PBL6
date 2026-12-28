@@ -1,3 +1,4 @@
+import { BankFields } from "@/shared/ui/RefundDestination";
 import { BrandLoading } from "@/shared/ui/BrandLogo/BrandLoading";
 import { isMockApi } from "@/shared/api/config";
 import { useQuery } from "@tanstack/react-query";
@@ -521,7 +522,7 @@ function ConfirmationView({
   amounts: RefundAmounts;
   mutation: CancellationMutation;
   close: () => void;
-  confirm: () => void;
+  confirm: (bank?: FormData) => void;
 }): ReactElement {
   const phones = Object.fromEntries(
     options.ticketPresentations.map((item) => [
@@ -530,6 +531,8 @@ function ConfirmationView({
     ]),
   );
   const seats = chosen.map((ticket) => ticket.seatCode);
+  const bankForm = useRef<HTMLFormElement>(null);
+  const needsBank = !isMockApi && (amounts.refund ?? 0) > 0;
   return (
     <div className="cancellation-page cancellation-page--confirmation">
       <p className="cancellation-dialog__sr-only">
@@ -553,6 +556,11 @@ function ConfirmationView({
             journey={options.journey}
           />
           <PolicyCard policyLabel={options.policyLabel} />
+          {needsBank && (
+            <form ref={bankForm} onSubmit={(e) => e.preventDefault()}>
+              <BankFields disabled={mutation.isPending} />
+            </form>
+          )}
           <ConsentNote reviewing seats={seats} />
         </div>
         <RefundSummary
@@ -566,7 +574,11 @@ function ConfirmationView({
             !!mutation.error &&
             !cancellationIssue(mutation.error).retry
           }
-          onConfirm={confirm}
+          onConfirm={() => {
+            if (!needsBank) return confirm();
+            if (bankForm.current?.reportValidity())
+              confirm(new FormData(bankForm.current));
+          }}
           onKeep={close}
         />
       </div>
@@ -869,7 +881,7 @@ function CancellationForm({
         ? current.filter((item) => item !== id)
         : [...current, id],
     );
-  const confirm = (): void => {
+  const confirm = (bank?: FormData): void => {
     if (submittedRef.current || mutation.isPending || selected.length === 0)
       return;
     const previewId = quote.data?.previewId;
@@ -878,7 +890,7 @@ function CancellationForm({
       ? `cancel-${previewId}`
       : (keyRef.current ??= crypto.randomUUID());
     submittedRef.current = true;
-    mutation.mutate({ ticketIds: selected, key });
+    mutation.mutate({ ticketIds: selected, key, bank });
   };
   const review = async (): Promise<void> => {
     if (

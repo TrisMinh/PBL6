@@ -6,7 +6,14 @@ using BusTicketPlatform.Payment.Application;
 using BusTicketPlatform.Payment.Infrastructure;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+using Microsoft.AspNetCore.DataProtection;
+
 var builder = WebApplication.CreateBuilder(args);
+var protection = builder.Services.AddDataProtection().SetApplicationName("BLUE.Payment");
+if (builder.Configuration["RefundKeyPath"] is { Length: > 0 } keyPath)
+    protection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("banks", client => client.Timeout = TimeSpan.FromSeconds(4));
 builder.Services.AddBuildingBlocks();
 builder.Services.AddPaymentInfrastructure(builder.Configuration);
 builder.Services.AddHttpClient<ISePayOrderLookup, SePayOrderLookup>(client =>

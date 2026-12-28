@@ -1,3 +1,4 @@
+import { ticketStatusSchema } from "../schemas/ticket.schema";
 import { z } from "zod";
 import { apiJson } from "@/shared/api/client";
 import {
@@ -78,7 +79,9 @@ function cacheById<T>(
 type TicketResources = {
   booking: (id: string) => Promise<z.infer<typeof bookingSchema>>;
   trip: (id: string) => Promise<BackendTrip>;
-  seats: (id: string) => Promise<{ seats: z.infer<typeof backendSeatSchema>[] }>;
+  seats: (
+    id: string,
+  ) => Promise<{ seats: z.infer<typeof backendSeatSchema>[] }>;
 };
 
 function createTicketResources(signal?: AbortSignal): TicketResources {
@@ -121,6 +124,10 @@ async function hydrateTicket(
   };
 }
 
+function ticketStatus(value: string): TicketDetail["status"] {
+  return ticketStatusSchema.catch("unknown").parse(value.toLowerCase());
+}
+
 export function ticketDetail(
   ticket: BackendTicket,
   bookingCode: string,
@@ -139,7 +146,7 @@ export function ticketDetail(
     seatId: item.seatId,
     seatCode: ticket.seatCode,
     fareVnd: ticket.unitPrice ?? backendTrip.fare.amount,
-    status: ticket.status === "CANCELLED" ? "cancelled" : "issued",
+    status: ticketStatus(ticket.status),
     paymentChannel:
       ticket.paymentChannel === "PREPAID" ? "PREPAID" : "PAY_LATER",
     transactionId: "",
@@ -182,11 +189,7 @@ export async function getBackendTicketDetail(
 export const backendTicketRepository: TicketRepository = {
   getHistory: async (_token, status, signal) => {
     const tickets = (await ownedTickets(signal)).filter(
-      (t) =>
-        status === "all" ||
-        (status === "cancelled"
-          ? t.status === "CANCELLED"
-          : t.status !== "CANCELLED"),
+      (t) => status === "all" || ticketStatus(t.status) === status,
     );
     const resources = createTicketResources(signal);
     const trips = await getBackendTrips(

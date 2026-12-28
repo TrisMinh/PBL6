@@ -33,7 +33,7 @@ import tripIcon from "@/assets/operator/refunds/detail/imgIconTrip.svg";
 import cancelIcon from "@/assets/operator/refunds/detail/imgIconCancel.svg";
 import refundIcon from "@/assets/operator/refunds/detail/imgIconRefund.svg";
 import backIcon from "@/assets/operator/refunds/detail/imgIconArrowLeft.svg";
-import caseRefundIcon from "@/assets/operator/refunds/detail/imgIconRefund1.svg";
+
 import caseIcon from "@/assets/operator/refunds/detail/imgSectionIconCaseFile.svg";
 import policyIcon from "@/assets/operator/refunds/detail/imgSectionIconPolicy.svg";
 import amountIcon from "@/assets/operator/refunds/detail/imgSectionIconRefund.svg";
@@ -147,27 +147,11 @@ function TrackingContent({
             />
             <Fact label="Ghế đã hủy" value={item.seats.join(", ") || "—"} />
             <Fact
-              className="refund-tracking__time"
               label="Khách yêu cầu hủy lúc"
               value={time(item.requestedAt)}
             />
-            <Fact
-              className="refund-tracking__time"
-              label="Xe khởi hành lúc"
-              value={time(item.departureAt)}
-            />
-            <div className="refund-tracking__lead">
-              <dt>Hủy trước</dt>
-              <dd>{refundLeadLabel(minutes)}</dd>
-              <p>
-                {item.progressLayout === "timeline"
-                  ? refundLocalTime(item.requestedAt).slice(0, 10) ===
-                    refundLocalTime(item.departureAt).slice(0, 10)
-                    ? "Cùng ngày"
-                    : "Qua ngày hôm sau"
-                  : `Tương đương ${Math.round((minutes / 60) * 100) / 100} giờ`}
-              </p>
-            </div>
+            <Fact label="Xe khởi hành lúc" value={time(item.departureAt)} />
+            <Fact label="Hủy trước" value={refundLeadLabel(minutes)} />
           </dl>
         </section>
         <section className="refund-tracking__progress">
@@ -235,9 +219,7 @@ function TrackingContent({
             height={18}
             alt=""
           />
-          <span className="refund-tracking__case-badge">
-            <img src={caseRefundIcon} width={18} height={18} alt="" />
-          </span>
+
           <div>
             <p>Hồ sơ hoàn tiền</p>
             <h2>{item.bookingCode}</h2>
@@ -295,9 +277,8 @@ function TrackingContent({
                     : "Chưa xác định"}
             </strong>
             <small>
-              {item.recordedRefundAmount !== undefined ? (
-                progress(item.status)
-              ) : amounts && item.cancellationValue !== null ? (
+              {item.recordedRefundAmount !== undefined ? null : amounts &&
+                item.cancellationValue !== null ? (
                 <>
                   <span>Giá trị {money(item.cancellationValue)}</span>
                   <span>Phí hủy {money(amounts.fee)}</span>

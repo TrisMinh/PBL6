@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/Button/Button";
 import { DatePicker } from "@/shared/ui/DatePicker/DatePicker";
 import { PageState } from "@/shared/ui/PageState/PageState";
 import { OperatorSidebar } from "../components/OperatorSidebar";
+import { canOperateTrip, canPublishTrip } from "../tripWorkflow";
 import { readTrip, updateTrip, cancelTrip } from "./detailRepository";
 import * as Dialog from "@radix-ui/react-dialog";
 import { isMockApi } from "@/shared/api/config";
@@ -316,28 +317,30 @@ function DetailContent({ trip }: { trip: TripDetail }): ReactElement {
             </section>
           </fieldset>
           <footer className="operator-detail__actions">
-            <Button
-              type="button"
-              variant="danger"
-              disabled={
-                !isMockApi &&
-                !["draft", "scheduled", "boarding"].includes(trip.status)
-              }
-              onClick={() =>
-                isMockApi
-                  ? setMessage(
-                      "Hủy chuyến cần quy trình xử lý vé và hoàn tiền riêng. Chưa có chuyến hoặc vé nào bị hủy.",
-                    )
-                  : (setMessage(""), setCancelOpen(true))
-              }
-            >
-              Hủy chuyến
-            </Button>
+            {(isMockApi || canOperateTrip()) && (
+              <Button
+                type="button"
+                variant="danger"
+                disabled={
+                  !isMockApi &&
+                  !["draft", "scheduled", "boarding"].includes(trip.status)
+                }
+                onClick={() =>
+                  isMockApi
+                    ? setMessage(
+                        "Hủy chuyến cần quy trình xử lý vé và hoàn tiền riêng. Chưa có chuyến hoặc vé nào bị hủy.",
+                      )
+                    : (setMessage(""), setCancelOpen(true))
+                }
+              >
+                Hủy chuyến
+              </Button>
+            )}
             {isMockApi ? (
               <Button type="submit" isLoading={mutation.isPending}>
                 Lưu thay đổi
               </Button>
-            ) : trip.status === "draft" ? (
+            ) : trip.status === "draft" && canPublishTrip() ? (
               <Link
                 className="button button--primary"
                 to={`/operator/trips/draft/edit?tripId=${encodeURIComponent(trip.id)}`}
@@ -362,66 +365,71 @@ function DetailContent({ trip }: { trip: TripDetail }): ReactElement {
             </p>
           )}
         </form>
-        <aside className="operator-detail__passengers">
-          <header>
-            <h2>Danh sách hành khách</h2>
-            <span>{trip.passengerList.length} hành khách</span>
-          </header>
-          <p>0/{trip.capacity} hành khách đã check-in</p>
-          <input
-            type="search"
-            aria-label="Tìm hành khách"
-            placeholder="Tìm tên hoặc số điện thoại"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div className="operator-detail__tabs">
-            <button aria-pressed={!waiting} onClick={() => setWaiting(false)}>
-              Tất cả
-            </button>
-            <button aria-pressed={waiting} onClick={() => setWaiting(true)}>
-              Chờ check-in
-            </button>
-          </div>
-          <div className="operator-detail__passenger-list">
-            {(full ? filtered : filtered.slice(0, 4)).map((p) => (
-              <article key={p.seat}>
-                <strong>{p.name}</strong>
-                <span className="operator-detail__seat">{p.seat}</span>
-                <p>{p.phone}</p>
-                <small>ĐIỂM ĐÓN</small>
-                <div>
-                  <span>{p.pickup}</span>
-                  <b
-                    className={p.confirmed ? "operator-detail__confirmed" : ""}
-                  >
-                    {p.confirmed ? "Đã xác nhận" : "Chờ check-in"}
-                  </b>
-                </div>
-              </article>
-            ))}
-            {!filtered.length && (
-              <p role="status">Không tìm thấy hành khách phù hợp.</p>
-            )}
-          </div>
-          <section className="operator-detail__summary">
-            <strong>
-              {trip.passengerList.length} vé đã đặt ·{" "}
-              {Math.max(0, trip.capacity - trip.passengerList.length)} ghế trống
-            </strong>
-            <p>Check-in sẽ mở trước giờ khởi hành.</p>
-          </section>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setFull((v) => !v);
-              setSearch("");
-              setWaiting(false);
-            }}
-          >
-            {full ? "Thu gọn danh sách" : "Xem danh sách đầy đủ"}
-          </Button>
-        </aside>
+        {(isMockApi || canOperateTrip()) && (
+          <aside className="operator-detail__passengers">
+            <header>
+              <h2>Danh sách hành khách</h2>
+              <span>{trip.passengerList.length} hành khách</span>
+            </header>
+            <p>0/{trip.capacity} hành khách đã check-in</p>
+            <input
+              type="search"
+              aria-label="Tìm hành khách"
+              placeholder="Tìm tên hoặc số điện thoại"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="operator-detail__tabs">
+              <button aria-pressed={!waiting} onClick={() => setWaiting(false)}>
+                Tất cả
+              </button>
+              <button aria-pressed={waiting} onClick={() => setWaiting(true)}>
+                Chờ check-in
+              </button>
+            </div>
+            <div className="operator-detail__passenger-list">
+              {(full ? filtered : filtered.slice(0, 4)).map((p) => (
+                <article key={p.seat}>
+                  <strong>{p.name}</strong>
+                  <span className="operator-detail__seat">{p.seat}</span>
+                  <p>{p.phone}</p>
+                  <small>ĐIỂM ĐÓN</small>
+                  <div>
+                    <span>{p.pickup}</span>
+                    <b
+                      className={
+                        p.confirmed ? "operator-detail__confirmed" : ""
+                      }
+                    >
+                      {p.confirmed ? "Đã xác nhận" : "Chờ check-in"}
+                    </b>
+                  </div>
+                </article>
+              ))}
+              {!filtered.length && (
+                <p role="status">Không tìm thấy hành khách phù hợp.</p>
+              )}
+            </div>
+            <section className="operator-detail__summary">
+              <strong>
+                {trip.passengerList.length} vé đã đặt ·{" "}
+                {Math.max(0, trip.capacity - trip.passengerList.length)} ghế
+                trống
+              </strong>
+              <p>Check-in sẽ mở trước giờ khởi hành.</p>
+            </section>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setFull((v) => !v);
+                setSearch("");
+                setWaiting(false);
+              }}
+            >
+              {full ? "Thu gọn danh sách" : "Xem danh sách đầy đủ"}
+            </Button>
+          </aside>
+        )}
       </div>
       <Dialog.Root
         open={cancelOpen}

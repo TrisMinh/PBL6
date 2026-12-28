@@ -185,13 +185,6 @@ function ReviewPolicy(): ReactElement {
           <strong>Hủy và hoàn tiền theo chính sách của chúng tôi</strong>
           <small>Mức phí phụ thuộc thời điểm hủy trước giờ khởi hành.</small>
         </span>
-        <details className="booking-review__policy-details">
-          <summary>Xem chính sách</summary>
-          <p>
-            Đây là chính sách mô phỏng. Mức hoàn cụ thể phụ thuộc thời điểm hủy
-            trước giờ khởi hành.
-          </p>
-        </details>
       </div>
       <p className="booking-review__policy">
         <img alt="" aria-hidden="true" src={quoteIcon} />

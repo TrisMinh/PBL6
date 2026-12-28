@@ -10,9 +10,9 @@ import {
 
 export const memberRoles = {
   owner: "Quản trị nhà xe",
-  dispatcher: "Điều phối",
+  dispatcher: "Xếp lịch",
   accountant: "Kế toán",
-  support: "Chăm sóc khách hàng",
+  support: "Điều hành",
   driver: "Tài xế",
 } as const;
 export const memberStates = {
@@ -33,6 +33,7 @@ export type MemberInput = z.infer<typeof memberInputSchema>;
 export type WorkspaceMember = MemberInput & {
   id: string;
   status: keyof typeof memberStates;
+  invitationSent?: boolean;
 };
 const organizationPhoneSchema = z
   .string()
@@ -164,11 +165,16 @@ export async function readWorkspace(): Promise<Workspace> {
       .map((v) => ({
         id: v.id,
         name: m.members?.[v.id]?.name ?? v.fullName,
-        email: m.members?.[v.id]?.email ?? v.email,
+        email: v.email,
         phone: m.members?.[v.id]?.phone ?? v.phone,
         role: (Object.keys(roles).find((r) => v.roleCodes.includes(roles[r])) ??
           "support") as WorkspaceMember["role"],
-        status: v.status === "ACTIVE" ? "active" : "suspended",
+        status:
+          v.status !== "ACTIVE"
+            ? "suspended"
+            : v.pendingInvitation
+              ? "invited"
+              : "active",
       })),
     settlements: [],
   };
@@ -274,6 +280,15 @@ export async function saveOrganization(
     logoUrl: value.logoUrl ?? "",
   });
 }
+export async function resendInvitation(id: string): Promise<boolean> {
+  const response = await request(
+    `/api/v1/operator/staff/${id}/invite`,
+    "POST",
+    {},
+  );
+  return response.invitationSent !== false;
+}
+
 export async function saveMember(
   input: MemberInput,
   id?: string,
@@ -295,16 +310,23 @@ export async function saveMember(
       status: member.status,
       expectedVersion: member.rowVersion,
     });
-  const org = await request("/api/v1/operator/organization"),
-    m = (await metadata("organization"))[org.id] ?? {};
-  await saveMetadata("organization", org.id, {
-    ...m,
-    members: { ...m.members, [member.id]: value },
-  });
+  if (id) {
+    const org = await request("/api/v1/operator/organization"),
+      m = (await metadata("organization"))[org.id] ?? {};
+    await saveMetadata("organization", org.id, {
+      ...m,
+      members: { ...m.members, [member.id]: value },
+    });
+  }
   return {
     ...value,
     id: member.id,
-    status: member.status === "ACTIVE" ? "active" : "suspended",
+    status: !id
+      ? "invited"
+      : member.status === "ACTIVE"
+        ? "active"
+        : "suspended",
+    invitationSent: !id && member.invitationSent !== false,
   };
 }
 export async function setMemberStatus(
@@ -323,7 +345,10 @@ export async function setMemberStatus(
     state !== "active" &&
     member.roleCodes.includes("OPERATOR_ADMIN") &&
     members.filter(
-      (v) => v.status === "ACTIVE" && v.roleCodes.includes("OPERATOR_ADMIN"),
+      (v) =>
+        v.status === "ACTIVE" &&
+        !v.pendingInvitation &&
+        v.roleCodes.includes("OPERATOR_ADMIN"),
     ).length <= 1
   ) {
     throw Error(

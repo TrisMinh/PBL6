@@ -217,7 +217,9 @@ function AccountContent({
           <ArrowLeft size={17} aria-hidden /> Về vé của tôi
         </Link>
       </header>
-      {query.data.status === "cancelled" &&
+      {["cancelled", "refund_pending", "refunded"].includes(
+        query.data.status,
+      ) &&
         query.data.paymentChannel === "PREPAID" &&
         query.data.refundRequestId && (
           <BookingRefundLinks

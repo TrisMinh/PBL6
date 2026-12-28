@@ -488,27 +488,28 @@
 }
 .operator-drivers__workspace--directory .operator-drivers__row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+  grid-template-columns: auto minmax(0, 1fr) max-content;
+  align-items: center;
   flex: 0 0 auto;
-  min-height: 70px;
-  padding: 10px;
+  min-height: 68px;
+  padding: 9px 10px;
   gap: 10px;
   border-color: #e3edf9;
 }
-.operator-drivers__workspace--directory .operator-drivers__identity small {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 8px;
-}
-.operator-drivers__workspace--directory .operator-drivers__identity small span {
-  max-width: 100%;
-}
-.operator-drivers__workspace--directory .operator-drivers__row-tags {
-  max-width: min(27vw, 108px);
+.operator-drivers__workspace--directory
+  .operator-drivers__identity
+  :is(strong, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .operator-drivers__row-tags .operator-status-badge {
-  white-space: normal;
-  text-align: center;
+  white-space: nowrap;
+  min-height: 22px;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 16px;
 }
 .operator-drivers__workspace--directory
   .operator-drivers__row[aria-pressed="true"] {
@@ -551,6 +552,53 @@
   background: #fff0d8;
   color: #834800;
 }
+.operator-drivers__workspace--directory .operator-drivers__profile {
+  container-type: inline-size;
+  gap: 18px;
+}
+.operator-drivers__assignment {
+  border-block: 1px solid #dce6f4;
+  padding: 14px 0 16px;
+}
+.operator-drivers__assignment > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-height: 26px;
+  font-size: 12px;
+}
+.operator-drivers__assignment h3 {
+  margin-right: auto;
+}
+.operator-drivers__assignment a,
+.operator-drivers__assignment button {
+  color: #1655c6;
+  font-weight: 600;
+  cursor: pointer;
+}
+.operator-drivers__assignment a:hover {
+  text-decoration: underline;
+}
+.operator-drivers__workspace--directory .operator-drivers__value dt {
+  font-size: 12px;
+  line-height: 18px;
+}
+.operator-drivers__workspace--directory .operator-drivers__value dd {
+  margin-top: 3px;
+}
+@container (min-width: 760px) {
+  .operator-drivers__assignment dl {
+    grid-template-columns: 1fr 1.5fr 1fr 1.25fr;
+    column-gap: 16px;
+  }
+}
+@container (max-width: 480px) {
+  .operator-drivers__profile dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .operator-drivers__workspace--directory .operator-drivers__personal,
 .operator-drivers__workspace--directory .operator-drivers__license,
 .operator-drivers__workspace--directory .operator-drivers__value {

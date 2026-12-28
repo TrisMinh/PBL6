@@ -144,6 +144,11 @@ export const SEARCH_TRIPS: SearchTrip[] = [
   })),
 ];
 export function demoTripsFor({ origin, destination, departureDate }: import('../../shared/components/TripSearchPickers').TripSelection): SearchTrip[] {
+  if (!origin || !destination) {
+    return ([['TP.HCM', 'Đà Lạt'], ['Hà Nội', 'Sa Pa'], ['Đà Nẵng', 'Huế']] as const)
+      .filter(([from, to]) => (!origin || origin === from) && (!destination || destination === to))
+      .flatMap(([from, to]) => demoTripsFor({ origin: from, destination: to, departureDate }));
+  }
   const date = departureDate.split('-').reverse().join('/');
   if (['TP.HCM', 'Hồ Chí Minh'].includes(origin) && ['Đà Lạt', 'Lâm Đồng'].includes(destination)) {
     return SEARCH_TRIPS.map((trip) => ({ ...trip, origin, destination, departureDate: date }));

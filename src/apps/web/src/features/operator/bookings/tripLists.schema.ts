@@ -60,6 +60,7 @@ export const tripListsResponseSchema = z.object({
   routes: z.array(z.string()),
 });
 export const manifestPassengerSchema = passengerSchema.extend({
+  dropoff: z.string().optional(),
   ticketCode: z.string(),
   payment: z.enum(["paid", "unpaid"]),
   boardingStatus: z.enum(["confirmed", "waiting", "checked-in"]),

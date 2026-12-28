@@ -19,6 +19,7 @@ import type { DriverAttachment } from "../drivers/drivers.schema";
 import { UploadSimple } from "@phosphor-icons/react/dist/csr/UploadSimple";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { liveApiJson, liveQueryKey } from "@/shared/api/liveRequest";
+import { request } from "../liveOriginalApi";
 import { Button } from "@/shared/ui/Button/Button";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import {
@@ -401,10 +402,38 @@ export function CreateTripPage({
     !preview &&
     mode === "edit" &&
     existing.data?.status !== "DRAFT";
+  const canReassign =
+    readOnly &&
+    canPublishTrip() &&
+    !!existing.data &&
+    ["SCHEDULED", "BOARDING"].includes(existing.data.status) &&
+    Date.parse(existing.data.departureAt) > existing.dataUpdatedAt;
+  const assignedId = existing.data?.driverId ?? rememberedDriver(tripId);
+  const reassign = useMutation({
+    mutationFn: () =>
+      request(`/api/v1/operator/trips/${tripId}/driver`, "PATCH", {
+        driverId: form.driverId,
+        expectedVersion: version,
+      }),
+    onSuccess: (trip) => {
+      rememberTrip(tripId, form.driverId);
+      setVersion(Number(trip.rowVersion));
+      client.setQueryData(liveQueryKey("operator-trip-workflow", tripId), trip);
+      void client.invalidateQueries({ queryKey: ["live-api"] });
+      void client.invalidateQueries({
+        queryKey: ["operator", "schedule-preview"],
+      });
+      onSaved?.();
+    },
+    onError: async () => {
+      await Promise.all([existing.refetch(), schedule.refetch()]);
+      setLoadedId("");
+    },
+  });
   const schedule = useAssignmentAvailability(
     window &&
       !preview &&
-      !readOnly &&
+      (!readOnly || canReassign) &&
       (!wizard || step > 0) &&
       (!recurrenceEnabled || (dates.length > 0 && !repeatedWindowsOverlap))
       ? {
@@ -441,7 +470,12 @@ export function CreateTripPage({
   const driverOptions: ResourceOption[] = (resources.drivers.data ?? [])
     .filter((item) =>
       readOnly
-        ? item.id === form.driverId
+        ? item.id === assignedId ||
+          (canReassign &&
+            item.status === "ACTIVE" &&
+            availabilityReady &&
+            driverIds.has(item.id) &&
+            item.licenseExpiresOn >= form.arrivalAt.slice(0, 10))
         : item.status === "ACTIVE" &&
           availabilityReady &&
           (preview
@@ -877,7 +911,9 @@ export function CreateTripPage({
           )}
           <fieldset
             className="operator-trip-editor__fields"
-            disabled={readOnly || !!series || mutation.isPending}
+            disabled={
+              (readOnly && !canReassign) || !!series || mutation.isPending
+            }
           >
             <div className="operator-create__columns">
               <div
@@ -892,6 +928,7 @@ export function CreateTripPage({
                   </p>
                 )}
                 <section
+                  inert={readOnly}
                   hidden={wizard && step !== 0}
                   className="operator-create__panel operator-create__route"
                 >
@@ -1042,8 +1079,17 @@ export function CreateTripPage({
                             : ""
                         }
                         options={driverOptions}
-                        disabled={readOnly || !window || !availabilityReady}
-                        onChange={(v) => change("driverId", v)}
+                        disabled={
+                          (readOnly && !canReassign) ||
+                          !window ||
+                          !availabilityReady ||
+                          reassign.isPending
+                        }
+                        onChange={(v) => {
+                          if (!readOnly) return change("driverId", v);
+                          reassign.reset();
+                          setForm({ ...form, driverId: v });
+                        }}
                       />
                       <dl className="operator-crew__facts">
                         <div>
@@ -1060,6 +1106,44 @@ export function CreateTripPage({
                       </dl>
                     </div>
                   </div>
+                  {canReassign && (
+                    <div aria-live="polite">
+                      {schedule.isError ? (
+                        <button
+                          type="button"
+                          onClick={() => void schedule.refetch()}
+                        >
+                          Tải lại danh sách tài xế
+                        </button>
+                      ) : availabilityReady &&
+                        !driverOptions.some((d) => d.id !== assignedId) ? (
+                        <p>Không có tài xế khác trống lịch.</p>
+                      ) : (
+                        form.driverId &&
+                        form.driverId !== assignedId && (
+                          <Button
+                            type="button"
+                            disabled={
+                              !availabilityReady ||
+                              hasConflict ||
+                              reassign.isPending
+                            }
+                            onClick={() => reassign.mutate()}
+                          >
+                            {reassign.isPending
+                              ? "Đang lưu…"
+                              : "Lưu thay đổi tài xế"}
+                          </Button>
+                        )
+                      )}
+                      {reassign.isError && (
+                        <p role="alert">
+                          Không thể đổi tài xế. Hãy kiểm tra lại lịch chuyến và
+                          chọn lại tài xế.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {hasConflict && (
                     <p className="operator-trip-workflow__warning" role="alert">
                       Xe hoặc tài xế đã chọn không còn phù hợp với lịch này. Vui
@@ -1127,7 +1211,7 @@ export function CreateTripPage({
                     </p>
                   )}
                 </section>
-                <div hidden={wizard && step !== 2}>
+                <div inert={readOnly} hidden={wizard && step !== 2}>
                   {recurrenceEnabled && (
                     <section className="operator-create__panel">
                       <h2>Lịch chạy lặp · {dates.length} chuyến</h2>

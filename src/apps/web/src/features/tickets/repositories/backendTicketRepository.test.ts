@@ -8,7 +8,14 @@ import { apiJson } from "@/shared/api/client";
 import { getBackendTrip } from "@/features/trips/repositories/backendTripRepository";
 import { hydrateBackendTicket } from "./backendTicketRepository";
 describe("live ticket adapter", () => {
-  it("uses real booking item and ticket identifiers without inventing a payment transaction", async () => {
+  it.each([
+    "ISSUED",
+    "REFUNDED",
+    "REFUND_PENDING",
+    "CANCELLED",
+    "USED",
+    "CHECKED_IN",
+  ])("preserves %s without inventing a payment transaction", async (status) => {
     vi.mocked(apiJson).mockResolvedValue({
       id: "booking",
       code: "BK-123",
@@ -37,12 +44,13 @@ describe("live ticket adapter", () => {
       tripId: "trip",
       passengerName: "An",
       seatCode: "A01",
-      status: "ISSUED",
+      status,
       paymentChannel: "PREPAID",
       issuedAt: "2026-11-16T00:00:00Z",
       rowVersion: 1,
     });
     expect(result).toMatchObject({
+      status: status.toLowerCase(),
       ticketId: "ticket",
       ticketCode: "TKT-123",
       bookingCode: "BK-123",

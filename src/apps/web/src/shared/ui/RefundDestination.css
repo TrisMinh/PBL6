@@ -1,0 +1,144 @@
+.refund-bank {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 20px auto;
+  padding: clamp(16px, 4vw, 28px);
+  background: white;
+  border: 1px solid #d8e4f6;
+  border-radius: 16px;
+  color: #102749;
+  overflow-wrap: anywhere;
+}
+.refund-bank h2 {
+  font-size: 21px;
+  margin: 0 0 14px;
+}
+.refund-bank p {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 12px 0;
+  color: #415875;
+}
+.refund-bank form,
+.refund-bank label,
+.refund-bank__summary {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.refund-bank label {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.refund-bank input,
+.refund-bank select {
+  background: white;
+  color: inherit;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #98aecb;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.refund-bank__summary {
+  padding: 16px;
+  background: #f1f6ff;
+  border-radius: 10px;
+}
+.refund-bank > button,
+.refund-bank > form > button {
+  border: none;
+  border-radius: 10px;
+  background: #145ce6;
+  color: white;
+  padding: 13px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.refund-bank button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.refund-bank p[role="alert"] {
+  color: #ad241e;
+}
+
+.refund-bank--inline {
+  padding: 0;
+  margin: 14px 0 0;
+  border: none;
+  border-radius: 0;
+}
+.refund-bank--inline h2 {
+  font-size: 15px;
+}
+.refund-bank--inline .refund-bank__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  padding: 10px;
+}
+.refund-bank--inline > button,
+.refund-bank--inline > form > button {
+  padding: 8px 14px;
+  font-size: 14px;
+  justify-self: start;
+}
+.blue-bank-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: none;
+}
+.blue-bank-fields legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #102749;
+}
+.blue-bank-fields label,
+.refund-bank .blue-bank-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #244161;
+  margin: 0;
+}
+.blue-bank-fields :is(input, select),
+.refund-bank .blue-bank-fields :is(input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0 9px;
+  border: 1px solid #afc3dc;
+  border-radius: 8px;
+  color: #102749;
+  background: white;
+  font-size: 14px;
+  font-weight: 400;
+}
+.blue-bank-fields :focus-visible {
+  outline: 2px solid #2469ff;
+  outline-offset: 1px;
+}
+@media (max-width: 700px) {
+  .blue-bank-fields {
+    grid-template-columns: 1fr;
+  }
+  .blue-bank-fields :is(input, select) {
+    font-size: 16px;
+  }
+}

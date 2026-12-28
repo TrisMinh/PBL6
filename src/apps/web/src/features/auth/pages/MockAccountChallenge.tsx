@@ -1,3 +1,4 @@
+import { externalPortalHref } from "../lib/customerPortal";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import { useState, type FormEvent, type ReactElement } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -26,6 +27,8 @@ export function MockAccountChallenge({
   const location = useLocation();
   const state = location.state?.reset === reset ? location.state : null;
   const challengeId = params.get("challengeId") || state?.challengeId;
+  const invitation =
+    reset && (params.get("invite") === "1" || state?.invite === true);
   const email = state?.email || params.get("email");
   const [pending, setPending] = useState(false);
   const [code, setCode] = useState("");
@@ -88,7 +91,11 @@ export function MockAccountChallenge({
           ) : (
             <>
               {challengeId ? (
-                "Nhập mã 6 chữ số trong email ngay tại đây."
+                invitation ? (
+                  "Nhập mã 6 chữ số trong thư mời và đặt mật khẩu cho tài khoản nhà xe."
+                ) : (
+                  "Nhập mã 6 chữ số trong email ngay tại đây."
+                )
               ) : (
                 <Link to={reset ? "/forgot-password" : "/register"}>
                   Yêu cầu mã xác minh mới
@@ -113,7 +120,13 @@ export function MockAccountChallenge({
                 ? "Bạn có thể tiếp tục khám phá bằng tài khoản mẫu với mật khẩu BlueDemo2026."
                 : "Bạn có thể đăng nhập bằng thông tin tài khoản của mình."}
             </p>
-            <Link to="/login">Tiếp tục đăng nhập</Link>
+            {invitation ? (
+              <a href={externalPortalHref("/operator/trips") ?? "/login"}>
+                Đăng nhập trang nhà xe
+              </a>
+            ) : (
+              <Link to="/login">Tiếp tục đăng nhập</Link>
+            )}
           </div>
         ) : (
           <>
@@ -188,7 +201,12 @@ export function MockAccountChallenge({
                     if (!nextId) throw new Error();
                     await navigate(location.pathname, {
                       replace: true,
-                      state: { challengeId: nextId, email, reset },
+                      state: {
+                        challengeId: nextId,
+                        email,
+                        reset,
+                        invite: invitation,
+                      },
                     });
                     setCode("");
                     setError("");

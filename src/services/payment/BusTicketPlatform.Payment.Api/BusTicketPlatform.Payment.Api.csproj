@@ -4,6 +4,7 @@
     <Description>Payment HTTP composition root.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="banks.json" LogicalName="vietqr.banks" />
     <ProjectReference Include="..\BusTicketPlatform.Payment.Application\BusTicketPlatform.Payment.Application.csproj" />
     <ProjectReference Include="..\BusTicketPlatform.Payment.Infrastructure\BusTicketPlatform.Payment.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\BusTicketPlatform.BuildingBlocks.AspNetCore\BusTicketPlatform.BuildingBlocks.AspNetCore.csproj" />

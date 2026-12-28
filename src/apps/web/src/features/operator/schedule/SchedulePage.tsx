@@ -26,7 +26,8 @@ import createIcon from "@/assets/operator/schedule/imgIconCalendarPlus.svg";
 import "./SchedulePage.css";
 import { isMockApi } from "@/shared/api/config";
 import { paginationWindow } from "../components/paginationWindow";
-import { ExpandedTripPanel } from "./ExpandedTripPanel";
+import { canOperateTrip, canPublishTrip } from "../tripWorkflow";
+import { ExpandedTripPanel, TripPassengersDialog } from "./ExpandedTripPanel";
 import { DatePicker } from "@/shared/ui/DatePicker/DatePicker";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
@@ -287,15 +288,29 @@ export function ScheduleCard({
             </>
           )}
         </div>
-        <p className="operator-schedule__passengers">
-          <img src={passengerIcon} alt="" width={14} height={14} />
-          {showPassengerCount
-            ? `${trip.passengers}/${trip.capacity} khách`
-            : "Xem danh sách hành khách"}
-        </p>
+        {!isMockApi &&
+        trip.status !== "draft" &&
+        trip.status !== "cancelled" &&
+        canOperateTrip() ? (
+          <TripPassengersDialog
+            trip={trip}
+            className="operator-schedule__passengers"
+          >
+            {showPassengerCount
+              ? `${trip.passengers}/${trip.capacity} khách`
+              : "Xem hành khách"}
+          </TripPassengersDialog>
+        ) : (
+          <p className="operator-schedule__passengers">
+            <img src={passengerIcon} alt="" width={14} height={14} />
+            {showPassengerCount
+              ? `${trip.passengers}/${trip.capacity} khách`
+              : "—"}
+          </p>
+        )}
       </div>
       <div className="operator-schedule__card-actions">
-        {trip.status === "draft" && !historical && (
+        {trip.status === "draft" && canPublishTrip() && !historical && (
           <Link
             className="button button--primary operator-schedule__publish-draft"
             to={`/operator/trips/review?tripId=${encodeURIComponent(trip.id)}`}
@@ -395,12 +410,14 @@ export function ScheduleCard({
               <Dialog.Close asChild>
                 <Button variant="secondary">Đóng</Button>
               </Dialog.Close>
-              <Dialog.Close asChild>
-                <Link className="button button--primary" to={driverLink}>
-                  {driverId ? "Xem hồ sơ tài xế" : "Xem danh sách tài xế"}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </Dialog.Close>
+              {canPublishTrip() && (
+                <Dialog.Close asChild>
+                  <Link className="button button--primary" to={driverLink}>
+                    {driverId ? "Xem hồ sơ tài xế" : "Xem danh sách tài xế"}
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </Dialog.Close>
+              )}
             </footer>
           </Dialog.Content>
         </Dialog.Portal>
@@ -474,12 +491,14 @@ export function SchedulePage(): ReactElement {
   const trips = isMockApi
     ? selectSchedule(query.data?.items ?? [], criteria)
     : (query.data?.items ?? []);
-  const dialogTrip = expandedTrip && (
-    trips.find(
-      (trip) => trip.id === expandedTrip.id &&
+  const dialogTrip =
+    expandedTrip &&
+    (trips.find(
+      (trip) =>
+        trip.id === expandedTrip.id &&
         (trip.rowVersion ?? 0) >= (expandedTrip.rowVersion ?? 0),
-    ) ?? expandedTrip
-  );
+    ) ??
+      expandedTrip);
   const total = isMockApi ? trips.length : (query.data?.total ?? 0);
   const cities = isMockApi
     ? CITIES
@@ -495,6 +514,16 @@ export function SchedulePage(): ReactElement {
   const page = isMockApi
     ? Math.min(pages, validPage)
     : (query.data?.page ?? validPage);
+  const counts = useQuery({
+    queryKey: liveQueryKey("operator-schedule-manifest-counts"),
+    enabled: !isMockApi && canOperateTrip(),
+    queryFn: async ({ signal }) =>
+      (await rows("/api/v1/operator/trips/manifest-counts", signal)).map(
+        (row) => ({ id: row.tripId, booked: Number(row.booked) }),
+      ),
+    refetchOnMount: "always",
+    refetchInterval: 30000,
+  });
   const pageTrips = isMockApi ? trips.slice((page - 1) * 5, page * 5) : trips;
   const update = (patch: Record<string, string>): void => {
     setParams(
@@ -546,10 +575,12 @@ export function SchedulePage(): ReactElement {
                 Tìm theo hành trình, ngày chạy và trạng thái chuyến.
               </p>
             </div>
-            <Button onClick={() => void navigate("/operator/trips/new")}>
-              <img src={createIcon} alt="" width={18} height={18} />
-              Tạo chuyến mới
-            </Button>
+            {canPublishTrip() && (
+              <Button onClick={() => void navigate("/operator/trips/new")}>
+                <img src={createIcon} alt="" width={18} height={18} />
+                Tạo chuyến mới
+              </Button>
+            )}
           </header>
           <form className="operator-schedule__query" onSubmit={search}>
             <SelectField
@@ -713,7 +744,9 @@ export function SchedulePage(): ReactElement {
                     }
                     onClose={closeDetails}
                     onTripTransition={(updated) => {
-                      setExpandedTrip((current) => current?.id === updated.id ? updated : current);
+                      setExpandedTrip((current) =>
+                        current?.id === updated.id ? updated : current,
+                      );
                     }}
                     onSaved={() => {
                       void query.refetch();
@@ -754,7 +787,17 @@ export function SchedulePage(): ReactElement {
                 {pageTrips.map((trip) => (
                   <ScheduleCard
                     key={trip.id}
-                    trip={trip}
+                    trip={
+                      counts.data
+                        ? {
+                            ...trip,
+                            passengers:
+                              counts.data.find((c) => c.id === trip.id)
+                                ?.booked ?? 0,
+                          }
+                        : trip
+                    }
+                    showPassengerCount={isMockApi || !!counts.data}
                     historical={!isMockApi && scope === "history"}
                     onOpen={() => openDetails(trip)}
                   />

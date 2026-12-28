@@ -165,6 +165,7 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
                 var rid = item.GetProperty("id").GetGuid();
                 var amount = item.GetProperty("amount").GetInt64();
                 Assert.Equal(request.Payload.GetProperty("amount").GetInt64(), amount);
+                await ApproveAsync(paymentClient, rid, token, admin);
                 await Send(paymentClient, HttpMethod.Put, $"/api/v1/admin/refunds/{rid}/transfer", admin,
                     new { transferReference = "SANDBOX-" + rid.ToString("N"), amount });
                 var completed = await ReadEvent(fixture.Container.GetConnectionString(), "RefundSucceeded", rid);
@@ -249,6 +250,7 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
         forbiddenTransfer.Headers.Authorization = new AuthenticationHeaderValue("Bearer", operatorToken);
         Assert.Equal(HttpStatusCode.Forbidden, (await paymentClient.SendAsync(forbiddenTransfer)).StatusCode);
         var financeToken = TestJwt.Mint(Guid.CreateVersion7(), ["PLATFORM_ADMIN"]);
+        await ApproveAsync(paymentClient, refundId, token, financeToken);
         var saved = await Send(paymentClient, HttpMethod.Put, transferPath, financeToken, transfer);
         Assert.Equal("SUCCEEDED", saved.GetProperty("status").GetString());
         await Send(replicaClient, HttpMethod.Put, transferPath, financeToken, transfer);
@@ -314,6 +316,34 @@ public sealed class SePayBookingFlowTests(PaymentPostgresFixture fixture)
         command.Parameters.AddWithValue("id", aggregate); command.Parameters.AddWithValue("type", type);
         var payload = (string)(await command.ExecuteScalarAsync())!; Assert.NotNull(payload);
         return JsonSerializer.Deserialize<EventMessage>(payload, EventMessageJson.Options)!;
+    }
+
+    private static async Task ApproveAsync(HttpClient client, Guid id, string customer, string finance)
+    {
+        var path = $"/api/v1/refunds/{id}/destination";
+        var adminPath = $"/api/v1/admin/refunds/{id}";
+        var body = new { bankBin = "970415", accountNumber = "00123456789", accountHolder = "NGUYEN VAN A" };
+        async Task Reject(string url, string token, object payload, HttpStatusCode expected)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(payload) };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            Assert.Equal(expected, (await client.SendAsync(req)).StatusCode);
+        }
+        await Reject(path, TestJwt.Mint(Guid.CreateVersion7(), ["CUSTOMER"]), body, HttpStatusCode.NotFound);
+        await Reject(path, customer, new { body.bankBin, accountNumber = "12abc", body.accountHolder }, HttpStatusCode.BadRequest);
+        await Send(client, HttpMethod.Put, path, customer, body);
+        var masked = await Send(client, HttpMethod.Get, path, customer);
+        Assert.Equal("•••• 6789", masked.GetProperty("destination").GetProperty("accountNumber").GetString());
+        var details = await Send(client, HttpMethod.Get, adminPath + "/destination", finance);
+        Assert.Equal(body.accountNumber, details.GetProperty("destination").GetProperty("accountNumber").GetString());
+        var version = details.GetProperty("version").GetGuid();
+        await Reject(adminPath + "/approve", customer, new { version }, HttpStatusCode.Forbidden);
+        await Send(client, HttpMethod.Put, path, customer, new { body.bankBin, body.accountNumber, body.accountHolder, version });
+        await Reject(adminPath + "/approve", finance, new { version }, HttpStatusCode.Conflict);
+        var updated = await Send(client, HttpMethod.Get, adminPath + "/destination", finance);
+        version = updated.GetProperty("version").GetGuid();
+        await Send(client, HttpMethod.Put, adminPath + "/approve", finance, new { version });
+        await Reject(path, customer, new { body.bankBin, body.accountNumber, body.accountHolder, version }, HttpStatusCode.Conflict);
     }
 
     private static async Task<JsonElement> Send(HttpClient client, HttpMethod method, string path, string token, object? body = null)

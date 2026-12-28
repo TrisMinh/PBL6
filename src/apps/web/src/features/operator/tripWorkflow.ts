@@ -1,3 +1,4 @@
+import { canOpenOperator } from "@/features/auth/lib/workspaceAccess";
 import { isMockApi } from "@/shared/api/config";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { z } from "zod";
@@ -137,33 +138,10 @@ export const driverLabel = (driver: Pick<Driver, "fullName">): string =>
   driver.fullName?.trim() || "Chưa có tên tài xế";
 export function canPublishTrip(): boolean {
   if (isMockApi) return true;
-  const u = readApiSession()?.user;
-  return [
-    ...(u?.roles ?? []),
-    ...(u?.organizationMemberships ?? [])
-      .filter((m) => m.status === "ACTIVE")
-      .flatMap((m) => m.roleCodes),
-  ].some((r) => r === "OPERATOR_ADMIN" || r === "OPERATOR_SCHEDULER");
+  return canOpenOperator("/operator/trips/new");
 }
 export function canOperateTrip(): boolean {
-  const payload = readApiSession()?.accessToken.split(".")[1];
-  if (!payload) return false;
-  try {
-    const claims = JSON.parse(
-      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
-    );
-    const roles: unknown[] = Array.isArray(claims?.org_role)
-      ? claims.org_role
-      : [claims?.org_role];
-    return (
-      typeof claims?.org === "string" &&
-      roles.some(
-        (role) => role === "OPERATOR_ADMIN" || role === "OPERATOR_OPERATIONS",
-      )
-    );
-  } catch {
-    return false;
-  }
+  return canOpenOperator("/operator/bookings");
 }
 export function tripInput(form: TripForm): {
   routeId: string;

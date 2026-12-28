@@ -9,6 +9,14 @@ public static class BookingEventHandlers
     public static async Task HandleTripAsync(IServiceProvider services, EventMessage message, CancellationToken cancellationToken)
     {
         var service = services.GetRequiredService<BookingService>();
+        if (message.EventType == "TripUpdated")
+        {
+            var change = EventPayload.Deserialize<DriverChangedMessage>(message.Payload);
+            if (change is not null && change.DriverUserId != Guid.Empty && change.Version > 0)
+                await services.GetRequiredService<IBookingRepository>().ChangeDriverAsync(change, cancellationToken);
+            return;
+        }
+
         if (message.EventType == "TripPublished")
         {
             var body = EventPayload.Deserialize<TripPublishedMessage>(message.Payload);

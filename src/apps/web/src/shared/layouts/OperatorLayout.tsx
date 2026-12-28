@@ -29,7 +29,11 @@ import "./OperatorLayout.css";
 import "./OperatorTheme.css";
 import "./OperatorConsistency.css";
 import "./OperatorMotion.css";
-import { driverOnly, workspaceAccess } from "@/features/auth/lib/workspaceAccess";
+import {
+  canOpenOperator,
+  driverOnly,
+  workspaceAccess,
+} from "@/features/auth/lib/workspaceAccess";
 import { OperatorWorkspaceContext } from "./OperatorWorkspaceContext";
 import { OperatorAccountAvatar } from "@/features/operator/components/OperatorAccountAvatar";
 
@@ -79,35 +83,41 @@ function OperatorNavigation({
   const location = useLocation();
   return (
     <nav aria-label="Điều hướng nhà xe">
-      {groups.map((group) => (
-        <section key={group.label}>
-          <h2>{group.label}</h2>
-          {group.links.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                [
-                  "operator-workspace__nav-link",
-                  (link.to.includes("?")
-                    ? location.search.includes("view=organization")
-                    : isActive &&
-                      !(
-                        link.to === "/operator/trips" &&
-                        location.search.includes("view=organization")
-                      )) && "is-active",
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-              }
-            >
-              <img src={link.icon} width={16} height={16} alt="" />
-              {link.label}
-            </NavLink>
-          ))}
-        </section>
-      ))}
+      {groups
+        .map((group) => ({
+          ...group,
+          links: group.links.filter((link) => canOpenOperator(link.to)),
+        }))
+        .filter((group) => group.links.length > 0)
+        .map((group) => (
+          <section key={group.label}>
+            <h2>{group.label}</h2>
+            {group.links.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  [
+                    "operator-workspace__nav-link",
+                    (link.to.includes("?")
+                      ? location.search.includes("view=organization")
+                      : isActive &&
+                        !(
+                          link.to === "/operator/trips" &&
+                          location.search.includes("view=organization")
+                        )) && "is-active",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                }
+              >
+                <img src={link.icon} width={16} height={16} alt="" />
+                {link.label}
+              </NavLink>
+            ))}
+          </section>
+        ))}
     </nav>
   );
 }
@@ -195,6 +205,8 @@ function LiveOperatorLayout(): ReactElement {
       return <Navigate to="/operator/my-trips" replace />;
     return <Outlet />;
   }
+  if (!canOpenOperator(location.pathname))
+    return <Navigate to={workspaceAccess().home} replace />;
   const section = groups
     .flatMap((group) => group.links)
     .find(
@@ -221,7 +233,7 @@ function LiveOperatorLayout(): ReactElement {
       </a>
       <aside className="operator-workspace__sidebar">
         <Link
-          to="/operator/trips"
+          to={workspaceAccess().home}
           aria-label="BLUE — Lịch chuyến"
           className="operator-workspace__brand"
         >
@@ -282,7 +294,9 @@ function LiveOperatorLayout(): ReactElement {
           </div>
           <div className="operator-workspace__top-actions">
             <NotificationBell />
-            <OperatorAccountAvatar />
+            {canOpenOperator("/operator/organization") && (
+              <OperatorAccountAvatar />
+            )}
           </div>
         </header>
         <main

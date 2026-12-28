@@ -83,14 +83,15 @@ export async function getTripPassengers(
   return tripPassengersResponseSchema.shape.passengers.parse(
     manifest.passengers.map((p: Row) => ({
       name: p.passengerName,
-      phone: "",
+      phone: p.phone ?? "",
       seat: p.seatCode,
       pickup: p.pickupStopName,
+      dropoff: p.dropoffStopName ?? "—",
       confirmed: p.status !== "CANCELLED",
-      ticketCode: p.ticketId,
+      ticketCode: p.ticketCode ?? p.ticketId,
       payment: p.paymentChannel === "PAY_LATER" ? "unpaid" : "paid",
       boardingStatus:
-        p.status === "CHECKED_IN"
+        p.status === "CHECKED_IN" || p.status === "USED"
           ? "checked-in"
           : p.status === "ISSUED"
             ? "confirmed"

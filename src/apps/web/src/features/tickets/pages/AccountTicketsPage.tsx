@@ -1,3 +1,4 @@
+import { ticketStatusLabel } from "@/features/tickets/lib/ticketStatusLabel";
 import { ticketCancellationAction } from "@/features/tickets/lib/ticketCancellationAction";
 import { BrandLoading } from "@/shared/ui/BrandLogo/BrandLoading";
 import { useAnimatedGrid } from "@/shared/hooks/useAnimatedGrid";
@@ -65,7 +66,7 @@ function TicketList({
               <StatusBadge
                 tone={ticket.status === "issued" ? "success" : "error"}
               >
-                {ticket.status === "issued" ? "Đã phát hành" : "Đã hủy"}
+                {ticketStatusLabel[ticket.status]}
               </StatusBadge>
             </div>
             <div className="account-tickets__destination">
@@ -304,6 +305,14 @@ function StatusFilter({
         <option value="all">Tất cả</option>
         <option value="issued">Đã phát hành</option>
         <option value="cancelled">Đã hủy</option>
+        {!isMockApi &&
+          (["refund_pending", "refunded", "checked_in", "used"] as const).map(
+            (value) => (
+              <option key={value} value={value}>
+                {ticketStatusLabel[value]}
+              </option>
+            ),
+          )}
       </select>
     </label>
   );

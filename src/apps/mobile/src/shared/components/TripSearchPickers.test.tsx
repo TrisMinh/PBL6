@@ -58,3 +58,12 @@ test('Vietnamese composed text remains intact in the input, only matching is acc
     expect(ui.getByTestId('tripPicker.search').props.value).toBe(text);
   }
 });
+
+test.each(['origin', 'destination'] as const)('all clears only %s and keeps the date', (field) => {
+  const onSelect = jest.fn();
+  const ui = render(
+    <TripSearchPickers field={field} value={DEFAULT_SELECTION} onSelect={onSelect} onClose={jest.fn()} />,
+  );
+  fireEvent.press(ui.getByTestId('tripPicker.all'));
+  expect(onSelect).toHaveBeenCalledWith({ ...DEFAULT_SELECTION, [field]: '' });
+});

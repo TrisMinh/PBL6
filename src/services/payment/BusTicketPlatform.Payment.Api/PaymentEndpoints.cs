@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace BusTicketPlatform.Payment.Api;
 
-public static class PaymentEndpoints
+public static partial class PaymentEndpoints
 {
     public static IEndpointRouteBuilder MapPaymentEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -42,6 +42,7 @@ public static class PaymentEndpoints
             return actor is null ? PlatformHttp.Error(PlatformErrors.AuthenticationRequired(), context.CorrelationId())
                 : (await service.ListCustomerRefundsAsync(actor, bookingId, page, size, context.RequestAborted)).ToHttp(context.CorrelationId());
         });
+        MapRefundDestinations(api);
         api.MapGet("/refunds/{refundId:guid}", GetRefundAsync);
         api.MapPut("/admin/refunds/{refundId:guid}/transfer", async (HttpContext context, PaymentService service, Guid refundId, RecordRefundTransferRequest body) =>
         {

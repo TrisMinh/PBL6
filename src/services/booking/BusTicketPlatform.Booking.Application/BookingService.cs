@@ -414,7 +414,9 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
     public async Task<Result<BookingPageDto>> SearchBookingsAsync(Actor actor, int page, int size, BookingListFilter filter, CancellationToken cancellationToken)
     {
         var platform = actor.Has("PLATFORM_ADMIN", "PLATFORM_SUPPORT");
-        if (!platform && (!actor.Has("OPERATOR_ADMIN", "OPERATOR_OPERATIONS")
+        // Finance can resolve specific bookings referenced by refund records, not browse all bookings.
+        var financeLookup = actor.Has("OPERATOR_FINANCE") && filter.BookingIds is { Length: > 0 };
+        if (!platform && (!(financeLookup || actor.Has("OPERATOR_ADMIN", "OPERATOR_OPERATIONS"))
             || actor.OrganizationId is null || actor.OrganizationId == Guid.Empty))
         {
             return Result<BookingPageDto>.Failure(PlatformErrors.AccessDenied());
@@ -797,7 +799,10 @@ public sealed class BookingService(IBookingRepository store, IBookingEvents even
             return Result<ManifestDto>.Failure(PlatformErrors.AccessDenied());
         }
 
-        return Result<ManifestDto>.Success(await store.GetManifestAsync(tripId, cancellationToken));
+        var manifest = await store.GetManifestAsync(tripId, cancellationToken);
+        if (!actor.Has("OPERATOR_ADMIN", "OPERATOR_OPERATIONS", "PLATFORM_ADMIN"))
+            manifest = manifest with { Passengers = manifest.Passengers.Select(p => p with { Phone = null }).ToArray() };
+        return Result<ManifestDto>.Success(manifest);
     }
 
     public async Task<Result<IReadOnlyList<ManifestCount>>> ManifestCountsAsync(Actor actor, CancellationToken cancellationToken)

@@ -96,7 +96,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
 
     public async Task<Result<IReadOnlyList<BusDto>>> ListBusesAsync(Actor actor, CancellationToken cancellationToken)
     {
-        if (!TryTenant(actor, ReadRoles, out var orgId, out var error))
+        if (!TryTenant(actor, [.. ReadRoles, "OPERATOR_FINANCE"], out var orgId, out var error))
         {
             return Fail<IReadOnlyList<BusDto>>(error);
         }
@@ -544,7 +544,7 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
 
     public async Task<Result<TripPageDto>> ListOperatorTripsAsync(Actor actor, int page, int size, Guid[] tripIds, CancellationToken cancellationToken)
     {
-        if (!TryTenant(actor, DriverDirectoryRoles, out var orgId, out var error))
+        if (!TryTenant(actor, tripIds.Length > 0 ? [.. DriverDirectoryRoles, "OPERATOR_FINANCE"] : DriverDirectoryRoles, out var orgId, out var error))
         {
             return Fail<TripPageDto>(error);
         }
@@ -784,6 +784,37 @@ public sealed class TransportService(ITransportRepository store, ITransportEvent
             input.ArrivalAt.AddHours(1),
             actor.UserId);
         return Result<TripDraftPlan>.Success(new TripDraftPlan(trip, assignment));
+    }
+
+    public async Task<Result<TripDto>> ChangeDriverAsync(Actor actor, Guid tripId, ChangeDriverInput input, Guid correlationId, CancellationToken cancellationToken)
+    {
+        if (!TryTenant(actor, FleetRoles, out var orgId, out var error))
+            return Fail<TripDto>(error);
+
+        var trip = await store.GetTripAsync(tripId, cancellationToken);
+        if (trip is null || trip.OrganizationId != orgId)
+            return Fail<TripDto>(PlatformErrors.NotFound());
+        if (trip.RowVersion != input.ExpectedVersion)
+            return Fail<TripDto>(PlatformErrors.VersionConflict());
+        if (trip.Status is not (TripStatuses.Scheduled or TripStatuses.Boarding) || trip.DepartureAt <= DateTimeOffset.UtcNow)
+            return Fail<TripDto>(PlatformErrors.Validation("Trip is not open for reassignment."));
+
+        var driver = await store.GetDriverAsync(orgId, input.DriverId, cancellationToken);
+        if (driver is null || driver.Status != "ACTIVE" || driver.UserId == Guid.Empty ||
+            driver.LicenseExpiresOn < DateOnly.FromDateTime(trip.ArrivalAt.ToOffset(TimeSpan.FromHours(7)).DateTime))
+            return Fail<TripDto>(PlatformErrors.Validation("Driver is not eligible for this trip."));
+
+        if (!await store.ChangeDriverAsync(trip, driver, actor.UserId, correlationId, cancellationToken))
+            return Fail<TripDto>(PlatformErrors.ScheduleConflict());
+
+        var updated = await store.GetTripAsync(tripId, cancellationToken);
+        return updated is null ? Fail<TripDto>(PlatformErrors.NotFound())
+            : Result<TripDto>.Success((await MapTripAsync(updated, cancellationToken)) with
+            {
+                RouteId = updated.RouteId,
+                BusId = updated.BusId,
+                DriverId = updated.DriverId
+            });
     }
 
     public async Task<Result<TripDto>> UpdateTripDraftAsync(Actor actor, Guid tripId, TripInput input, CancellationToken cancellationToken)

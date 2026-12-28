@@ -966,3 +966,18 @@
     min-height: 44px;
   }
 }
+
+button.operator-schedule__passengers {
+  justify-self: start;
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--op-action-soft);
+  color: var(--op-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+button.operator-schedule__passengers:hover {
+  text-decoration: underline;
+}

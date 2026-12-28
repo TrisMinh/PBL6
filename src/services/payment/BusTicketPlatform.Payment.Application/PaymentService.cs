@@ -268,7 +268,7 @@ public sealed class PaymentService(IPaymentRepository store, IPaymentEvents even
         var payment = await store.GetAsync(refund.PaymentId, cancellationToken);
         if (payment is null || (payment.CustomerId != actor.UserId
             && !actor.Has("PLATFORM_ADMIN", "PLATFORM_FINANCE")
-            && (!actor.Has("OPERATOR_FINANCE", "OPERATOR_ADMIN") || actor.OrganizationId != payment.OrganizationId)))
+            && (!actor.Has("OPERATOR_FINANCE", "OPERATOR_ADMIN", "OPERATOR_OPERATIONS") || actor.OrganizationId != payment.OrganizationId)))
         {
             return Result<RefundDto>.Failure(PlatformErrors.NotFound());
         }
@@ -343,7 +343,7 @@ public sealed class PaymentService(IPaymentRepository store, IPaymentEvents even
         Guid? bookingId = null, Guid? paymentId = null, string? status = null, DateOnly? date = null)
     {
         var platform = actor.Has("PLATFORM_ADMIN", "PLATFORM_FINANCE");
-        if (!platform && (!actor.Has("OPERATOR_FINANCE", "OPERATOR_ADMIN")
+        if (!platform && (!actor.Has("OPERATOR_FINANCE", "OPERATOR_ADMIN", "OPERATOR_OPERATIONS")
             || actor.OrganizationId is null || actor.OrganizationId == Guid.Empty))
         {
             return Result<RefundPageDto>.Failure(PlatformErrors.AccessDenied());

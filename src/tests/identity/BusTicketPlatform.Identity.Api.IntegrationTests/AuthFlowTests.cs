@@ -15,6 +15,50 @@ public sealed class AuthFlowTests
     public AuthFlowTests(IdentityPostgresFixture fixture) => _fixture = fixture;
 
     [Fact]
+    public async Task Invited_employee_sets_password_once_and_can_sign_in()
+    {
+        var client = _fixture.CreateClient();
+        var users = _fixture.Factory.Services.GetRequiredService<IIdentityRepository>();
+        var hasher = _fixture.Factory.Services.GetRequiredService<IPasswordHasher>();
+        var ct = CancellationToken.None;
+        var manager = IdentityTestData.NewUser();
+        var managerId = Guid.NewGuid();
+        var organizationId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await users.InsertUserAsync(new UserRecord(
+            managerId, manager.Name, manager.Email, manager.Email.ToUpperInvariant(), manager.Phone,
+            manager.Phone, hasher.Hash(manager.Password), UserStatuses.Active, now, 0, null, 0, 0, now), ct);
+        await users.InsertMembershipAsync(new MembershipRecord(
+            Guid.NewGuid(), managerId, organizationId, "ACTIVE", 0, ["OPERATOR_ADMIN"]), ct);
+        await users.AssignRoleAsync(managerId, "OPERATOR_ADMIN", organizationId, ct);
+        var managerLogin = await IdentityTestData.SendAsync(client, HttpMethod.Post, "/api/v1/auth/login",
+            new { identifier = manager.Email, password = manager.Password });
+        Assert.Equal(HttpStatusCode.OK, managerLogin.Response.StatusCode);
+
+        var token = managerLogin.Body.GetProperty("accessToken").GetString();
+        var staff = IdentityTestData.NewUser();
+        var created = await IdentityTestData.SendAsync(client, HttpMethod.Post, "/api/v1/operator/staff",
+            new { fullName = staff.Name, email = staff.Email, phone = "0" + staff.Phone[3..], role = "OPERATOR_FINANCE" }, bearer: token);
+        Assert.Equal(HttpStatusCode.Created, created.Response.StatusCode);
+        var id = created.Body.GetProperty("id").GetGuid();
+        var first = _fixture.Mailbox.LastFor(staff.Email)!;
+        var resend = await IdentityTestData.SendAsync(client, HttpMethod.Post, $"/api/v1/operator/staff/{id}/invite", new {}, bearer: token);
+        Assert.Equal(HttpStatusCode.Created, resend.Response.StatusCode);
+        var current = _fixture.Mailbox.LastFor(staff.Email)!;
+        Assert.NotEqual(first.ChallengeId, current.ChallengeId);
+        async Task<HttpStatusCode> SetPassword(Guid challengeId, string code) =>
+            (await IdentityTestData.SendAsync(client, HttpMethod.Post, "/api/v1/auth/reset-password",
+                new { challengeId, code, newPassword = staff.Password }, idempotency: IdentityTestData.IdempotencyKey())).Response.StatusCode;
+        Assert.NotEqual(HttpStatusCode.NoContent, await SetPassword(first.ChallengeId, first.Code));
+        Assert.Equal(HttpStatusCode.NoContent, await SetPassword(current.ChallengeId, current.Code));
+        Assert.NotEqual(HttpStatusCode.NoContent, await SetPassword(current.ChallengeId, current.Code));
+        var login = await IdentityTestData.SendAsync(client, HttpMethod.Post, "/api/v1/auth/login",
+            new { identifier = staff.Email, password = staff.Password });
+        Assert.Equal(HttpStatusCode.OK, login.Response.StatusCode);
+        Assert.Contains("OPERATOR_FINANCE", login.Body.ToString());
+    }
+
+    [Fact]
     public async Task New_driver_signs_in_with_initial_password_and_changes_it_in_session()
     {
         var client = _fixture.CreateClient();

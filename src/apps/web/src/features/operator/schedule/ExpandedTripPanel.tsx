@@ -1,3 +1,4 @@
+import { PassengerManifest } from "../bookings/PassengerManifestPage";
 import type { ReactElement } from "react";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -11,6 +12,7 @@ import { getDrivers } from "../drivers/driversRepository";
 import { CreateTripPage, type TripEditorPreview } from "../create/TripEditor";
 import {
   canOperateTrip,
+  canPublishTrip,
   tripOperationSteps,
   type TripForm,
   type Route,
@@ -96,7 +98,7 @@ export function ExpandedTripPanel({
   const status = trip.scheduleStatus ?? trip.status;
   const archived =
     historical || ["completed", "cancelled", "needs_update"].includes(status);
-  const summary = !demo && archived;
+  const summary = !demo && (archived || !canPublishTrip());
   const draft = trip.status === "draft";
   const currentStep = tripOperationSteps.findIndex(
     (step) => step.status === trip.status.toUpperCase(),
@@ -186,14 +188,14 @@ export function ExpandedTripPanel({
               ? "Chỉnh sửa chuyến minh họa"
               : archived
                 ? "Chi tiết lịch sử chuyến"
-                : draft
+                : draft && !summary
                   ? "Chỉnh sửa bản nháp"
                   : "Chi tiết chuyến"}
           </Dialog.Title>
           <Dialog.Description id="expanded-trip-description">
             {demo
               ? "DEMO · Dùng cùng form tạo chuyến. Thay đổi chỉ áp dụng cho thẻ minh họa."
-              : draft
+              : draft && !summary
                 ? "Cập nhật lịch chạy và phân công."
                 : "Lịch chạy và phân công đã lưu."}
           </Dialog.Description>
@@ -251,6 +253,17 @@ export function ExpandedTripPanel({
               {statusLabel}
             </OperatorStatusBadge>
           )}
+          {!demo &&
+            !draft &&
+            trip.status !== "cancelled" &&
+            canOperateTrip() && (
+              <TripPassengersDialog
+                trip={trip}
+                className="operator-trip-expanded__passengers"
+              >
+                Danh sách hành khách
+              </TripPassengersDialog>
+            )}
           {!summary && (demo || draft) && (
             <p className="operator-trip-expanded__scope">
               {demo
@@ -389,5 +402,42 @@ export function ExpandedTripPanel({
         </div>
       </div>
     </Dialog.Content>
+  );
+}
+
+export function TripPassengersDialog({
+  trip,
+  className,
+  children,
+}: {
+  trip: ScheduleTrip;
+  className: string;
+  children: string;
+}): ReactElement {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger type="button" className={className}>
+        {children}
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="trip-passengers-overlay" />
+        <Dialog.Content className="operator-schedule operator-bookings operator-manifest trip-passengers-popup">
+          <header>
+            <div>
+              <Dialog.Title>Danh sách hành khách</Dialog.Title>
+              <Dialog.Description>
+                {trip.origin} → {trip.destination} · {trip.departure}
+              </Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" aria-label="Đóng danh sách hành khách">
+                <X size={20} />
+              </Button>
+            </Dialog.Close>
+          </header>
+          <PassengerManifest tripId={trip.id} popup />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

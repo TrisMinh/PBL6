@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BusTicketPlatform.BuildingBlocks.Ids;
+using BusTicketPlatform.BuildingBlocks.Messaging;
 using BusTicketPlatform.Transport.Application;
 using Npgsql;
 
@@ -702,6 +703,54 @@ public sealed class TransportRepository(TransportDatabaseOptions options, IIdGen
         {
             throw new InvalidOperationException($"UpdateTrip failed ({exception.SqlState}): {exception.MessageText}", exception);
         }
+    }
+
+    public async Task<bool> ChangeDriverAsync(TripRecord trip, DriverRecord driver, Guid actorId, Guid correlationId, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var tx = await connection.BeginTransactionAsync(cancellationToken);
+        await using var bump = new NpgsqlCommand("""
+            UPDATE trips SET row_version = row_version + 1, updated_at = NOW()
+            WHERE id = @trip AND organization_id = @org AND row_version = @version
+              AND status IN ('SCHEDULED','BOARDING') AND departure_at > clock_timestamp();
+            """, connection, tx);
+        bump.Parameters.AddWithValue("trip", trip.Id);
+        bump.Parameters.AddWithValue("org", trip.OrganizationId);
+        bump.Parameters.AddWithValue("version", trip.RowVersion);
+        if (await bump.ExecuteNonQueryAsync(cancellationToken) != 1) return false;
+
+        // Preserve the original assignment window and let ex_driver_schedule arbitrate races.
+        await using var assign = new NpgsqlCommand("""
+            UPDATE driver_assignments SET driver_profile_id = @driver, assigned_by_external = @actor,
+                row_version = row_version + 1
+            WHERE trip_id = @trip AND assignment_role = 'PRIMARY' AND active
+              AND driver_profile_id <> @driver AND EXISTS (
+                SELECT 1 FROM driver_profiles WHERE id = @driver AND organization_id = @org
+                  AND status = 'ACTIVE' AND deleted_at IS NULL AND row_version = @version
+                  AND user_id_external = @user FOR UPDATE);
+            """, connection, tx);
+        assign.Parameters.AddWithValue("trip", trip.Id);
+        assign.Parameters.AddWithValue("org", trip.OrganizationId);
+        assign.Parameters.AddWithValue("driver", driver.Id);
+        assign.Parameters.AddWithValue("user", driver.UserId);
+        assign.Parameters.AddWithValue("version", driver.RowVersion);
+        assign.Parameters.AddWithValue("actor", actorId);
+        try
+        {
+            if (await assign.ExecuteNonQueryAsync(cancellationToken) != 1) return false;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ExclusionViolation)
+        {
+            return false;
+        }
+
+        var version = trip.RowVersion + 1;
+        var payload = JsonSerializer.SerializeToElement(new { tripId = trip.Id, organizationId = trip.OrganizationId, driverUserId = driver.UserId, version });
+        var message = new EventMessage(ids.NewUuidV7(), "TripUpdated", 1, DateTimeOffset.UtcNow, "transport",
+            correlationId, trip.Id, payload, AggregateVersion: version, TenantId: trip.OrganizationId);
+        await OutboxWriter.EnqueueAsync(message, connection, tx, cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return true;
     }
 
     public Task<TripRecord?> GetTripAsync(Guid tripId, CancellationToken cancellationToken) =>

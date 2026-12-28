@@ -4,7 +4,8 @@ import type {
   TicketDetail,
 } from "@/features/tickets/types/ticketAccess";
 
-export type TicketHistoryFilter = "all" | "issued" | "cancelled";
+export type TicketHistoryFilter =
+  "all" | Exclude<TicketDetail["status"], "unknown">;
 
 export interface TicketRepository {
   getHistory(

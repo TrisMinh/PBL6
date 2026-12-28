@@ -16,5 +16,6 @@ RUN install -d -m 0700 -o "$APP_UID" /var/lib/pbl6/retention
 COPY --from=build /out .
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
+RUN install -d -m 0700 -o "$APP_UID" /var/lib/blue-refund-keys
 USER $APP_UID
 ENTRYPOINT ["dotnet"]

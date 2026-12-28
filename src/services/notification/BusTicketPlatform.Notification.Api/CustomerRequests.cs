@@ -52,6 +52,8 @@ public static partial class CustomerRequests
             INSERT INTO customer_requests(id, kind, reference, payload, customer_id)
             VALUES (@id, @kind, @reference, CAST(@payload AS jsonb), @customer);
             INSERT INTO email_outbox(job_key,source_id,kind)
+            VALUES ('blue:' || @reference, @id, @kind);
+            INSERT INTO email_outbox(job_key,source_id,kind)
             SELECT @reference,@id,@kind WHERE coalesce(CAST(@payload AS jsonb)->>'email','') <> '';
             """, connection);
         command.Parameters.AddWithValue("id", id);

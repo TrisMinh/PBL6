@@ -8,7 +8,7 @@ import {
   tripEditSchema,
   type TripDetail,
 } from "./detail.schema";
-import { driverLabel } from "../tripWorkflow";
+import { canOperateTrip, driverLabel } from "../tripWorkflow";
 export async function readTrip(
   id: string,
   signal?: AbortSignal,
@@ -19,7 +19,7 @@ export async function readTrip(
   const bus = buses.find((v) => v.id === t.busId);
   const schedule = adaptSchedule(t, buses, drivers);
   const manifest =
-    t.status === "DRAFT"
+    t.status === "DRAFT" || !canOperateTrip()
       ? { passengers: [] }
       : await request(
           `/api/v1/operator/trips/${id}/manifest`,

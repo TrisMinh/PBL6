@@ -62,17 +62,21 @@ public sealed class ChallengeNotifier(
 
         if (!options.IsConfigured)
         {
+            if (challengeType == "STAFF_INVITE" && !options.CaptureChallenges)
+                throw new AuthService.InvitationDeliveryException();
             return;
         }
 
         try
         {
-            var path = challengeType == "PASSWORD_RESET" ? "/reset-password" : "/verify-email";
+            var invitation = challengeType == "STAFF_INVITE";
+            var path = invitation || challengeType == "PASSWORD_RESET" ? "/reset-password" : "/verify-email";
             var link = $"{options.FrontendBaseUrl.TrimEnd('/')}{path}?challengeId={challengeId}&email={Uri.EscapeDataString(email)}";
+            if (invitation) link += "&invite=1";
             var reset = challengeType == "PASSWORD_RESET";
             var mail = new TransactionalMail(email,
-                reset ? "Đặt lại mật khẩu" : "Xác minh email của bạn",
-                reset ? "Nhập mã bên dưới để đặt mật khẩu mới." : "Nhập mã bên dưới để hoàn tất đăng ký tài khoản BLUE.",
+                invitation ? "Lời mời tham gia nhà xe trên BLUE" : reset ? "Đặt lại mật khẩu" : "Xác minh email của bạn",
+                invitation ? "Nhà xe đã mời bạn tham gia BLUE. Mở liên kết, nhập mã trong 30 phút và đặt mật khẩu để đăng nhập trang nhà xe bằng email này." : reset ? "Nhập mã bên dưới để đặt mật khẩu mới." : "Nhập mã bên dưới để hoàn tất đăng ký tài khoản BLUE.",
                 [("Mã xác minh", code)],
                 "Không chia sẻ mã này với bất kỳ ai. Nếu bạn không gửi yêu cầu, hãy bỏ qua email này.") { ActionUrl = link };
             using var message = mail.Message(options.From);
@@ -89,6 +93,7 @@ public sealed class ChallengeNotifier(
         catch (Exception exception)
         {
             logger.LogWarning(exception, "Challenge email delivery failed; domain change was kept.");
+            if (challengeType == "STAFF_INVITE") throw new AuthService.InvitationDeliveryException(exception);
         }
     }
 }

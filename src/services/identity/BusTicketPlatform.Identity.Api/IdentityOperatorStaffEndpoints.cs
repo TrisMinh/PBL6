@@ -30,7 +30,7 @@ public static class IdentityOperatorStaffEndpoints
     var user = await store.FindByIdAsync(member.UserId, ctx.RequestAborted);
     if (user is not null)
      items.Add(new { id = member.Id, userId = member.UserId, user.FullName, user.Email, user.Phone,
-         member.Status, member.RoleCodes, member.RowVersion, user.CreatedAt });
+         member.Status, member.RoleCodes, member.RowVersion, user.CreatedAt, pendingInvitation = user.Status == UserStatuses.PendingVerification && !member.RoleCodes.Contains("DRIVER") });
    }
    return Results.Json(items);
   });
@@ -38,11 +38,33 @@ public static class IdentityOperatorStaffEndpoints
    var org=ctx.User.OrganizationId();if(org is null||!Allowed(ctx))return Results.Forbid();
    if(body.Role is not("DRIVER" or "OPERATOR_SCHEDULER" or "OPERATOR_ADMIN" or "OPERATOR_FINANCE" or "OPERATOR_OPERATIONS")||body.Status is not("ACTIVE" or "SUSPENDED"))return Results.BadRequest();
    var members=await store.ListMembershipsAsync(org.Value,ctx.RequestAborted);var m=members.FirstOrDefault(m=>m.Id==id);if(m is null)return Results.NotFound();
+   if (body.Role == "DRIVER" && !m.RoleCodes.Contains("DRIVER")) return Results.BadRequest();
    if(m.RowVersion!=body.ExpectedVersion)return Results.Conflict();
-   if(m.RoleCodes.Contains("OPERATOR_ADMIN")&&(body.Role!="OPERATOR_ADMIN"||body.Status!="ACTIVE")&&members.Count(m=>m.Status=="ACTIVE"&&m.RoleCodes.Contains("OPERATOR_ADMIN"))<=1)return Results.Conflict(new{message="Cần giữ ít nhất một quản trị viên đang hoạt động."});
+   if (m.Status == "ACTIVE" && m.RoleCodes.Contains("OPERATOR_ADMIN") &&
+       (body.Role != "OPERATOR_ADMIN" || body.Status != "ACTIVE"))
+   {
+    var hasOtherAdmin = false;
+    foreach (var other in members.Where(x => x.Id != m.Id && x.Status == "ACTIVE" && x.RoleCodes.Contains("OPERATOR_ADMIN")))
+    {
+     if ((await store.FindByIdAsync(other.UserId, ctx.RequestAborted))?.Status != UserStatuses.Active) continue;
+     hasOtherAdmin = true;
+     break;
+    }
+    if (!hasOtherAdmin) return Results.Conflict(new { message = "Cần giữ ít nhất một quản trị viên đang hoạt động." });
+   }
    var changed=m with {Status=body.Status,RoleCodes=[body.Role],RowVersion=m.RowVersion+1};await store.UpdateMembershipAsync(changed,ctx.RequestAborted);await store.ReplaceUserRolesAsync(m.UserId,[body.Role],org.Value,ctx.RequestAborted);await store.RevokeUserSessionsAsync(m.UserId,"MEMBERSHIP_CHANGED",DateTimeOffset.UtcNow,ctx.RequestAborted);await store.InsertAuditAsync(ctx.User.UserId(),m.UserId,"operator.membership.update","SUCCESS",null,ctx.CorrelationId(),ctx.RequestAborted);return Results.Json(changed);
   });
   group.MapPost("/", CreateStaffAsync);
+  group.MapPost("/{id:guid}/invite", async (Guid id, HttpContext ctx, IIdentityRepository store, AuthService auth) =>
+  {
+   if (ctx.User.OrganizationId() is not Guid org || !Allowed(ctx)) return Results.Forbid();
+   var member = (await store.ListMembershipsAsync(org, ctx.RequestAborted)).FirstOrDefault(m => m.Id == id);
+   if (member is null) return Results.NotFound();
+   var user = await store.FindByIdAsync(member.UserId, ctx.RequestAborted);
+   if (member.Status != "ACTIVE" || member.RoleCodes.Contains("DRIVER") ||
+       user is not { Status: UserStatuses.PendingVerification }) return Results.Conflict();
+   return await InviteAsync(ctx, auth, user, member);
+  });
   group.MapPost("/{id:guid}/driver-password", ReissueDriverPasswordAsync);
  }
 
@@ -74,7 +96,21 @@ public static class IdentityOperatorStaffEndpoints
   return Results.Json(new { user.Email, password });
  }
 
- private static async Task<IResult> CreateStaffAsync(HttpContext ctx, IIdentityRepository store, IPasswordHasher hasher, OperatorStaffInput body)
+ private static async Task<IResult> InviteAsync(HttpContext ctx, AuthService auth, UserRecord user, MembershipRecord member)
+ {
+  try
+  {
+   var result = await auth.ForgotPasswordAsync(new EmailCommand(user.Email), ctx.CorrelationId(), ctx.RequestAborted);
+   if (!result.IsSuccess) return HttpResults.Error(result.Error!, ctx.CorrelationId());
+   return StaffResponse(user, member);
+  }
+  catch (AuthService.InvitationDeliveryException)
+  {
+   return Results.Json(new { id = member.Id, invitationSent = false }, statusCode: 201);
+  }
+ }
+
+ private static async Task<IResult> CreateStaffAsync(HttpContext ctx, IIdentityRepository store, IPasswordHasher hasher, AuthService auth, OperatorStaffInput body)
  {
   var org = ctx.User.OrganizationId();
   if (org is null || !Allowed(ctx)) return Results.Forbid();
@@ -96,7 +132,7 @@ public static class IdentityOperatorStaffEndpoints
   {
    var members = await store.ListMembershipsAsync(org.Value, ct);
    var existing = members.FirstOrDefault(member => member.UserId == user.Id);
-   if (existing is null || (password is not null &&
+   if (role != "DRIVER" || existing is null || (password is not null &&
        (existing.Status != "ACTIVE" || !existing.RoleCodes.Contains(role) ||
         user.Status != UserStatuses.Active || user.Phone != body.Phone || !hasher.Verify(password, user.PasswordHash))))
     return HttpResults.Error(IdentityErrors.IdentityAlreadyUsed(), ctx.CorrelationId());
@@ -116,7 +152,7 @@ public static class IdentityOperatorStaffEndpoints
    return HttpResults.Error(IdentityErrors.IdentityAlreadyUsed(), ctx.CorrelationId());
 
   ctx.Response.Headers.CacheControl = "no-store";
-  return StaffResponse(user, membership);
+  return role == "DRIVER" ? StaffResponse(user, membership) : await InviteAsync(ctx, auth, user, membership);
  }
 
  private static IResult StaffResponse(UserRecord user, MembershipRecord member) =>

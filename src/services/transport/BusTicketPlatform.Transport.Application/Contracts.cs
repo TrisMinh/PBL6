@@ -33,6 +33,7 @@ public sealed record TripWindow(DateTimeOffset DepartureAt, DateTimeOffset Arriv
 }
 public sealed record TripAvailabilityDto(IReadOnlyList<Guid> BusIds, IReadOnlyList<Guid> DriverIds);
 public sealed record TripDraftPlan(TripRecord Trip, DriverAssignmentRecord Assignment);
+public sealed record ChangeDriverInput(Guid DriverId, long ExpectedVersion);
 public sealed record TripInput(Guid RouteId, Guid BusId, Guid DriverId, DateTimeOffset DepartureAt, DateTimeOffset ArrivalAt, MoneyDto Fare, string PolicyVersion, long ExpectedVersion);
 public sealed record TripDto(
     Guid Id,
@@ -129,6 +130,7 @@ public interface ITransportRepository
     Task InsertTripAsync(TripRecord trip, DriverAssignmentRecord assignment, CancellationToken cancellationToken);
     Task UpdateTripDraftAsync(TripRecord trip, DriverAssignmentRecord assignment, CancellationToken cancellationToken);
     Task PublishTripAsync(TripRecord trip, CancellationToken cancellationToken);
+    Task<bool> ChangeDriverAsync(TripRecord trip, DriverRecord driver, Guid actorId, Guid correlationId, CancellationToken cancellationToken);
     Task<bool> UpdateTripAsync(TripRecord trip, long expectedVersion, CancellationToken cancellationToken);
     Task<TripRecord?> GetTripAsync(Guid tripId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TripRecord>> ListTripsByIdsAsync(Guid[] tripIds, CancellationToken cancellationToken);

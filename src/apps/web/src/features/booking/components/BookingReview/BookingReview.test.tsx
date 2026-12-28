@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it } from "vitest";
 
@@ -27,7 +26,7 @@ it("shows locked notice and hides edit links for an already-created booking", as
     screen.queryByRole("link", { name: /Chỉnh sửa/ }),
   ).not.toBeInTheDocument();
 });
-it("reviews trusted trip, seat identities, contact and expandable mock cancellation policy with edit links", async () => {
+it("reviews trusted trip, seat identities, contact and cancellation terms with edit links", async () => {
   const draft = await createReadyBookingSession();
   const layout = await httpBookingRepository.getSeats(draft.tripId);
   render(
@@ -59,10 +58,7 @@ it("reviews trusted trip, seat identities, contact and expandable mock cancellat
   expect(
     screen.getByText("Hủy và hoàn tiền theo chính sách của chúng tôi"),
   ).toBeVisible();
-  const policy = screen.getByText("Xem chính sách");
-  expect(policy).toBeVisible();
-  await userEvent.click(policy);
-  expect(screen.getByText(/Đây là chính sách mô phỏng/i)).toBeVisible();
+  expect(screen.queryByText("Xem chính sách")).not.toBeInTheDocument();
   expect(
     screen.getByText("Giá cuối cùng được xác nhận bởi hệ thống BLUE"),
   ).toBeVisible();

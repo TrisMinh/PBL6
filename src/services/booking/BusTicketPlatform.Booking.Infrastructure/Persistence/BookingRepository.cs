@@ -9,6 +9,28 @@ namespace BusTicketPlatform.Booking.Infrastructure.Persistence;
 
 public sealed partial class BookingRepository(BookingDatabaseOptions options, IIdGenerator ids) : IBookingRepository
 {
+    public async Task ChangeDriverAsync(DriverChangedMessage message, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(cancellationToken);
+        await using var cmd = new NpgsqlCommand("""
+            WITH applied AS (
+              UPDATE trip_snapshots SET fare_policy_snapshot = COALESCE(fare_policy_snapshot, '{}'::jsonb)
+                || jsonb_build_object('driverUserId', @driver::text, 'driverAssignmentVersion', @version),
+                updated_at = NOW()
+              WHERE trip_id = @trip AND organization_id_external = @org
+                AND COALESCE((fare_policy_snapshot->>'driverAssignmentVersion')::bigint, 0) < @version
+              RETURNING trip_id
+            )
+            SELECT EXISTS (SELECT 1 FROM trip_snapshots WHERE trip_id = @trip AND organization_id_external = @org);
+            """, connection);
+        cmd.Parameters.AddWithValue("trip", message.TripId);
+        cmd.Parameters.AddWithValue("org", message.OrganizationId);
+        cmd.Parameters.AddWithValue("driver", message.DriverUserId);
+        cmd.Parameters.AddWithValue("version", message.Version);
+        if (await cmd.ExecuteScalarAsync(cancellationToken) is not true)
+            throw new InvalidOperationException("Waiting for trip publication before driver reassignment.");
+    }
+
     public async Task ImportTripAsync(TripPublishedMessage message, IReadOnlyList<InventorySeat> seats, CancellationToken cancellationToken)
     {
         var normalizedStatus = message.Status == "DRAFT" ? "SCHEDULED" : message.Status;
@@ -28,7 +50,8 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
               SET status = EXCLUDED.status,
                   sellable = EXCLUDED.sellable,
                   source_trip_version = GREATEST(trip_snapshots.source_trip_version, EXCLUDED.source_trip_version),
-                  fare_policy_snapshot = EXCLUDED.fare_policy_snapshot,
+                  fare_policy_snapshot = CASE WHEN trip_snapshots.fare_policy_snapshot ? 'driverAssignmentVersion'
+                      THEN trip_snapshots.fare_policy_snapshot ELSE EXCLUDED.fare_policy_snapshot END,
                   updated_at = NOW();
             """, connection, tx))
         {
@@ -1088,18 +1111,30 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
         await using var connection = await OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
             SELECT t.id, p.full_name, i.seat_code,
-              CASE
-                WHEN p.pickup_stop_id_external = s.origin_stop_id_external THEN 'Điểm đi'
-                WHEN p.pickup_stop_id_external = s.destination_stop_id_external THEN 'Điểm đến'
-                ELSE 'Điểm đón'
-              END,
-              t.status
+              COALESCE(stops.pickup, CASE WHEN p.pickup_stop_id_external = s.origin_stop_id_external
+                THEN 'Đầu tuyến' ELSE 'Chưa rõ điểm đón' END),
+              t.status, t.public_code, t.payment_channel, COALESCE(NULLIF(p.phone, ''), b.contact_phone),
+              COALESCE(stops.dropoff, CASE WHEN p.dropoff_stop_id_external = s.destination_stop_id_external
+                THEN 'Cuối tuyến' ELSE 'Chưa rõ điểm trả' END)
             FROM tickets t
             JOIN booking_items i ON i.id = t.booking_item_id
             JOIN passengers p ON p.booking_item_id = i.id
             JOIN bookings b ON b.id = t.booking_id
             JOIN trip_snapshots s ON s.trip_id = b.trip_id
-            WHERE b.trip_id = @trip
+            CROSS JOIN LATERAL (
+              SELECT max(name) FILTER (WHERE id = p.pickup_stop_id_external::text) AS pickup,
+                     max(name) FILTER (WHERE id = p.dropoff_stop_id_external::text) AS dropoff
+              FROM (
+                SELECT lower(COALESCE(stop->>'StopId', stop->>'stopId')) AS id,
+                       COALESCE(NULLIF(stop->>'StopName', ''), NULLIF(stop->>'stopName', ''),
+                                NULLIF(stop->>'Address', ''), NULLIF(stop->>'address', '')) AS name
+                FROM jsonb_array_elements(CASE
+                  WHEN jsonb_typeof(s.route_snapshot->'Stops') = 'array' THEN s.route_snapshot->'Stops'
+                  WHEN jsonb_typeof(s.route_snapshot->'stops') = 'array' THEN s.route_snapshot->'stops'
+                  ELSE '[]'::jsonb END) AS stop
+              ) route_stops
+            ) stops
+            WHERE b.trip_id = @trip AND t.status NOT IN ('CANCELLED', 'REFUNDED')
             ORDER BY i.seat_code;
             """, connection);
         command.Parameters.AddWithValue("trip", tripId);
@@ -1107,7 +1142,8 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
         var passengers = new List<ManifestPassengerDto>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            passengers.Add(new ManifestPassengerDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+            passengers.Add(new ManifestPassengerDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2),
+                reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetString(7), reader.GetString(8)));
         }
 
         return new ManifestDto(tripId, DateTimeOffset.UtcNow, passengers);
@@ -1117,12 +1153,12 @@ public sealed partial class BookingRepository(BookingDatabaseOptions options, II
     {
         await using var connection = await OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT b.trip_id, count(*)::int, count(*) FILTER (WHERE t.status = 'CHECKED_IN')::int
+            SELECT b.trip_id, count(*)::int, count(*) FILTER (WHERE t.status IN ('CHECKED_IN','USED'))::int
             FROM bookings b
             JOIN trip_snapshots s ON s.trip_id = b.trip_id AND s.organization_id_external = @org
             JOIN tickets t ON t.booking_id = b.id
             JOIN passengers p ON p.booking_item_id = t.booking_item_id
-            WHERE b.organization_id_external = @org
+            WHERE b.organization_id_external = @org AND t.status NOT IN ('CANCELLED', 'REFUNDED')
             GROUP BY b.trip_id;
             """, connection);
         command.Parameters.AddWithValue("org", organizationId);

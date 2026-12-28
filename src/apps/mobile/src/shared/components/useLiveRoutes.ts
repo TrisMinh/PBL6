@@ -21,7 +21,7 @@ export function useLiveRoutes(repository: TravelRepository, origin: string, dest
     return () => { active = false; };
   }, [repository, focused]);
 
-  const destinations = routes.filter((route) => route.origin === origin).map((route) => route.destination);
+  const destinations = routes.filter((route) => !origin || route.origin === origin).map((route) => route.destination);
   const origins = routes.map((route) => route.origin);
   const places = repository.kind === 'http' && routes.length
     ? [...new Set(destinationPicker && destinations.length ? destinations : origins)]

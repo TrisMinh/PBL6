@@ -1,3 +1,4 @@
+import { saveCancellationBank } from "../repositories/saveCancellationBank";
 import { readApiSession } from "@/shared/api/session";
 import {
   useMutation,
@@ -44,18 +45,26 @@ export function useCreateCancellation(
 ): UseMutationResult<
   Refund,
   BookingRepositoryError | ApiError,
-  { ticketIds: readonly string[]; key: string }
+  { ticketIds: readonly string[]; key: string; bank?: FormData }
 > {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: { ticketIds: readonly string[]; key: string }) =>
+    mutationFn: (input: {
+      ticketIds: readonly string[];
+      key: string;
+      bank?: FormData;
+    }) =>
       httpCancellationRepository.cancel(
         bookingCode,
         input.ticketIds,
         input.key,
         access,
       ),
-    onSuccess: async () => {
+    gcTime: 0,
+    onSuccess: async (refund, input) => {
+      if (input.bank && refund.requestReference && refund.amountVnd > 0) {
+        await saveCancellationBank(refund, input.bank);
+      }
       await Promise.all([
         client.invalidateQueries({ queryKey: [TICKET_DETAIL_QUERY_KEY] }),
         client.invalidateQueries({ queryKey: ["account-tickets"] }),

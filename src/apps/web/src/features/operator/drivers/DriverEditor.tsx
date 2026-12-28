@@ -1,6 +1,6 @@
 import { displayCode } from "../components/displayCode";
 import { useRef, useState, type FormEvent, type ReactElement } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { OperatorSidebar } from "../components/OperatorSidebar";
 import { Button } from "@/shared/ui/Button/Button";
@@ -66,6 +66,7 @@ export function DriverEditor({
 }: {
   driver?: OperatorDriver;
 }): ReactElement {
+  const draft = useLocation().state?.staffDraft;
   const navigate = useNavigate(),
     client = useQueryClient();
   const [values, setValues] = useState(() =>
@@ -81,7 +82,14 @@ export function DriverEditor({
             issuedAt: driver.issuedAt.split("-").reverse().join(" / "),
             expiresAt: driver.expiresAt.split("-").reverse().join(" / "),
           }
-        : initial,
+        : draft
+          ? {
+              ...initial,
+              name: draft.name,
+              email: draft.email,
+              phone: draft.phone,
+            }
+          : initial,
     ),
     [touched, setTouched] = useState<Partial<Record<FormKey, boolean>>>({});
   const routes = useDriverRoutes();

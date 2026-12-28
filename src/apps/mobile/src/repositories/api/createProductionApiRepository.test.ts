@@ -84,3 +84,16 @@ test('preserves ticket-specific stops, payment channel, booking code and ticket 
     ok: true, value: [{ journey, paymentChannel: 'PAY_LATER', seatId: 'A01', fareVnd: 225000 }],
   });
 });
+
+test('search all omits both province filters and loads later pages', async () => {
+  const request = jest.fn().mockImplementation(async () => ({
+    ok: true,
+    json: async () => ({ totalPages: 2, items: [{ id: 'trip', status: 'SCHEDULED', fare: { amount: 100000 } }] }),
+  }));
+  global.fetch = request;
+  const result = await createProductionApiRepository(base).search({
+    origin: '', destination: '', departureDate: '2026-12-30', passengerCount: 1,
+  });
+  expect(result.ok && result.value.length).toBe(2);
+  expect(request.mock.calls[1][0]).toBe(base + '/trips?departureDate=2026-12-30&passengerCount=1&page=1&size=50&sort=DEPARTURE_ASC');
+});

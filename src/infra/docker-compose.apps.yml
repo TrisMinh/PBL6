@@ -38,7 +38,10 @@ x-payment: &payment
     args:
       PROJECT: src/services/payment/BusTicketPlatform.Payment.Api/BusTicketPlatform.Payment.Api.csproj
   command: ["BusTicketPlatform.Payment.Api.dll"]
+  volumes:
+    - payment-refund-keys:/var/lib/blue-refund-keys
   environment:
+    RefundKeyPath: /var/lib/blue-refund-keys
     <<: *api-env
     ConnectionStrings__Payment: Host=postgres;Port=5432;Database=payment;Username=platform;Password=${POSTGRES_PASSWORD:-postgres}
     SePay__Environment: ${SEPAY_ENVIRONMENT:-sandbox}
@@ -258,3 +261,6 @@ services:
       retries: 10
     networks: [platform]
     restart: unless-stopped
+
+volumes:
+  payment-refund-keys:

@@ -241,7 +241,7 @@ export function SearchResultsScreen({
   const trips = filterTrips(available, filters);
   useEffect(() => {
     resultsListRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [filters]);
+  }, [filters, selection.origin, selection.destination, selection.departureDate]);
   return (
     <View style={s.root} testID="screen.FIGMA-31-44">
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -289,7 +289,7 @@ export function SearchResultsScreen({
                     onPress={() => setPicker('origin')}
                     style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
                   >
-                    <Text style={s.white}>{selection.origin}</Text>
+                    <Text style={s.white}>{selection.origin || 'Tất cả'}</Text>
                   </Pressable>
                   <View style={{ width: 80, alignItems: 'center' }}>
                     <View style={{ position: 'absolute', top: 8 }}>
@@ -303,7 +303,7 @@ export function SearchResultsScreen({
                     onPress={() => setPicker('destination')}
                     style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
                   >
-                    <Text style={s.white}>{selection.destination}</Text>
+                    <Text style={s.white}>{selection.destination || 'Tất cả'}</Text>
                   </Pressable>
                 </View>
                 <Pressable
@@ -354,8 +354,8 @@ export function SearchResultsScreen({
             renderItem={({ item }) => (
               <TripCard
                 trip={item}
-                originLabel={selection.origin}
-                destinationLabel={selection.destination}
+                originLabel={item.origin || selection.origin}
+                destinationLabel={item.destination || selection.destination}
                 seatCountUnavailable={!session || !!seatCountUnavailable[item.id]}
                 onSelect={onSelectTrip}
               />

@@ -9,7 +9,18 @@ import { TICKET_CODE_MAX_LENGTH } from "@/features/tickets/config/access";
 export const ticketCodeSchema = z
   .string()
   .regex(isMockApi ? /^BLUE-[A-Z0-9-]{1,128}$/ : /^[A-Za-z0-9-]{1,128}$/);
-export const ticketHistoryFilterSchema = z.enum(["all", "issued", "cancelled"]);
+export const ticketStatusSchema = z.enum([
+  "issued",
+  "cancelled",
+  "refund_pending",
+  "refunded",
+  "checked_in",
+  "used",
+  "unknown",
+]);
+export const ticketHistoryFilterSchema = ticketStatusSchema
+  .exclude(["unknown"])
+  .or(z.literal("all"));
 export const lookupTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/);
 export const lookupRequestSchema = z
   .object({
@@ -54,7 +65,7 @@ export const lookupAccessSchema = z
   .readonly();
 export const ticketDetailSchema = ticketSummarySchema
   .unwrap()
-  .extend({ status: z.enum(["issued", "cancelled"]) })
+  .extend({ status: ticketStatusSchema })
   .extend({
     bookingCode: ticketCodeSchema,
     transactionId: z.string().max(128),

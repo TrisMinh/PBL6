@@ -240,7 +240,7 @@ export function CustomerHomeScreen({
                     <Icon source={field.icon} />
                     <View style={styles.fieldText}>
                       <Text style={styles.label}>{field.label}</Text>
-                      <Text style={styles.value}>{field.value}</Text>
+                      <Text style={styles.value}>{field.value || 'Tất cả'}</Text>
                     </View>
                   </Pressable>
                 ))}
@@ -296,15 +296,19 @@ export function CustomerHomeScreen({
                   <Text style={styles.operator}>{live ? 'Tìm chuyến' : 'BLUE Express'}</Text>
                   <Text style={styles.recommend}>ĐỀ XUẤT</Text>
                 </View>
-                <Text style={styles.tripTitle}>{origin} → {destination}</Text>
+                <Text style={styles.tripTitle}>{origin || 'Tất cả'} → {destination || 'Tất cả'}</Text>
                 <Text style={styles.tripInfo}>{featuredDate}</Text>
                 <Text style={styles.tripInfo}>Tìm chuyến và đặt chỗ →</Text>
               </View>
             </Pressable>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Gợi ý hành trình</Text>
-              <Pressable accessibilityRole="button" onPress={openSearch}>
-                <Text style={styles.link}>Xem tất cả</Text>
+              <Pressable accessibilityRole="button" testID="home.allTrips" hitSlop={10} onPress={() => {
+                const all = { ...selection, origin: '', destination: '' };
+                setSelection(all);
+                onSearch?.(all);
+              }}>
+                <Text style={styles.link}>Tìm tất cả chuyến</Text>
               </Pressable>
             </View>
             {live && catalogue.error && <Text>{catalogue.error}</Text>}

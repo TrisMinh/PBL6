@@ -138,6 +138,15 @@ export function TripSearchPickers({
                 onChangeText={setQuery}
                 style={s.input}
               />
+              <Pressable
+                accessibilityRole="button"
+                testID="tripPicker.all"
+                style={s.option}
+                onPress={() => choose('')}
+              >
+                <Text style={s.blue}>Tất cả</Text>
+                {!value[field ?? 'origin'] && <Text style={s.blue}>Đã chọn</Text>}
+              </Pressable>
               <FlatList
                 keyboardShouldPersistTaps="handled"
                 data={places.filter((p) => normalizePlace(p).includes(normalizePlace(query)))}

@@ -166,8 +166,17 @@ export function PaymentFacts({
     </section>
   );
 }
-export function RefundFacts({ refund }: { refund: AdminRefund }): ReactElement {
-  if (refund.live) return <LiveTransactionFacts item={refund} />;
+export function RefundFacts({
+  refund,
+  children,
+}: {
+  refund: AdminRefund;
+  children?: ReactNode;
+}): ReactElement {
+  if (refund.live)
+    return (
+      <LiveTransactionFacts item={refund}>{children}</LiveTransactionFacts>
+    );
   const a = refund.audit;
   const main: Fact[] = [
     ["Refund ID", refund.id],

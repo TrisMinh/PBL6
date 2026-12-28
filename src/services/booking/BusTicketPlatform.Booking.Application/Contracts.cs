@@ -47,10 +47,11 @@ public sealed record TicketDto(Guid Id, string PublicCode, Guid BookingId, Guid 
 public sealed record TicketPageDto(int Page, int Size, long TotalElements, int TotalPages, IReadOnlyList<TicketDto> Items, long UpcomingCount, long PastCount);
 public sealed record TicketScanRequest(Guid TripId, string ScannedToken, long ExpectedVersion);
 public sealed record TicketValidationDto(bool Valid, string? ReasonCode, TicketDto? Ticket);
-public sealed record ManifestPassengerDto(Guid TicketId, string PassengerName, string SeatCode, string PickupStopName, string Status);
+public sealed record ManifestPassengerDto(Guid TicketId, string PassengerName, string SeatCode, string PickupStopName, string Status, string? TicketCode = null, string? PaymentChannel = null, string? Phone = null, string? DropoffStopName = null);
 public sealed record ManifestDto(Guid TripId, DateTimeOffset GeneratedAt, IReadOnlyList<ManifestPassengerDto> Passengers);
 public sealed record ManifestCount(Guid TripId, int Booked, int CheckedIn);
 public sealed record CancelledSeat(Guid BookingId, string SeatCode);
+public sealed record DriverChangedMessage(Guid TripId, Guid OrganizationId, Guid DriverUserId, long Version);
 public sealed record TripPublishedMessage(
     Guid TripId,
     Guid OrganizationId,
@@ -81,6 +82,7 @@ public interface IBookingRepository
     Task<IReadOnlyList<CouponDto>> ListCouponsAsync(Guid organizationId, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task<CouponDto?> GetCouponAsync(string code, CancellationToken cancellationToken) => throw new NotSupportedException();
     Task SaveCouponAsync(CouponDto coupon, CancellationToken cancellationToken) => throw new NotSupportedException();
+    Task ChangeDriverAsync(DriverChangedMessage message, CancellationToken cancellationToken);
     Task ImportTripAsync(TripPublishedMessage message, IReadOnlyList<InventorySeat> seats, CancellationToken cancellationToken);
     Task ApplyTripStatusAsync(Guid tripId, string status, CancellationToken cancellationToken);
     Task ExpireHoldsAsync(CancellationToken cancellationToken);

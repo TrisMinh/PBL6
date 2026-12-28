@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { workspaceAccess, workspaceRedirect } from "./workspaceAccess";
+import {
+  canOpenOperator,
+  workspaceAccess,
+  workspaceRedirect,
+} from "./workspaceAccess";
 import { backendSessionSchema, type StoredSession } from "@/shared/api/session";
 
 function session(
@@ -9,7 +13,7 @@ function session(
 ): StoredSession {
   return {
     ...backendSessionSchema.parse({
-      accessToken: "test",
+      accessToken: `head.${btoa(JSON.stringify({ org: "test", org_role: status === "ACTIVE" ? memberRoles : [] }))}.signature`,
       refreshToken: "test",
       tokenType: "Bearer",
       expiresIn: 3600,
@@ -26,6 +30,31 @@ function session(
 describe("workspace navigation", () => {
   it("reads organization membership roles even when global roles are empty", () => {
     expect(workspaceAccess(session()).home).toBe("/operator/trips");
+  });
+  it.each([
+    ["OPERATOR_FINANCE", "reports", "reports settlements refund-requests"],
+    ["OPERATOR_OPERATIONS", "trips", "trips bookings refund-requests"],
+    ["OPERATOR_SCHEDULER", "trips", "trips trips/new vehicles routes drivers"],
+    [
+      "OPERATOR_ADMIN",
+      "trips",
+      "trips trips/new bookings vehicles routes drivers organization reports settlements refund-requests",
+    ],
+    ["DRIVER", "my-trips", "my-trips"],
+  ])("limits navigation to the active JWT role %s", (role, home, allowed) => {
+    const claims = btoa(JSON.stringify({ org: "test", org_role: role }));
+    const current = { ...session(), accessToken: `head.${claims}.signature` };
+    expect(workspaceAccess(current).home).toBe("/operator/" + home);
+    for (const path of "trips trips/new bookings vehicles routes drivers organization reports settlements refund-requests my-trips".split(
+      " ",
+    )) {
+      const url = "/operator/" + path;
+      const permitted = allowed.split(" ").includes(path);
+      expect(canOpenOperator(url, current)).toBe(permitted);
+      expect(workspaceRedirect(url, current)).toBe(
+        permitted ? url : "/operator/" + home,
+      );
+    }
   });
   it("ignores inactive memberships", () => {
     expect(workspaceAccess(session([], "INACTIVE")).operator).toBe(false);

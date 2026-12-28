@@ -1,6 +1,8 @@
 import { readApiSession, type StoredSession } from "@/shared/api/session";
 
-function activeOrganizationRoles(session: StoredSession | null): string[] {
+export function activeOrganizationRoles(
+  session: StoredSession | null = readApiSession(),
+): string[] {
   const payload = session?.accessToken.split(".")[1];
   if (!payload) return [];
   try {
@@ -16,6 +18,38 @@ function activeOrganizationRoles(session: StoredSession | null): string[] {
   } catch {
     return [];
   }
+}
+
+const sections: Record<string, readonly string[]> = {
+  OPERATOR_ADMIN: [
+    "trips",
+    "bookings",
+    "refund-requests",
+    "routes",
+    "vehicles",
+    "drivers",
+    "reports",
+    "settlements",
+    "organization",
+  ],
+  OPERATOR_SCHEDULER: ["trips", "routes", "vehicles", "drivers"],
+  OPERATOR_OPERATIONS: ["trips", "bookings", "refund-requests"],
+  OPERATOR_FINANCE: ["reports", "settlements", "refund-requests"],
+  DRIVER: ["my-trips"],
+};
+
+export function canOpenOperator(
+  path: string,
+  session = readApiSession(),
+): boolean {
+  const roles = activeOrganizationRoles(session);
+  const [, portal, section, action] = path.split("/");
+  if (portal !== "operator" || !section) return false;
+  if (section === "trips" && ["new", "draft", "review"].includes(action))
+    return roles.some(
+      (role) => role === "OPERATOR_ADMIN" || role === "OPERATOR_SCHEDULER",
+    );
+  return roles.some((role) => sections[role]?.includes(section));
 }
 
 export function driverOnly(session = readApiSession()): boolean {
@@ -40,15 +74,17 @@ export function workspaceAccess(
       .flatMap((membership) => membership.roleCodes),
   ];
   const admin = roles.includes("PLATFORM_ADMIN");
-  const operator = roles.some(
-    (role) => role.startsWith("OPERATOR_") || role === "DRIVER",
-  );
+  const active = activeOrganizationRoles(session);
+  const operator = active.some((role) => Object.hasOwn(sections, role));
   const home = admin
     ? "/admin/organizations"
     : operator
       ? driverOnly(session)
         ? "/operator/my-trips"
-        : "/operator/trips"
+        : active.includes("OPERATOR_FINANCE") &&
+            !canOpenOperator("/operator/trips", session)
+          ? "/operator/reports"
+          : "/operator/trips"
       : "/account/tickets";
   return {
     admin,
@@ -84,8 +120,7 @@ export function workspaceRedirect(
     return access.home;
   if (
     url.pathname.startsWith("/operator/") &&
-    driverOnly(session) &&
-    url.pathname !== "/operator/my-trips"
+    !canOpenOperator(url.pathname, session)
   )
     return access.home;
   if (url.pathname.startsWith("/admin/") && !access.admin) return access.home;

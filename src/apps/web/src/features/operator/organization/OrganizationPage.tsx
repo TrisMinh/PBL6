@@ -1,4 +1,5 @@
 import { OperatorStatusBadge } from "../components/OperatorStatusBadge";
+import { useNavigate } from "react-router";
 import { Toast } from "@/shared/ui/Toast/Toast";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -30,6 +31,7 @@ import {
   readWorkspace,
   emptyWorkspace,
   saveMember,
+  resendInvitation,
   saveOrganization,
   setMemberStatus,
   type MemberInput,
@@ -99,9 +101,11 @@ function MemberEditor({
   close,
 }: {
   member?: WorkspaceMember;
-  onSaved: () => void;
+  onSaved: (sent?: boolean) => Promise<void>;
   close: () => void;
 }): ReactElement {
+  const navigate = useNavigate();
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<MemberInput>(
     member ?? { name: "", email: "", phone: "", role: "dispatcher" },
   );
@@ -114,9 +118,12 @@ function MemberEditor({
       return;
     }
     try {
-      await saveMember(parsed.data, member?.id);
-      onSaved();
+      if (saving) return;
+      setSaving(true);
+      const saved = await saveMember(parsed.data, member?.id);
+      await onSaved(saved.invitationSent);
     } catch (reason) {
+      setSaving(false);
       setError(
         reason instanceof Error ? reason.message : "Không lưu được thành viên.",
       );
@@ -140,6 +147,7 @@ function MemberEditor({
         required
         type="email"
         autoComplete="email"
+        readOnly={!!member}
         value={form.email}
         onChange={(e) => setForm({ ...form, email: e.target.value })}
       />
@@ -155,12 +163,32 @@ function MemberEditor({
         Vai trò
         <select
           value={form.role}
-          onChange={(e) =>
-            setForm({ ...form, role: e.target.value as MemberInput["role"] })
-          }
+          onChange={(e) => {
+            const role = e.target.value as MemberInput["role"];
+            if (role === "driver" && !member) {
+              close();
+              void navigate("/operator/drivers/new", {
+                state: {
+                  staffDraft: {
+                    name: form.name,
+                    email: form.email,
+                    phone: form.phone,
+                  },
+                },
+              });
+              return;
+            }
+            setForm({ ...form, role });
+          }}
         >
           {Object.entries(memberRoles).map(([key, label]) => (
-            <option key={key} value={key}>
+            <option
+              disabled={
+                !!member && key === "driver" && member.role !== "driver"
+              }
+              key={key}
+              value={key}
+            >
               {label}
             </option>
           ))}
@@ -169,7 +197,7 @@ function MemberEditor({
       <p className="operator-workspace-demo__muted">
         {member
           ? "Thay đổi chỉ áp dụng cho thành viên trong nhà xe này."
-          : "Lời mời được lưu  Không có email thật được gửi."}
+          : "Nhân viên sẽ nhận email để đặt mật khẩu. Chọn Tài xế để chuyển sang form tạo hồ sơ lái xe."}
       </p>
       {error && (
         <p role="alert" className="operator-workspace-demo__error">
@@ -180,7 +208,9 @@ function MemberEditor({
         <Button type="button" variant="secondary" onClick={close}>
           Hủy
         </Button>
-        <Button type="submit">{member ? "Lưu thay đổi" : "Gửi lời mời"}</Button>
+        <Button type="submit" isLoading={saving}>
+          {member ? "Lưu thay đổi" : "Gửi lời mời"}
+        </Button>
       </div>
     </form>
   );
@@ -197,6 +227,21 @@ export function OrganizationPage(): ReactElement {
     [confirm, setConfirm] = useState<WorkspaceMember | null>(null),
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
+  const [resending, setResending] = useState("");
+  const retryInvite = async (member: WorkspaceMember): Promise<void> => {
+    setResending(member.id);
+    setError("");
+    setNotice("");
+    try {
+      if (await resendInvitation(member.id))
+        setNotice("Đã gửi lại lời mời đến " + member.email);
+      else setError("Chưa gửi được email. Vui lòng kiểm tra cấu hình gửi thư.");
+    } catch {
+      setError("Chưa gửi lại được lời mời. Hãy tải lại danh sách và thử sau.");
+    } finally {
+      setResending("");
+    }
+  };
   const [inspectedRole, setInspectedRole] = useState<
     WorkspaceMember["role"] | null
   >(null);
@@ -295,11 +340,11 @@ export function OrganizationPage(): ReactElement {
     try {
       await setMemberStatus(
         confirm.id,
-        confirm.status === "active" ? "suspended" : "active",
+        confirm.status !== "suspended" ? "suspended" : "active",
       );
       setWorkspace(await readWorkspace());
       setNotice(
-        confirm.status === "active"
+        confirm.status !== "suspended"
           ? "Đã tạm ngưng thành viên."
           : "Đã kích hoạt thành viên.",
       );
@@ -661,6 +706,16 @@ export function OrganizationPage(): ReactElement {
                       </td>
                       <td>
                         <div className="operator-workspace-demo__actions">
+                          {member.status === "invited" && (
+                            <Button
+                              variant="secondary"
+                              isLoading={resending === member.id}
+                              disabled={!!resending}
+                              onClick={() => void retryInvite(member)}
+                            >
+                              Gửi lại lời mời
+                            </Button>
+                          )}
                           <Button
                             variant="secondary"
                             aria-label={`Chỉnh sửa ${member.name}`}
@@ -670,13 +725,13 @@ export function OrganizationPage(): ReactElement {
                           </Button>
                           <Button
                             variant="secondary"
-                            aria-label={`${member.status === "active" ? "Tạm ngưng" : "Kích hoạt"} ${member.name}`}
+                            aria-label={`${member.status !== "suspended" ? "Tạm ngưng" : "Kích hoạt"} ${member.name}`}
                             onClick={() => {
                               setStatusError("");
                               setConfirm(member);
                             }}
                           >
-                            {member.status === "active"
+                            {member.status !== "suspended"
                               ? "Tạm ngưng"
                               : "Kích hoạt"}
                           </Button>
@@ -760,11 +815,13 @@ export function OrganizationPage(): ReactElement {
                 key={editor === "new" ? "new" : editor.id}
                 member={editor === "new" ? undefined : editor}
                 close={() => setEditor(null)}
-                onSaved={async () => {
+                onSaved={async (sent) => {
                   setWorkspace(await readWorkspace());
                   setNotice(
                     editor === "new"
-                      ? "Đã tạo lời mời thành viên "
+                      ? sent
+                        ? "Đã gửi lời mời đặt mật khẩu qua email."
+                        : "Đã tạo thành viên nhưng chưa gửi được email. Hãy chọn Gửi lại lời mời."
                       : "Đã lưu thông tin thành viên.",
                   );
                   setEditor(null);
@@ -784,7 +841,7 @@ export function OrganizationPage(): ReactElement {
           <Dialog.Overlay className="operator-schedule__overlay" />
           <Dialog.Content className="operator-schedule__dialog">
             <WorkspaceDialogHeading>
-              {confirm?.status === "active"
+              {confirm?.status !== "suspended"
                 ? "Tạm ngưng thành viên?"
                 : "Kích hoạt thành viên?"}
             </WorkspaceDialogHeading>

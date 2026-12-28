@@ -81,6 +81,7 @@ public static class TransportEndpoints
         });
         op.MapPost("/trips", CreateTripAsync);
         op.MapPost("/trips/recurring", CreateRecurringTripsAsync);
+        op.MapPatch("/trips/{tripId:guid}/driver", ChangeDriverAsync);
         op.MapPatch("/trips/{tripId:guid}", UpdateTripAsync);
         op.MapPost("/trips/{tripId:guid}/publish", PublishTripAsync);
         op.MapPost("/trips/{tripId:guid}/cancel", CancelTripAsync);
@@ -408,6 +409,12 @@ public static class TransportEndpoints
         }
 
         return await Mutate(context, store, "create-trip", body, () => service.CreateTripDraftAsync(actor, body, context.RequestAborted), 201);
+    }
+
+    private static async Task<IResult> ChangeDriverAsync(HttpContext context, TransportService service, Guid tripId, ChangeDriverInput body)
+    {
+        var actor = ActorOf(context);
+        return actor is null ? NeedUser(context.CorrelationId()) : (await service.ChangeDriverAsync(actor, tripId, body, context.CorrelationId(), context.RequestAborted)).ToHttp(context.CorrelationId());
     }
 
     private static async Task<IResult> UpdateTripAsync(HttpContext context, TransportService service, Guid tripId, TripInput body)
