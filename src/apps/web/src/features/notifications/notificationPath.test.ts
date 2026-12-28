@@ -42,3 +42,18 @@ it("keeps operators in the operator portal", async () => {
   expect(await notificationPath(item, true)).toBe("/operator/refund-requests");
   expect(request).not.toHaveBeenCalled();
 });
+
+it("uses a stored booking ID directly for payment notifications", async () => {
+  request.mockResolvedValueOnce([{ publicCode: "TK123", status: "ISSUED" }]);
+  expect(
+    await notificationPath({
+      ...item,
+      type: "PAYMENT_SUCCEEDED",
+      referenceType: "Booking",
+    }),
+  ).toBe("/tickets/TK123");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0][0]).toBe(
+    `/api/v1/bookings/${referenceId}/tickets`,
+  );
+});

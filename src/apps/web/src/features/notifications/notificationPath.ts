@@ -19,7 +19,7 @@ export async function notificationPath(
   const ref = z.guid().safeParse(item.referenceId);
   if (!ref.success) return ROUTES.accountTickets;
   const id =
-    item.type === "PAYMENT_SUCCEEDED"
+    item.type === "PAYMENT_SUCCEEDED" && item.referenceType !== "Booking"
       ? (
           await apiJson(
             `/api/v1/payments/${ref.data}`,

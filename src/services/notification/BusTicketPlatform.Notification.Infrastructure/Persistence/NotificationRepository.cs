@@ -31,7 +31,9 @@ public sealed class NotificationRepository(NotificationDatabaseOptions options, 
         await using var connection = new NpgsqlConnection(options.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT id, notification_type, title, body, source_reference, read_at IS NOT NULL, created_at
+            SELECT id, notification_type, title, body,
+                COALESCE(NULLIF(data->>'bookingId', ''), source_reference), read_at IS NOT NULL, created_at,
+                NULLIF(data->>'bookingId', '') IS NOT NULL
             FROM notifications
             WHERE user_id_external = @user AND (@cursor::timestamptz IS NULL OR created_at < @cursor)
             ORDER BY created_at DESC, id DESC
@@ -44,7 +46,7 @@ public sealed class NotificationRepository(NotificationDatabaseOptions options, 
         var items = new List<NotificationDto>();
         while (await reader.ReadAsync(cancellationToken))
         {
-            items.Add(new NotificationDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), null, reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5), new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(6), DateTimeKind.Utc))));
+            items.Add(new NotificationDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(7) ? "Booking" : null, reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5), new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(6), DateTimeKind.Utc))));
         }
 
         return (items, items.Count == limit ? items[^1].CreatedAt.ToString("O") : null);
@@ -57,13 +59,15 @@ public sealed class NotificationRepository(NotificationDatabaseOptions options, 
         await using var command = new NpgsqlCommand("""
             UPDATE notifications SET read_at = COALESCE(read_at, NOW())
             WHERE id = @id AND user_id_external = @user
-            RETURNING id, notification_type, title, body, source_reference, read_at IS NOT NULL, created_at;
+            RETURNING id, notification_type, title, body,
+                COALESCE(NULLIF(data->>'bookingId', ''), source_reference), read_at IS NOT NULL, created_at,
+                NULLIF(data->>'bookingId', '') IS NOT NULL;
             """, connection);
         command.Parameters.AddWithValue("id", notificationId);
         command.Parameters.AddWithValue("user", userId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken)
-            ? new NotificationDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), null, reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5), new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(6), DateTimeKind.Utc)))
+            ? new NotificationDto(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetBoolean(7) ? "Booking" : null, reader.IsDBNull(4) ? null : reader.GetString(4), reader.GetBoolean(5), new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(6), DateTimeKind.Utc)))
             : null;
     }
 }
